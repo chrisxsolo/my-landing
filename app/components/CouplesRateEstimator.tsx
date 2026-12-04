@@ -12,6 +12,7 @@ import {
 } from "@/lib/pricing"
 import { BOOKING_POLICY, PRICING_CATALOG } from "@/lib/pricingCatalog"
 import { buildBookingIntentParams } from "@/lib/bookingIntent"
+import { sessionTypeForCouplesPackage } from "@/lib/couplesInquiry"
 import { trackEvent } from "@/lib/analytics/visitor"
 import styles from "@/app/components/RateEstimator.module.css"
 
@@ -36,6 +37,8 @@ export default function CouplesRateEstimator() {
   )
 
   const pkgLabel  = COUPLES_PACKAGES[packageKey].label
+  // Engagement and proposal estimates open the form on their own session type.
+  const sessionType = sessionTypeForCouplesPackage(packageKey)
   const locLabel  = COUPLES_LOCATIONS.find(l => l.value === location)?.label ?? location
   const selectedAddOns = [
     extraLocation   && couplesPricing.addOns.extraLocation.shortLabel,
@@ -47,7 +50,7 @@ export default function CouplesRateEstimator() {
   ].filter(Boolean) as string[]
   const contactParams = buildBookingIntentParams({
     sourcePage: "couples-estimator",
-    sessionType: "Couples Session",
+    sessionType,
     package: pkgLabel,
     location: locLabel,
     addOns: selectedAddOns,
@@ -61,13 +64,13 @@ export default function CouplesRateEstimator() {
   const markStarted = () => {
     if (startedRef.current) return
     startedRef.current = true
-    trackEvent({ event: "estimator_start", meta: { sessionType: "Couples Session" } })
+    trackEvent({ event: "estimator_start", meta: { sessionType } })
   }
   const markComplete = () => {
     trackEvent({
       event: "estimator_complete",
       meta: {
-        sessionType: "Couples Session",
+        sessionType,
         package: pkgLabel,
         addOnCount: selectedAddOns.length,
         estimatedTotalCents: Math.round(estimate.subtotal * 100),
@@ -112,7 +115,7 @@ export default function CouplesRateEstimator() {
               {(Object.entries(COUPLES_PACKAGES) as [CouplesPackageKey, { label: string; price: number }][]).map(
                 ([key, pkg]) => (
                   <option key={key} value={key}>
-                    {pkg.label} — {key === "proposal" ? "starting at " : ""}{formatCurrency(pkg.price)}
+                    {pkg.label} — {formatCurrency(pkg.price)}{key === "proposal" ? " base" : ""}
                   </option>
                 )
               )}

@@ -3,7 +3,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Photos: portfolio_images (category "couples", published) in the order set in
 // Admin → Couples Portfolio, where the hero, order, sessions, and publishing are
-// managed. Sections: hero → approach → gallery → locations → journal → proof → CTA.
+// managed. Sections: hero → intro → gallery → next steps → approach → locations →
+// journal → proof → CTA.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { CSSProperties } from "react";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/couplesPortfolio";
 import CouplesGallery from "./CouplesGallery";
 import CouplesLocationCards from "./CouplesLocationCards";
+import CouplesNextSteps from "./CouplesNextSteps";
 import styles from "./CouplesPortfolio.module.css";
 import { WEBSITE_ID, personRef } from "@/lib/seo/schema";
 
@@ -193,6 +195,8 @@ export default async function CouplesPortfolioPage() {
           <CouplesGallery photos={photos} />
         </div>
       </section>
+
+      <CouplesNextSteps />
 
       <section className={styles.section} aria-labelledby="couples-approach">
         <h2 id="couples-approach" className={styles.subheading} style={{ marginBottom: 18 }}>What to expect from a session</h2>

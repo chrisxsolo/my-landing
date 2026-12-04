@@ -8,7 +8,10 @@ import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { renderPostBody } from "./postBody";
 import { toPlainText } from "@/lib/blog/markdown";
 import { detectSchoolLink } from "@/lib/portfolioCategoryContent";
-import { exploreLinksFor, resolvePostService } from "@/lib/blog/postService";
+import {
+  exploreLinksFor, isProposalStory, PROPOSAL_STORY_LINK, resolvePostService, type ServiceSignals,
+} from "@/lib/blog/postService";
+import { couplesPackageInquiryHref } from "@/lib/couplesInquiry";
 import { getJournalServicesByPostId } from "@/lib/blog/journalServices";
 import { getJournalLocationLinksByPostId } from "@/lib/blog/journalLocations";
 import { normalizeCategoryTag } from "@/lib/blog/postCategories";
@@ -26,8 +29,10 @@ export const revalidate = 3600;
 
 type Props = { params: Promise<{ slug: string }> };
 
-// Preselects the post's service on the inquiry form.
-function inquiryHrefFor(service: ServiceType | null): string {
+// Preselects the post's service on the inquiry form. A proposal story hands
+// off to the proposal inquiry rather than a general couples one.
+function inquiryHrefFor(service: ServiceType | null, proposalStory: boolean): string {
+  if (proposalStory) return couplesPackageInquiryHref("proposal", "journal");
   const sessionType = inquirySessionTypeFor(service);
   if (!sessionType) return "/contact";
   return `/contact?${buildBookingIntentParams({ sourcePage: "journal", sessionType }).toString()}`;
@@ -82,19 +87,22 @@ export default async function ProfessionalBlogPostPage({ params }: Props) {
 
   const extraImages = post.extra_image_urls ?? [];
   const schoolLink = detectSchoolLink(`${post.title} ${post.slug}`);
-  const service = resolvePostService({
+  const signals: ServiceSignals = {
     categoryTags: [...(post.sites ?? []), post.category],
     engineService: servicesByPostId[String(post.id)] ?? null,
     tagToCategory: (tag) => normalizeCategoryTag(tag)?.slug ?? null,
     text: `${post.title} ${post.slug}`,
-  }) ?? (schoolLink ? "grads" : null); // a school name alone still means a grad post
+  };
+  const service = resolvePostService(signals) ?? (schoolLink ? "grads" : null); // a school name alone still means a grad post
+  const proposalStory = service === "couples" && isProposalStory(signals);
   // Campus links only on graduation posts: a couples shoot on a campus
   // shouldn't send readers to that school's grad page. The location guide
   // appears only when the session's place is published in the location library.
-  const exploreLinks = exploreLinksFor(
+  const serviceLinks = exploreLinksFor(
     service, service === "grads" ? schoolLink : null, locationLinksByPostId[String(post.id)] ?? null,
   );
-  const inquiryHref = inquiryHrefFor(service);
+  const exploreLinks = proposalStory ? [PROPOSAL_STORY_LINK, ...serviceLinks] : serviceLinks;
+  const inquiryHref = inquiryHrefFor(service, proposalStory);
 
   const postUrl = absoluteUrl(`/blog/${post.slug}`);
   const jsonLd = {

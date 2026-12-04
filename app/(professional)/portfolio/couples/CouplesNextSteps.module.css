@@ -1,0 +1,62 @@
+/* Three next-step cards on /portfolio/couples. Colors come from the --cp-*
+   variables the page sets from lib/colors (see pageVars in page.tsx). */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid var(--cp-border);
+  border-radius: 18px;
+  background: var(--cp-white);
+}
+.title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 850;
+  line-height: 1.2;
+}
+.price {
+  margin: 4px 0 0;
+  color: var(--cp-ink);
+  font-size: 1.7rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.detail {
+  margin: 0;
+  color: var(--cp-accent-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+.text {
+  flex: 1;
+  margin: 6px 0 0;
+  color: var(--cp-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 14px;
+}
+.actions a:first-child {
+  align-self: stretch;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

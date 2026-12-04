@@ -221,7 +221,7 @@ describe("16. everything else is unchanged", () => {
           "1hr": { label: "1-Hour Session", price: 450, durationMinutes: 60, durationLabel: "1 hour session", minimumImages: 40 },
           signature: { label: "Signature Session", price: 575, durationMinutes: 90, durationLabel: "75-90 minute session", minimumImages: 60 },
           engagement: { label: "Engagement Session", price: 650, durationMinutes: 90, durationLabel: "90 minute session", minimumImages: 70 },
-          proposal: { label: "Proposal Session", price: 750, durationLabel: "Proposal coverage and portraits", minimumImages: 50 },
+          proposal: { label: "Proposal Session", price: 750, durationLabel: "Proposal coverage and portraits", maxDurationMinutes: 90, minimumImages: 50 },
         },
         addOns: {
           extraLocation: { label: "Additional nearby location", shortLabel: "Extra location", price: 125 },

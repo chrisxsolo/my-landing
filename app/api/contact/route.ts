@@ -231,7 +231,9 @@ export async function POST(req: NextRequest) {
           referrer: req.headers.get("referer") ?? "",
           target: null,
           anonymousSessionId: visitorId,
-          meta: sessionType ? { sessionType } : null,
+          // Session type, package and source page only (sanitizeMeta drops
+          // anything else): never the name, email, date or location.
+          meta: { sessionType, package: cleanText(body.intentPackage), source: cleanText(body.intentSource) },
         });
       } catch (eventError) {
         console.error("Failed to record inquiry_submit event:", eventError);

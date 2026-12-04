@@ -5,6 +5,7 @@
 // stitch into the same funnel journey as estimator and inquiry events.
 import { useEffect } from "react";
 import { getVisitorId } from "@/lib/analytics/visitor";
+import { CTA_SELECTOR, ctaMetaFromAnchor } from "@/lib/analytics/ctaMeta";
 
 export interface BeaconTarget {
   type: string;
@@ -37,7 +38,7 @@ export default function ContentEventBeacon({ contentType, contentId, target = nu
     });
 
     const onClick = (e: MouseEvent) => {
-      const anchor = (e.target as Element | null)?.closest?.("a[href^='/contact']");
+      const anchor = (e.target as Element | null)?.closest?.(CTA_SELECTOR);
       if (!anchor) return;
       send({
         event: "cta_click",
@@ -46,6 +47,7 @@ export default function ContentEventBeacon({ contentType, contentId, target = nu
         contentId,
         referrer: document.referrer,
         target: null, // CTA attribution is to the page, never a session (spec §10)
+        meta: ctaMetaFromAnchor(anchor),
       });
     };
     document.addEventListener("click", onClick, { capture: true });

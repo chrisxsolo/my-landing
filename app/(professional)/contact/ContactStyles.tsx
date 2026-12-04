@@ -193,6 +193,13 @@ const CSS = `
     cursor: not-allowed;
     opacity: 0.6;
   }
+  .contact-submit-note {
+    margin: 12px 0 0;
+    color: var(--ink-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+  }
   .contact-error {
     margin: 0 0 18px;
     color: ${C.danger};

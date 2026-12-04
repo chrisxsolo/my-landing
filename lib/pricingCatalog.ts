@@ -165,10 +165,14 @@ export const PRICING_CATALOG = {
         durationLabel: "90 minute session",
         minimumImages: 70,
       },
+      // $750 is the BASE, not a starting price: it covers up to
+      // maxDurationMinutes. The extra time is a buffer for the moment running
+      // late, so finishing early does not lower it. Travel is added per spot.
       proposal: {
         label: "Proposal Session",
         price: 750,
         durationLabel: "Proposal coverage and portraits",
+        maxDurationMinutes: 90,
         minimumImages: 50,
       },
     },

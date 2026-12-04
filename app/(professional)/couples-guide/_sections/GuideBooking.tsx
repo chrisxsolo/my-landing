@@ -10,7 +10,9 @@ import {
   COUPLES_BOOKING_PATH,
   COUPLES_PORTFOLIO_PATH,
   COUPLES_PRICING_PATH,
+  COUPLES_PROPOSAL_PATH,
 } from "@/lib/couplesRoutes";
+import { PROPOSAL_PACKAGE } from "@/lib/couplesInquiry";
 
 const HIGHLIGHT_ADD_ON = "proofingGallery";
 
@@ -38,6 +40,17 @@ export function PricingSection() {
             ))}
           </tbody>
         </table>
+        <p className="fg-note">
+          Planning a surprise proposal? It has its own package, with planning and portraits afterward included.{" "}
+          <Link
+            href={COUPLES_PROPOSAL_PATH}
+            className="fg-inline-link"
+            data-cta-source="couples-guide"
+            data-cta-package={PROPOSAL_PACKAGE.label}
+          >
+            See the proposal package →
+          </Link>
+        </p>
         <h3 className="cg-h3" style={{ marginTop: 28 }}>
           Optional add-ons{" "}
           <Link href={`${COUPLES_PRICING_PATH}#add-ons`} className="fg-inline-link" style={{ fontSize: 13 }}>details</Link>

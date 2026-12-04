@@ -2,6 +2,10 @@ import Link from "next/link";
 import { formatCurrency } from "@/lib/pricing";
 import { PRICING_CATALOG } from "@/lib/pricingCatalog";
 import { INQUIRY_SESSION_TYPES } from "@/lib/serviceRegistry";
+import { COUPLES_PROPOSAL_PATH, PROPOSAL_SESSION_TYPE } from "@/lib/couplesRoutes";
+import { PROPOSAL_DURATION_LABEL, PROPOSAL_PACKAGE } from "@/lib/couplesInquiry";
+import { PREFERRED_TIME_OPTIONS } from "./contactOptions";
+import ProposalPlanningFields from "./ProposalPlanningFields";
 import type { ContactFormValues } from "./ContactClient";
 
 // Options come from the service registry so every sold service is bookable.
@@ -59,6 +63,9 @@ function SessionFields({ form, onChange }: FieldGroupProps) {
   // required fields for either would stop the inquiry.
   const showElopementHint = form.sessionType === ELOPEMENT_SESSION_TYPE;
   const showMaternityHint = form.sessionType === MATERNITY_SESSION_TYPE;
+  // A proposal asks for its own short set of planning details instead of the
+  // headcount and date row (see ProposalPlanningFields).
+  const isProposal = form.sessionType === PROPOSAL_SESSION_TYPE;
 
   return (
     <>
@@ -101,6 +108,13 @@ function SessionFields({ form, onChange }: FieldGroupProps) {
           {formatCurrency(PRICING_CATALOG.maternity.price)}.
         </p>
       ) : null}
+      {isProposal ? (
+        <p className="contact-field-hint contact-field-pop">
+          <Link href={COUPLES_PROPOSAL_PATH}>Proposal coverage</Link> is{" "}
+          {formatCurrency(PROPOSAL_PACKAGE.price)} base for {PROPOSAL_DURATION_LABEL.toLowerCase()}, with travel
+          added by location. Share what you know so far.
+        </p>
+      ) : (
       <div className="form-row">
         <div className="contact-field">
           <label htmlFor="people" className="contact-label">Number of people</label>
@@ -119,6 +133,7 @@ function SessionFields({ form, onChange }: FieldGroupProps) {
             className="contact-input" value={form.date} onChange={onChange} />
         </div>
       </div>
+      )}
     </>
   );
 }
@@ -131,11 +146,7 @@ function ScheduleFields({ form, onChange }: FieldGroupProps) {
         <select id="preferredTime" name="preferredTime" className="contact-select"
           value={form.preferredTime} onChange={onChange}>
           <option value="">No preference</option>
-          <option value="Early morning (golden hour)">Early morning (golden hour)</option>
-          <option value="Morning">Morning</option>
-          <option value="Midday">Midday</option>
-          <option value="Afternoon">Afternoon</option>
-          <option value="Late afternoon / golden hour">Late afternoon / golden hour</option>
+          {PREFERRED_TIME_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
       </div>
       <div className="contact-field">
@@ -148,15 +159,20 @@ function ScheduleFields({ form, onChange }: FieldGroupProps) {
 }
 
 export default function ContactFormFields(props: ContactFormFieldsProps) {
+  const isProposal = props.form.sessionType === PROPOSAL_SESSION_TYPE;
   return (
     <>
       <IdentityFields {...props} />
       <SessionFields {...props} />
-      <ScheduleFields {...props} />
+      {isProposal ? <ProposalPlanningFields {...props} /> : <ScheduleFields {...props} />}
       <div className="contact-field">
-        <label htmlFor="message" className="contact-label">Message *</label>
-        <textarea id="message" name="message" required
-          placeholder="Anything else — vibe you want, questions, or whatever's on your mind."
+        <label htmlFor="message" className="contact-label">
+          {isProposal ? "Anything else (optional)" : "Message *"}
+        </label>
+        <textarea id="message" name="message" required={!isProposal}
+          placeholder={isProposal
+            ? "How you picture the moment, who's in on it, or any questions."
+            : "Anything else — vibe you want, questions, or whatever's on your mind."}
           className="contact-textarea" value={props.form.message} onChange={props.onChange} />
       </div>
     </>

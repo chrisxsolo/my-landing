@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { INQUIRY_SUBMISSION_STORAGE_KEY as SUBMISSION_KEY } from "@/lib/contactSubmission";
+import { guideLinkForSessionType } from "@/lib/serviceRegistry";
+
+// Shown when the session type is unknown or has no guide of its own.
+const DEFAULT_GUIDE_LINK = { href: "/grad-guide", label: "Open the graduation guide" };
 
 type Submission = {
   name: string;
@@ -286,6 +290,8 @@ export default function ThanksPage() {
 
   if (!isClient) return null;
 
+  const guideLink = guideLinkForSessionType(data?.sessionType ?? "") ?? DEFAULT_GUIDE_LINK;
+
   return (
     <main className="thanks-page">
       <style>{CSS}</style>
@@ -302,8 +308,8 @@ export default function ThanksPage() {
             </p>
 
             <div className="thanks-actions">
-              <Link href="/grad-guide" className="thanks-link">
-                Open the graduation guide
+              <Link href={guideLink.href} className="thanks-link">
+                {guideLink.label}
               </Link>
               <Link href="/availability" className="thanks-link" data-variant="ghost">
                 Check dates

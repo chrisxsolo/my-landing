@@ -14,6 +14,12 @@ import { PRICING_CATALOG, getBookingPolicyItems } from "@/lib/pricingCatalog";
 import { getCouplesPricingPhoto, PRICING_PHOTO_SIZES } from "@/lib/pricingPhotos";
 import JsonLd from "@/app/components/JsonLd";
 import { serviceEntity } from "@/lib/seo/schema";
+import { couplesInquiryHref, couplesPackageInquiryHref } from "@/lib/couplesInquiry";
+import {
+  COUPLES_ENGAGEMENT_ANCHOR, COUPLES_PACKAGES_ANCHOR, COUPLES_PROPOSAL_PATH,
+} from "@/lib/couplesRoutes";
+import ProposalSection from "./ProposalSection";
+import proposalStyles from "./ProposalSection.module.css";
 
 // Cached/ISR: refreshed at most hourly, or immediately on admin content saves
 // (POST /api/admin/revalidate).
@@ -33,10 +39,20 @@ const mediaVars = {
   "--pricing-media-pos": "center 30%",
 } as CSSProperties;
 const couplesPricing = PRICING_CATALOG.couples;
+const CTA_SOURCE = "couples-pricing";
+const PROPOSAL_LINK_PROPS = {
+  href: COUPLES_PROPOSAL_PATH,
+  "data-cta-source": CTA_SOURCE,
+  "data-cta-package": couplesPricing.packages.proposal.label,
+} as const;
 
+// Portrait and engagement packages. The proposal is not in this grid: it has
+// its own section (ProposalSection) so it is never compared against the mini.
 const packages = [
   {
     ...couplesPricing.packages.mini,
+    id: "mini",
+    cta: "Book a Couples Mini",
     kicker: "Mini session",
     name: "30-Minute Couples Mini Session",
     bestFor: "Quick anniversary photos, casual lifestyle portraits, and couples who want a shorter session.",
@@ -44,6 +60,8 @@ const packages = [
   },
   {
     ...couplesPricing.packages["1hr"],
+    id: "1hr",
+    cta: "Book a Couples Session",
     kicker: "Standard",
     name: "1-Hour Couples Session",
     badge: "Most popular",
@@ -52,6 +70,8 @@ const packages = [
   },
   {
     ...couplesPricing.packages.signature,
+    id: "signature",
+    cta: "Book a Signature Session",
     kicker: "Signature",
     name: "Couples Signature Session",
     bestFor: "Couples who want more time, more creative direction, and a larger final gallery.",
@@ -59,19 +79,21 @@ const packages = [
   },
   {
     ...couplesPricing.packages.engagement,
+    id: "engagement",
+    cta: "Book an Engagement Session",
     kicker: "Engagement",
     name: "Engagement Session",
     bestFor: "Save-the-dates, wedding websites, announcements, and a more intentional couples session experience.",
     items: ["1–2 nearby locations", "Up to 2 outfits", "Location planning support", "Posing guidance throughout", "Private online gallery"],
   },
-  {
-    ...couplesPricing.packages.proposal,
-    kicker: "Proposals",
-    name: "Proposal Session",
-    startingAt: true,
-    bestFor: "Surprise proposals and romantic portraits afterward — planning and coordination included. Final pricing varies with location, timing, and complexity.",
-    items: ["Planning and coordination before the session", "Location and timing guidance", "Surprise proposal coverage", "Portraits after the proposal", "Private online gallery"],
-  },
+] as const;
+
+const CHOOSER_ROWS = [
+  { session: "30-Minute Couples Mini Session", bestFor: "Quick anniversaries, casual portraits, and couples who want a short session." },
+  { session: "1-Hour Couples Session", bestFor: "The best all-around option with more variety and a fuller gallery." },
+  { session: "Couples Signature Session", bestFor: "Couples who want more time, more movement, and more creative direction." },
+  { session: "Engagement Session", bestFor: "Save-the-dates, wedding websites, announcements, and more intentional planning." },
+  { session: "Proposal Session", bestFor: "Surprise proposals, pre-shoot coordination, and portraits afterward.", proposal: true },
 ] as const;
 
 const addOns = [
@@ -141,7 +163,7 @@ export default async function CouplesPricingPage() {
               <span className={styles.pricingChip}>Guided posing</span>
               <span className={styles.pricingChip}>{PRICING_CATALOG.standardTurnaroundDays / 7}-week turnaround</span>
             </div>
-            <Link href="/contact" className={styles.pricingLink}>Book a Couples Session</Link>
+            <Link href={couplesInquiryHref(CTA_SOURCE)} className={styles.pricingLink}>Book a Couples Session</Link>
           </div>
           <p className={styles.pricingHeroFineprint}>
             Starting at {formatCurrency(couplesPricing.packages.mini.price)} for a {couplesPricing.packages.mini.durationLabel.toLowerCase()}.
@@ -168,18 +190,21 @@ export default async function CouplesPricingPage() {
         </p>
       </section>
 
-      <section id="packages" style={{ scrollMarginTop: 96 }} className={`${styles.pricingShell} ${styles.couplesGrid}`} aria-label="Couples session packages">
+      <section id={COUPLES_PACKAGES_ANCHOR} style={{ scrollMarginTop: 96 }} className={`${styles.pricingShell} ${styles.couplesGrid} ${proposalStyles.packageGrid}`} aria-label="Couples session packages">
         {packages.map((pkg) => {
-          const { kicker, name, price, bestFor, items, durationLabel, minimumImages } = pkg;
+          const { id, cta, kicker, name, price, bestFor, items, durationLabel, minimumImages } = pkg;
           const badge = "badge" in pkg ? pkg.badge : undefined;
-          const startingAt = "startingAt" in pkg ? pkg.startingAt : false;
           return (
-          <div key={name} className={`${styles.couplesCard}${badge ? ` ${styles.couplesCardFeatured}` : ""}`}>
+          <div
+            key={name}
+            id={id === "engagement" ? COUPLES_ENGAGEMENT_ANCHOR : undefined}
+            style={{ scrollMarginTop: 96 }}
+            className={`${styles.couplesCard}${badge ? ` ${styles.couplesCardFeatured}` : ""}`}
+          >
             {badge && <span className={styles.couplesCardBadge}>{badge}</span>}
             <div className={styles.couplesCardHeader}>
               <p className={styles.pricingKicker} style={{ marginBottom: 8 }}>{kicker}</p>
               <h3 className={styles.couplesCardName}>{name}</h3>
-              {startingAt && <span className={styles.couplesCardPricePrefix}>Starting at</span>}
               <p className={styles.couplesCardPrice}>{formatCurrency(price)}</p>
             </div>
             <p className={styles.couplesCardBestFor}><strong>Best for:</strong> {bestFor}</p>
@@ -189,27 +214,35 @@ export default async function CouplesPricingPage() {
               <li>Minimum {minimumImages} professionally edited images</li>
               <li>Standard {PRICING_CATALOG.standardTurnaroundDays / 7}-week turnaround</li>
             </ul>
+            {id === "mini" && (
+              <p className={proposalStyles.miniNote}>
+                <strong>Planning a surprise proposal?</strong>
+                The mini is for portraits. It doesn&rsquo;t include surprise proposal coverage.
+                <br />
+                <Link {...PROPOSAL_LINK_PROPS}>See the proposal package</Link>
+              </p>
+            )}
             <div className={styles.couplesCardCta}>
-              <Link href="/contact" className={`${styles.pricingLink} ${styles.couplesCardLink}`}>Book a Couples Session</Link>
+              <Link href={couplesPackageInquiryHref(id, CTA_SOURCE)} className={`${styles.pricingLink} ${styles.couplesCardLink}`}>{cta}</Link>
             </div>
           </div>
           );
         })}
       </section>
 
+      <ProposalSection />
+
       <section className={`${styles.pricingShell} ${styles.couplesChooser}`} aria-label="Which couples session should I book?">
         <h2 className={styles.couplesChooserHeading}>Which couples session should I book?</h2>
         <div className={styles.couplesChooserTable}>
-          {[
-            ["30-Minute Couples Mini Session", "Quick anniversaries, casual portraits, and couples who want a short session."],
-            ["1-Hour Couples Session", "The best all-around option with more variety and a fuller gallery."],
-            ["Couples Signature Session", "Couples who want more time, more movement, and more creative direction."],
-            ["Engagement Session", "Save-the-dates, wedding websites, announcements, and more intentional planning."],
-            ["Proposal Session", "Surprise proposals, pre-shoot coordination, and portraits afterward."],
-          ].map(([session, bestFor]) => (
-            <div key={session} className={styles.couplesChooserRow}>
-              <span className={styles.couplesChooserSession}>{session}</span>
-              <span className={styles.couplesChooserBest}>{bestFor}</span>
+          {CHOOSER_ROWS.map((row) => (
+            <div key={row.session} className={styles.couplesChooserRow}>
+              <span className={styles.couplesChooserSession}>
+                {"proposal" in row
+                  ? <Link {...PROPOSAL_LINK_PROPS} className={proposalStyles.chooserLink}>{row.session}</Link>
+                  : row.session}
+              </span>
+              <span className={styles.couplesChooserBest}>{row.bestFor}</span>
             </div>
           ))}
         </div>
@@ -262,7 +295,7 @@ export default async function CouplesPricingPage() {
               Send your preferred date, location idea, and session type. I&rsquo;ll confirm availability and send the invoice and contract once everything is set.
             </p>
           </div>
-          <Link href="/contact" className={styles.pricingLink}>Book a Couples Session</Link>
+          <Link href={couplesInquiryHref(CTA_SOURCE)} className={styles.pricingLink}>Book a Couples Session</Link>
         </div>
       </section>
     </main>

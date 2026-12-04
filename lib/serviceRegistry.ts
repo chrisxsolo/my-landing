@@ -7,6 +7,9 @@
 // here against the real routes.
 
 import type { ServiceType } from "./contentEngine/taxonomy";
+import {
+  COUPLES_GUIDE_PATH, COUPLES_SESSION_TYPE, ENGAGEMENT_SESSION_TYPE, PROPOSAL_SESSION_TYPE,
+} from "./couplesRoutes";
 
 export type PublicService = {
   id: "grads" | "couples" | "families" | "maternity" | "elopements" | "events";
@@ -31,7 +34,7 @@ export const PUBLIC_SERVICES: readonly PublicService[] = [
   {
     id: "couples", serviceType: "couples", label: "Couples",
     pricingPath: "/pricing/couples", portfolioPath: "/portfolio/couples", guidePath: "/couples-guide",
-    inquirySessionType: "Couples Session", onPricingHub: true,
+    inquirySessionType: COUPLES_SESSION_TYPE, onPricingHub: true,
   },
   {
     id: "families", serviceType: "families", label: "Family",
@@ -57,7 +60,12 @@ export const PUBLIC_SERVICES: readonly PublicService[] = [
 
 /** Contact form "Session type" options: every service, then the open-ended ones. */
 export const INQUIRY_SESSION_TYPES: readonly string[] = [
-  ...PUBLIC_SERVICES.map((service) => service.inquirySessionType),
+  // Engagement and proposal are couples packages with their own inquiry path,
+  // so they sit right after the couples option.
+  ...PUBLIC_SERVICES.flatMap((service) =>
+    service.id === "couples"
+      ? [service.inquirySessionType, ENGAGEMENT_SESSION_TYPE, PROPOSAL_SESSION_TYPE]
+      : [service.inquirySessionType]),
   "Individual Portrait",
   "Other",
 ];
@@ -67,4 +75,22 @@ export function inquirySessionTypeFor(serviceType: ServiceType | null): string |
   if (!serviceType) return null;
   if (serviceType === "portraits") return "Individual Portrait";
   return PUBLIC_SERVICES.find((service) => service.serviceType === serviceType)?.inquirySessionType ?? null;
+}
+
+const GUIDE_LINK_LABELS: Record<string, string> = {
+  "/grad-guide": "Open the graduation guide",
+  "/couples-guide": "Open the couples guide",
+  "/family-guide": "Open the family guide",
+};
+
+/**
+ * The planning guide to offer after an inquiry of this session type. Engagement
+ * and proposal inquiries are couples sessions; an unknown type gets no guide.
+ */
+export function guideLinkForSessionType(sessionType: string): { href: string; label: string } | null {
+  const href = sessionType === ENGAGEMENT_SESSION_TYPE || sessionType === PROPOSAL_SESSION_TYPE
+    ? COUPLES_GUIDE_PATH
+    : PUBLIC_SERVICES.find((entry) => entry.inquirySessionType === sessionType)?.guidePath;
+  const label = href ? GUIDE_LINK_LABELS[href] : undefined;
+  return href && label ? { href, label } : null;
 }

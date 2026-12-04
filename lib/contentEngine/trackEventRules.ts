@@ -26,6 +26,7 @@ const KNOWN_ROUTES: RegExp[] = [
   /^\/blog\/[a-z0-9-]+$/,
   /^\/blog\/category\/[a-z0-9-]+$/,
   /^\/portfolio$/,
+  /^\/portfolio\/couples$/,
   /^\/grads\/[a-z0-9-]+(?:\/spots)?$/,
   /^\/grad-guide(?:\/[a-z0-9-]+)?$/,
   /^\/family-guide(?:\/[a-z0-9-]+)?(?:\/[a-z0-9-]+)?$/,
@@ -76,14 +77,20 @@ export function normalizeVisitorId(raw: unknown): string | null {
 // can never carry free-form or oversized client data.
 const META_KEYS = new Set([
   "estimatedTotalCents", "sessionType", "school", "package", "headcount",
-  "duration", "date", "addOnCount",
+  "duration", "date", "addOnCount", "source",
 ]);
+
+// `source` names the page a CTA lives on. It arrives through the query string,
+// so only a short slug is kept: a typed-in value can never carry a name, an
+// email or a place into analytics.
+const SOURCE_SLUG = /^[a-z0-9-]{1,40}$/;
 
 export function sanitizeMeta(raw: unknown): Record<string, string | number> | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const out: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!META_KEYS.has(key)) continue;
+    if (key === "source" && !(typeof value === "string" && SOURCE_SLUG.test(value))) continue;
     if (typeof value === "number" && Number.isFinite(value)) {
       out[key] = value;
     } else if (typeof value === "string" && value.length > 0) {

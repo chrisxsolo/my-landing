@@ -3,6 +3,7 @@
 // matching — the same approach as detectSchoolLink. Used by the public post
 // page (links below the article) and by the Content Engine (related posts).
 import type { ServiceType } from "@/lib/contentEngine/taxonomy";
+import { COUPLES_PROPOSAL_PATH } from "@/lib/couplesRoutes";
 
 export interface SiteLink {
   label: string;
@@ -63,6 +64,22 @@ export function resolvePostService(signals: ServiceSignals): ServiceType | null 
     .find((service): service is ServiceType => Boolean(service));
   return tagged ?? signals.engineService ?? detectPostService(signals.text);
 }
+
+// A proposal story is a couples post about a proposal: tagged with the
+// proposals category, or naming one in its title or slug.
+const PROPOSAL_CATEGORY = "proposals";
+const PROPOSAL_TEXT = /\bpropos(?:al|als|ed|es|ing)\b/i;
+
+export function isProposalStory(signals: ServiceSignals): boolean {
+  const tagged = (signals.categoryTags ?? [])
+    .some((tag) => Boolean(tag && signals.tagToCategory?.(tag) === PROPOSAL_CATEGORY));
+  return tagged || PROPOSAL_TEXT.test(signals.text);
+}
+
+/** Shown first under a proposal story, ahead of the general couples links. */
+export const PROPOSAL_STORY_LINK: SiteLink = {
+  label: "Surprise proposal photography", href: COUPLES_PROPOSAL_PATH,
+};
 
 const CLOSING: readonly SiteLink[] = [
   { label: "Check availability", href: "/availability" },

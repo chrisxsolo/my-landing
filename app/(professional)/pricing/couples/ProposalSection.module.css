@@ -1,0 +1,45 @@
+/* Dedicated proposal package on /pricing/couples. Values match the couples
+   cards in Pricing.module.css so the section reads as part of the same page. */
+.section { padding: 0 0 56px; scroll-margin-top: 96px; }
+
+.panel {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 28px; align-items: start;
+  padding: 32px; border: 1px solid rgba(154,185,178,0.55); border-radius: 8px;
+  background: rgba(255,255,255,0.76); box-shadow: 0 18px 40px rgba(18,24,22,0.1);
+}
+
+.details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+.estimate { min-width: 0; }
+.heading { margin: 0; color: #101412; font-size: 30px; font-weight: 860; line-height: 1.08; letter-spacing: 0; }
+
+.priceLine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0; font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif; }
+.price { color: #101412; font-size: 52px; font-weight: 880; letter-spacing: -0.025em; line-height: 0.94; }
+.priceMeta { color: #4b5a55; font-size: 15px; font-weight: 760; }
+
+.notes { display: grid; gap: 12px; }
+.notes p {
+  margin: 0; padding: 12px 14px; color: #4b5a55; font-size: 14px; line-height: 1.65;
+  background: rgba(247,250,248,0.9); border: 1px solid rgba(18,24,22,0.07); border-radius: 6px;
+  font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+.notes strong { color: #33403b; font-weight: 820; }
+
+/* Shown on the 30-minute mini card: the mini is not proposal coverage. */
+.miniNote {
+  margin: 0; padding: 12px 14px; color: #4b5a55; font-size: 13.5px; line-height: 1.6;
+  border: 1px solid rgba(154,185,178,0.55); border-radius: 6px; background: rgba(239,246,244,0.9);
+  font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+.miniNote strong { display: block; margin-bottom: 2px; color: #101412; font-weight: 820; }
+.miniNote a, .chooserLink { color: #4f6d67; font-weight: 820; text-decoration: underline; text-underline-offset: 3px; }
+.miniNote a { display: inline-block; margin-top: 6px; }
+
+/* Four portrait/engagement cards: two even rows instead of three plus one. */
+.packageGrid.packageGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 900px) {
+  .packageGrid.packageGrid { grid-template-columns: 1fr; }
+  .panel { grid-template-columns: minmax(0, 1fr); padding: 22px; }
+  .heading { font-size: 26px; }
+  .price { font-size: 44px; }
+}
