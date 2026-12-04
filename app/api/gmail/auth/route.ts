@@ -2,7 +2,8 @@
 // GET /api/gmail/auth
 //
 // Kicks off the Google OAuth 2.0 flow. Redirects the browser to Google's
-// consent screen requesting only the gmail.send scope (minimum permissions).
+// consent screen requesting gmail.send, gmail.readonly and gmail.compose (the
+// last one only so follow-up DRAFTS can be created; see lib/inquiryFollowUp).
 //
 // Requires env vars:
 //   GOOGLE_CLIENT_ID
@@ -15,6 +16,8 @@ import { requireAdmin } from "@/lib/requireAdmin";
 import { getValidTokens } from "@/lib/gmailTokens";
 
 export const dynamic = "force-dynamic";
+
+const RECONNECT_PARAM = "reconnect";
 
 export async function GET(req: NextRequest) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -34,8 +37,11 @@ export async function GET(req: NextRequest) {
 
   // If valid tokens (with a working refresh token) already exist, skip OAuth
   // entirely — no need to make the user re-authorize when they're already connected.
+  // ?reconnect=1 goes through consent anyway: it is how an existing connection
+  // picks up a scope added later (gmail.compose, for follow-up drafts).
+  const forceReconnect = req.nextUrl.searchParams.get(RECONNECT_PARAM) === "1";
   try {
-    const existing = await getValidTokens();
+    const existing = forceReconnect ? null : await getValidTokens();
     if (existing) {
       return NextResponse.redirect(`${siteUrl}/admin?tab=inquiries&gmail=connected`);
     }
@@ -55,6 +61,9 @@ export async function GET(req: NextRequest) {
     scope: [
       "https://www.googleapis.com/auth/gmail.send",
       "https://www.googleapis.com/auth/gmail.readonly",
+      // Create DRAFTS for the 48-hour follow-up (lib/inquiryFollowUp). gmail.send
+      // cannot create a draft; this scope is used for drafts.create only.
+      "https://www.googleapis.com/auth/gmail.compose",
       "https://www.googleapis.com/auth/userinfo.email",
     ].join(" "),
     access_type: "offline",

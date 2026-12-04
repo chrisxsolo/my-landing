@@ -43,6 +43,12 @@ export type BuildMessageInput = {
   subject: string;
   body: string;
   threadId?: string;
+  /**
+   * The RFC Message-ID of the email being answered. When given it is what
+   * In-Reply-To and References carry, so the reply threads in the recipient's
+   * mail client too; the Gmail thread id alone only threads on Chris's side.
+   */
+  inReplyTo?: string | null;
   /** Account signature. Omitted or null sends the body alone. */
   signature?: { html: string; text: string } | null;
 };
@@ -64,7 +70,8 @@ export function buildRawMessage(input: BuildMessageInput, boundary = makeBoundar
   const to = sanitizeHeader(input.to);
   const subject = sanitizeHeader(input.subject);
   // threadId comes from Gmail's own API responses; sanitized defensively anyway.
-  const thread = input.threadId ? sanitizeHeader(input.threadId) : undefined;
+  const replyTo = input.inReplyTo ? sanitizeHeader(input.inReplyTo) : undefined;
+  const thread = replyTo ?? (input.threadId ? sanitizeHeader(input.threadId) : undefined);
   const body = input.body.trimEnd();
 
   const headers = [

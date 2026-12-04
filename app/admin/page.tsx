@@ -1678,6 +1678,7 @@ function AdminDashboard() {
           {key:"sync-all",icon:"⟳",label:"Sync all from Gmail (payments + timeline)",run:()=>{syncAll();}},
           {key:"content-engine",icon:"🎞️",label:"Content Engine",run:()=>router.push("/admin/content-engine")},
           {key:"reminders",icon:"🔔",label:"Reminder templates",run:()=>router.push("/admin/reminder-templates")},
+          {key:"followUps",icon:"⏳",label:"Follow-up drafts",run:()=>router.push("/admin/follow-ups")},
           {key:"portal",icon:"🗂️",label:"Portal sessions",run:()=>router.push("/admin/sessions")},
           {key:"availability",icon:"📆",label:"Availability",run:()=>router.push("/admin/availability")},
         ]}

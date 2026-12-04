@@ -18,6 +18,8 @@ export const AI_USAGE_TABLE = "ai_email_usage";
 
 export const EMAIL_OPERATIONS = [
   "generate", "refine", "polish", "shorten", "naturalize", "learn",
+  // The automatic 48-hour follow-up draft (lib/ai/followUpDraft.ts).
+  "follow_up",
 ] as const;
 export type EmailOperation = (typeof EMAIL_OPERATIONS)[number];
 
