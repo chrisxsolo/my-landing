@@ -6,6 +6,7 @@ import { normalizeVisitorId } from "@/lib/contentEngine/trackEventRules";
 import { recordContentEvent } from "@/lib/contentEngine/recordEvent";
 import { resolveInquirySchoolField } from "@/lib/schoolDetection";
 import { escapeIlikePattern } from "@/lib/clientSessions";
+import { formatSelfReportedSource, readSelfReportedSource } from "@/lib/inquirySource";
 
 // Expected production env vars (set in Vercel — never hardcode secrets):
 //   RESEND_API_KEY       — Resend API key; email sends are skipped without it
@@ -135,6 +136,9 @@ export async function POST(req: NextRequest) {
     const people = cleanText(body.people);
     const location = cleanText(body.location);
     const visitorId = normalizeVisitorId(body.anonymousSessionId);
+    // The client's own answer. Optional, and kept apart from the measured
+    // attribution (visitorId → visitor_sessions): neither fills in the other.
+    const selfReported = readSelfReportedSource(body.foundVia, body.foundViaDetail);
 
     if (!name || !email || !message) {
       return NextResponse.json({ error: "Name, email, and message are required." }, { status: 400 });
@@ -209,6 +213,8 @@ export async function POST(req: NextRequest) {
         people: people || null,
         location: location || null,
         anonymous_session_id: visitorId,
+        self_reported_source: selfReported.source,
+        self_reported_source_detail: selfReported.detail,
       })
       .select("id")
       .single();
@@ -266,6 +272,7 @@ export async function POST(req: NextRequest) {
         const safePreferredTime = escapeHtml(preferredTime);
         const safePeople = escapeHtml(people);
         const safeLocation = escapeHtml(location);
+        const safeSource = escapeHtml(formatSelfReportedSource(selfReported.source, selfReported.detail) ?? "");
         const safeInquiryId = inquiry?.id ? escapeHtml(String(inquiry.id)) : "";
         const isGradInquiry = /grad/i.test(sessionType);
         const subject = `New inquiry from ${name}${sessionType ? ` - ${sessionType}` : ""}`.replace(/[\r\n]+/g, " ");
@@ -342,6 +349,11 @@ export async function POST(req: NextRequest) {
                 <tr style="border-bottom: 1px solid rgba(0,0,0,0.07);">
                   <td style="padding: 12px 0; color: #555; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;">Instagram</td>
                   <td style="padding: 12px 0; color: #444;">@${escapeHtml(instagram.replace(/^@/, ""))}</td>
+                </tr>` : ""}
+                ${safeSource ? `
+                <tr style="border-bottom: 1px solid rgba(0,0,0,0.07);">
+                  <td style="padding: 12px 0; color: #555; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;">Found via</td>
+                  <td style="padding: 12px 0; color: #444;">${safeSource} <span style="color: #888;">(their answer)</span></td>
                 </tr>` : ""}
                 ${safeInquiryId ? `
                 <tr style="border-bottom: 1px solid rgba(0,0,0,0.07);">

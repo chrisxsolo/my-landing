@@ -24,7 +24,8 @@ const inquiry = (over: Partial<AdminInquiry> = {}): AdminInquiry => ({
   needs_reply: true, needs_reply_dismissed_at: null,
   last_inbound_at: "2026-11-01T18:00:00Z", last_outbound_at: null,
   last_message_at: "2026-11-01T18:00:00Z", last_message_direction: "inbound",
-  status_source: "automatic", gmail_thread_ids: ["t1"], ...over,
+  status_source: "automatic", gmail_thread_ids: ["t1"],
+  self_reported_source: null, self_reported_source_detail: null, ...over,
 });
 
 /** The row as reconciliation leaves it after the photographer wrote at `at`. */

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { AdminInquiry } from "@/lib/adminInquiries";
 import { T, CONV, STATUS_META, Icon, type IconName, Panel, MonoLabel } from "../ui";
 import { fmt12h, countdownLabel } from "./helpers";
+import { formatSelfReportedSource } from "@/lib/inquirySource";
 
 type Props = {
   inquiry: AdminInquiry;
@@ -18,12 +19,15 @@ export default function ContactCard({ inquiry, status, copiedField, onCopyField 
   const statusMeta = STATUS_META[status] ?? STATUS_META.archived;
   const initials = inquiry.name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
 
+  const source = formatSelfReportedSource(inquiry.self_reported_source, inquiry.self_reported_source_detail);
+
   const rows = [
     inquiry.school         && { icon: "cap"      as IconName, label: "School",   value: inquiry.school },
     inquiry.people         && { icon: "users"    as IconName, label: "People",   value: inquiry.people },
     inquiry.date_in_mind   && { icon: "calendar" as IconName, label: "Date",     value: inquiry.date_in_mind },
     inquiry.preferred_time && { icon: "clock"    as IconName, label: "Time",     value: fmt12h(inquiry.preferred_time) },
     inquiry.location       && { icon: "pin"      as IconName, label: "Location", value: inquiry.location },
+    source                 && { icon: "chat"     as IconName, label: "Source",   value: source },
   ].filter(Boolean) as { icon: IconName; label: string; value: ReactNode }[];
 
   return (

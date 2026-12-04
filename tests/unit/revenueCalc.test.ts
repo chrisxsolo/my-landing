@@ -56,7 +56,7 @@ function inquiry(overrides: Partial<AdminInquiry>): AdminInquiry {
     needs_reply: null, needs_reply_dismissed_at: null, last_inbound_at: null,
     last_outbound_at: null,
     last_message_at: null, last_message_direction: null, status_source: null,
-    gmail_thread_ids: null,
+    gmail_thread_ids: null, self_reported_source: null, self_reported_source_detail: null,
     ...overrides,
   };
 }

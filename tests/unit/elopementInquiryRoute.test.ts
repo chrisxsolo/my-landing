@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   inserts: [] as { table: string; values: Record<string, unknown> }[],
   updates: [] as { table: string; values: Record<string, unknown> }[],
   events: [] as Record<string, unknown>[],
+  mails: [] as { to: string | string[]; html: string; text?: string }[],
 }));
 
 vi.mock("@/lib/supabaseServer", () => ({
@@ -44,11 +45,17 @@ vi.mock("@/lib/contentEngine/recordEvent", () => ({
     mocks.events.push(event);
   },
 }));
-// Resend is never constructed without RESEND_API_KEY, and the test never sets
-// it. Mocked anyway so a stray env var in a developer shell cannot send mail.
+// Resend is never constructed without RESEND_API_KEY. Mocked so that no mail
+// can leave the process, even with a stray env var in a developer shell; the
+// notification test sets a fake key to read what would have been sent.
 vi.mock("resend", () => ({
   Resend: class {
-    emails = { send: async () => ({ data: null, error: new Error("mail disabled in tests") }) };
+    emails = {
+      send: async (mail: { to: string | string[]; html: string; text?: string }) => {
+        mocks.mails.push(mail);
+        return { data: { id: "captured" }, error: null };
+      },
+    };
   },
 }));
 
@@ -82,6 +89,8 @@ beforeEach(() => {
   mocks.inserts.length = 0;
   mocks.updates.length = 0;
   mocks.events.length = 0;
+  mocks.mails.length = 0;
+  delete process.env.RESEND_API_KEY;
 });
 
 describe("an elopement inquiry submits like any other", () => {
@@ -124,6 +133,57 @@ describe("an elopement inquiry submits like any other", () => {
     await submit({ ...ELOPEMENT_FORM, sessionType: "Couples Session", message: "Anniversary portraits for the two of us" });
     const row = mocks.inserts.find((insert) => insert.table === "inquiries")?.values;
     expect(row?.session_type).toBe("Couples Session");
+  });
+});
+
+describe("the optional \"How did you find me?\" answer", () => {
+  const storedRow = () => mocks.inserts.find((insert) => insert.table === "inquiries")?.values;
+
+  it("saves an unanswered submission with no source, never a guess", async () => {
+    const response = await submit(ELOPEMENT_FORM);
+    expect(response.status).toBe(200);
+    expect(storedRow()).toMatchObject({ self_reported_source: null, self_reported_source_detail: null });
+  });
+
+  it("saves the chosen option", async () => {
+    await submit({ ...ELOPEMENT_FORM, foundVia: "instagram", foundViaDetail: "" });
+    expect(storedRow()).toMatchObject({ self_reported_source: "instagram", self_reported_source_detail: null });
+  });
+
+  it("saves Other with its optional detail", async () => {
+    await submit({ ...ELOPEMENT_FORM, foundVia: "other", foundViaDetail: "A flyer at the library" });
+    expect(storedRow()).toMatchObject({
+      self_reported_source: "other", self_reported_source_detail: "A flyer at the library",
+    });
+  });
+
+  it("accepts the inquiry and stores no source when the value is not an offered option", async () => {
+    const response = await submit({ ...ELOPEMENT_FORM, foundVia: "<script>", foundViaDetail: "x" });
+    expect(response.status).toBe(200);
+    expect(storedRow()).toMatchObject({ self_reported_source: null, self_reported_source_detail: null });
+  });
+
+  it("shows the answer in the internal notification only, escaped", async () => {
+    process.env.RESEND_API_KEY = "captured-by-mock";
+    await submit({ ...ELOPEMENT_FORM, foundVia: "other", foundViaDetail: "Flyer <b>at</b> the library" });
+
+    const toClient = mocks.mails.find((mail) => mail.to === ELOPEMENT_FORM.email);
+    const toStudio = mocks.mails.find((mail) => mail !== toClient);
+    expect(toStudio?.html).toContain("Found via");
+    expect(toStudio?.html).toContain("Other: Flyer &lt;b&gt;at&lt;/b&gt; the library");
+    expect(`${toClient?.html}${toClient?.text}`).not.toMatch(/Found via|Flyer/);
+  });
+
+  it("leaves the notification unchanged when the question is unanswered", async () => {
+    process.env.RESEND_API_KEY = "captured-by-mock";
+    await submit(ELOPEMENT_FORM);
+    expect(mocks.mails).toHaveLength(2);
+    expect(mocks.mails.map((mail) => mail.html).join("")).not.toContain("Found via");
+  });
+
+  it("keeps the answer out of the analytics event", async () => {
+    await submit({ ...ELOPEMENT_FORM, foundVia: "other", foundViaDetail: "A flyer at the library" });
+    expect(JSON.stringify(mocks.events[0])).not.toMatch(/flyer|self_reported|foundVia/);
   });
 });
 

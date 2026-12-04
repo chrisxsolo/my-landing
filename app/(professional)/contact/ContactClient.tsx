@@ -28,6 +28,9 @@ export type ContactFormValues = {
   preferredTime: string;
   location: string;
   message: string;
+  // "How did you find me?" — named apart from the ?source= page param in bookingIntent.
+  foundVia: string;
+  foundViaDetail: string;
 };
 
 const INITIAL_FORM: ContactFormValues = {
@@ -42,6 +45,8 @@ const INITIAL_FORM: ContactFormValues = {
   preferredTime: "",
   location: "",
   message: "",
+  foundVia: "",
+  foundViaDetail: "",
 };
 
 function getInitialForm(intent: BookingIntent): ContactFormValues {

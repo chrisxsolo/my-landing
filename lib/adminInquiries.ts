@@ -32,6 +32,8 @@ export const INQUIRY_SELECT = [
   "last_message_direction",
   "status_source",
   "gmail_thread_ids",
+  "self_reported_source",
+  "self_reported_source_detail",
 ].join(",");
 
 export type AdminInquiry = {
@@ -68,6 +70,9 @@ export type AdminInquiry = {
   last_message_direction: string | null;
   status_source: string | null;
   gmail_thread_ids: string[] | null;
+  /** The client's own "How did you find me?" answer; null when unanswered. */
+  self_reported_source: string | null;
+  self_reported_source_detail: string | null;
 };
 
 // Statuses that never surface in the needs-reply queue.

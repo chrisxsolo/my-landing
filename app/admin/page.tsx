@@ -128,6 +128,7 @@ import {
   updateAdminInquiry,
   type AdminInquiry,
 } from "@/lib/adminInquiries";
+import { formatSelfReportedSource } from "@/lib/inquirySource";
 import { buildInquiryReplySubject } from "@/lib/schoolDetection";
 
 export const dynamic = 'force-dynamic'
@@ -3429,7 +3430,7 @@ function AdminDashboard() {
                         <div style={{borderTop:`1px solid ${T.rowBorder}`}}>
 
                           {/* Session details */}
-                          {(inq.school||inq.instagram||inq.people||inq.preferred_time||inq.location)&&(
+                          {(inq.school||inq.instagram||inq.people||inq.preferred_time||inq.location||inq.self_reported_source)&&(
                             <div className="p-4 sm:p-5" style={{background:T.inset}}>
                               <p className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{color:T.inkFaint}}>Session Details</p>
                               <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs">
@@ -3438,6 +3439,7 @@ function AdminDashboard() {
                                 {inq.preferred_time&&<div><span className="font-bold uppercase tracking-wide text-[10px]" style={{color:T.inkFaint}}>Preferred time </span><span className="font-medium" style={{color:T.ink}}>{fmt12h(inq.preferred_time)}</span></div>}
                                 {inq.location&&<div><span className="font-bold uppercase tracking-wide text-[10px]" style={{color:T.inkFaint}}>Desired location </span><span className="font-medium" style={{color:T.ink}}>{inq.location}</span></div>}
                                 {inq.instagram&&<div><span className="font-bold uppercase tracking-wide text-[10px]" style={{color:T.inkFaint}}>Instagram </span><span className="font-medium" style={{color:T.ink}}>@{inq.instagram.replace(/^@/,"")}</span></div>}
+                                {inq.self_reported_source&&<div><span className="font-bold uppercase tracking-wide text-[10px]" style={{color:T.inkFaint}}>Found via (their answer) </span><span className="font-medium" style={{color:T.ink}}>{formatSelfReportedSource(inq.self_reported_source,inq.self_reported_source_detail)}</span></div>}
                               </div>
                             </div>
                           )}

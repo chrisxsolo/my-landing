@@ -6,6 +6,11 @@ import { COUPLES_PROPOSAL_PATH, PROPOSAL_SESSION_TYPE } from "@/lib/couplesRoute
 import { PROPOSAL_DURATION_LABEL, PROPOSAL_PACKAGE } from "@/lib/couplesInquiry";
 import { PREFERRED_TIME_OPTIONS } from "./contactOptions";
 import ProposalPlanningFields from "./ProposalPlanningFields";
+import {
+  INQUIRY_SOURCE_DETAIL_MAX,
+  INQUIRY_SOURCE_OPTIONS,
+  INQUIRY_SOURCE_OTHER,
+} from "@/lib/inquirySource";
 import type { ContactFormValues } from "./ContactClient";
 
 // Options come from the service registry so every sold service is bookable.
@@ -158,6 +163,34 @@ function ScheduleFields({ form, onChange }: FieldGroupProps) {
   );
 }
 
+// Optional on purpose: nothing is preselected and neither answer is required,
+// so an unanswered question stays unknown instead of becoming a guess.
+function SourceFields({ form, onChange }: FieldGroupProps) {
+  const showDetail = form.foundVia === INQUIRY_SOURCE_OTHER;
+
+  return (
+    <div className={showDetail ? "form-row" : undefined}>
+      <div className="contact-field">
+        <label htmlFor="foundVia" className="contact-label">How did you find me?</label>
+        <select id="foundVia" name="foundVia" className="contact-select" value={form.foundVia} onChange={onChange}>
+          <option value="">Select one (optional)</option>
+          {INQUIRY_SOURCE_OPTIONS.map((option) => (
+            <option key={option.key} value={option.key}>{option.label}</option>
+          ))}
+        </select>
+      </div>
+      {showDetail ? (
+        <div className="contact-field contact-field-pop">
+          <label htmlFor="foundViaDetail" className="contact-label">Where?</label>
+          <input id="foundViaDetail" name="foundViaDetail" type="text" placeholder="Optional"
+            maxLength={INQUIRY_SOURCE_DETAIL_MAX} autoComplete="off"
+            className="contact-input" value={form.foundViaDetail} onChange={onChange} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function ContactFormFields(props: ContactFormFieldsProps) {
   const isProposal = props.form.sessionType === PROPOSAL_SESSION_TYPE;
   return (
@@ -175,6 +208,7 @@ export default function ContactFormFields(props: ContactFormFieldsProps) {
             : "Anything else — vibe you want, questions, or whatever's on your mind."}
           className="contact-textarea" value={props.form.message} onChange={props.onChange} />
       </div>
+      <SourceFields {...props} />
     </>
   );
 }
