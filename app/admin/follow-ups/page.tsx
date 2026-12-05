@@ -131,7 +131,7 @@ export default function FollowUpsPage() {
           <a href="/admin?tab=inquiries" className="text-sm" style={{ color: T.inkSoft }}>← Inquiries</a>
           <h1 className="mt-2 text-3xl" style={{ fontFamily: T.display }}>Follow-up drafts</h1>
           <p className="mt-1 text-sm" style={{ color: T.inkSoft }}>
-            48 hours after your first real reply, with no answer, one draft is written in that Gmail thread. You send it. Nothing is ever sent for you.
+            48 hours after your reply goes unanswered, one draft is written in that Gmail thread. That is your first reply, or your latest answer if the client wrote back and then went quiet. You send it. Nothing is ever sent for you.
           </p>
         </header>
 

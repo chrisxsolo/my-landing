@@ -34,7 +34,7 @@ export default function FollowUpPreview({ summary, busyInquiryId, onDraftLead }:
             <div>
               <a href={`/admin/conversation/${item.inquiryId}`} className="text-sm underline-offset-2 hover:underline" style={{ color: T.ink }}>{item.name}</a>
               <p className="text-xs" style={{ color: T.inkSoft, fontFamily: T.mono }}>
-                {item.email} · first reply {formatWhen(item.firstReplyAt)} · 48h at {formatWhen(item.dueAt)}
+                {item.email} · your reply {formatWhen(item.firstReplyAt)} · 48h at {formatWhen(item.dueAt)}
               </p>
               {(item.reason || item.detail) && (
                 <p className="text-xs" style={{ color: T.inkSoft }}>{[reasonLabel(item.reason), item.detail].filter(Boolean).join(" — ")}</p>

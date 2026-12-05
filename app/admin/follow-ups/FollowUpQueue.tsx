@@ -11,7 +11,7 @@ const GROUPS: { title: string; hint: string; statuses: string[]; tone: Tone }[] 
   { title: "Stale drafts — do not send", hint: "Something changed after the draft was written. Delete it in Gmail.", statuses: [FOLLOW_UP_STATUS.STALE], tone: "red" },
   { title: "Drafts ready in Gmail", hint: "Read it, edit it, send it yourself. Nothing is sent for you.", statuses: [FOLLOW_UP_STATUS.DRAFTED], tone: "green" },
   { title: "Needs your review", hint: "No draft was written. Decide whether to follow up.", statuses: [FOLLOW_UP_STATUS.NEEDS_REVIEW, FOLLOW_UP_STATUS.FAILED], tone: "amber" },
-  { title: "Waiting on the 48 hours", hint: "First reply verified in Gmail Sent. The clock is running.", statuses: [FOLLOW_UP_STATUS.WAITING], tone: "blue" },
+  { title: "Waiting on the 48 hours", hint: "Your reply is verified in Gmail Sent and unanswered. The clock is running.", statuses: [FOLLOW_UP_STATUS.WAITING], tone: "blue" },
   { title: "Finished", hint: "Skipped, sent, discarded or dismissed.", statuses: [FOLLOW_UP_STATUS.SKIPPED, FOLLOW_UP_STATUS.SENT, FOLLOW_UP_STATUS.DISCARDED, FOLLOW_UP_STATUS.DISMISSED], tone: "neutral" },
 ];
 
@@ -68,7 +68,7 @@ function RowCard({ row, tone, busy, onAction }: { row: QueueRow; tone: Tone; bus
         </span>
       </div>
       <p className="mt-1 text-xs" style={{ color: T.inkSoft, fontFamily: T.mono }}>
-        {row.recipient} · first reply {formatWhen(row.first_reply_at)} · due {formatWhen(row.snoozed_until ?? row.due_at)}
+        {row.recipient} · your reply {formatWhen(row.first_reply_at)} · due {formatWhen(row.snoozed_until ?? row.due_at)}
       </p>
       {row.reason && <p className="mt-2 text-sm" style={{ color: colors.color }}>{reasonLabel(row.reason)}</p>}
       {row.detail && <p className="mt-1 text-sm" style={{ color: T.inkSoft }}>{row.detail}</p>}

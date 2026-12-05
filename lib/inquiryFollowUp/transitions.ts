@@ -3,11 +3,12 @@
 //
 // A row is only ever created once a first reply is verified, and only one can
 // exist per inquiry: insertRow() returns null when another run got there
-// first, and this run then does nothing.
+// first, and this run then does nothing. When the client writes back and
+// Chris answers, the same row moves its clock to that answer.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { normalizeEmail } from "@/lib/inquiryReconcile";
-import type { FollowUpDecision } from "./evidence";
+import type { FirstReplyRef, FollowUpDecision } from "./evidence";
 import type { FollowUpStore, NewFollowUpRow } from "./store";
 import {
   FOLLOW_UP_DELAY_MS, FOLLOW_UP_REASON, FOLLOW_UP_STATUS, idempotencyKey,
@@ -31,6 +32,17 @@ function fieldsFor(decision: Exclude<FollowUpDecision, { action: "none" | "backf
   }
   const snoozed = decision.action === "wait" && decision.snoozed;
   return { status: FOLLOW_UP_STATUS.WAITING, reason: snoozed ? FOLLOW_UP_REASON.SNOOZED : null, detail: null };
+}
+
+/** The columns that say which of Chris's replies the clock runs from. */
+function replyFields(inquiryId: number, reply: FirstReplyRef) {
+  return {
+    idempotency_key: idempotencyKey(inquiryId, reply.id),
+    first_reply_message_id: reply.id,
+    first_reply_thread_id: reply.threadId,
+    first_reply_at: iso(reply.atMs),
+    due_at: iso(reply.atMs + FOLLOW_UP_DELAY_MS),
+  };
 }
 
 /**
@@ -57,23 +69,23 @@ export async function applyDecision(
 
   let current: FollowUpRow | null = row;
   if (!current) {
-    const first = decision.firstReply;
     const fresh: NewFollowUpRow = {
       inquiry_id: inquiry.id,
-      idempotency_key: idempotencyKey(inquiry.id, first.id),
-      first_reply_message_id: first.id,
-      first_reply_thread_id: first.threadId,
-      first_reply_at: iso(first.atMs),
+      ...replyFields(inquiry.id, decision.firstReply),
       recipient: normalizeEmail(inquiry.email),
-      due_at: iso(first.atMs + FOLLOW_UP_DELAY_MS),
       approved_at: approvedAt,
       ...fields,
     };
     current = await store.insertRow(fresh);
     if (!current) return null;
   } else {
-    const changed = current.status !== fields.status || current.reason !== fields.reason || current.detail !== fields.detail;
-    const patch = { ...fields, ...(approvedAt && !current.approved_at ? { approved_at: approvedAt } : {}) };
+    const moved = decision.firstReply.id !== current.first_reply_message_id;
+    const changed = moved || current.status !== fields.status || current.reason !== fields.reason || current.detail !== fields.detail;
+    const patch = {
+      ...fields,
+      ...(moved ? replyFields(inquiry.id, decision.firstReply) : {}),
+      ...(approvedAt && !current.approved_at ? { approved_at: approvedAt } : {}),
+    };
     if (changed || "approved_at" in patch) {
       await store.updateRow(current.id, { ...patch, last_checked_at: iso(context.nowMs) });
       current = { ...current, ...patch };

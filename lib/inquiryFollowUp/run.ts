@@ -7,6 +7,9 @@
 //   preview  evaluates the same leads and returns what WOULD happen. Writes
 //            nothing: no rows, no Gmail drafts, no model calls.
 //
+// A lead skipped because the client replied stays watched for a while: once
+// Chris answers them, its clock restarts from that answer.
+//
 // Turning the switch on never backfills: a first reply sent before enabled_at
 // is only ever drafted when Chris asks for that lead by hand
 // (approveInquiryId).
@@ -29,6 +32,13 @@ const SIBLING_WINDOW_MS = 180 * 24 * 60 * 60 * 1000;
 const CONCURRENCY = 4;
 const OPEN_STATUSES = new Set(["new", "responded"]);
 const ACTIVE_ROW_STATUSES = new Set<string>([FOLLOW_UP_STATUS.WAITING, FOLLOW_UP_STATUS.NEEDS_REVIEW]);
+
+/** A row the worker still evaluates: undrafted, or waiting on Chris's answer to the client. */
+function isOpenRow(row: FollowUpRow, nowMs: number): boolean {
+  if (ACTIVE_ROW_STATUSES.has(row.status)) return true;
+  const clientReplied = row.status === FOLLOW_UP_STATUS.SKIPPED && row.reason === FOLLOW_UP_REASON.CLIENT_REPLIED;
+  return clientReplied && nowMs - (toMs(row.first_reply_at) ?? 0) <= CANDIDATE_WINDOW_MS;
+}
 
 export type RunDeps = DraftWriterDeps;
 export type RunOptions = { mode: "live" | "preview"; approveInquiryId?: number };
@@ -137,7 +147,7 @@ function count(summary: RunSummary, applied: Applied): void {
 
 async function processTarget(state: RunState, inquiry: FollowUpInquiry): Promise<void> {
   const row = state.rows.get(inquiry.id) ?? null;
-  if (row && !ACTIVE_ROW_STATUSES.has(row.status)) {
+  if (row && !isOpenRow(row, state.nowMs)) {
     // Only reachable by asking for one lead by hand: it is already handled.
     state.summary.errors.push(`Inquiry ${inquiry.id} already has a follow-up (${row.status}).`);
     return;
@@ -196,7 +206,7 @@ function pickTargets(state: RunState): FollowUpInquiry[] {
   if (options.mode === "live" && !settings.enabled) return [];
   return state.inquiries.filter((inquiry) => {
     const row = state.rows.get(inquiry.id);
-    if (row) return ACTIVE_ROW_STATUSES.has(row.status);
+    if (row) return isOpenRow(row, nowMs);
     return OPEN_STATUSES.has(inquiry.status) && (toMs(inquiry.created_at) ?? 0) >= nowMs - CANDIDATE_WINDOW_MS;
   });
 }

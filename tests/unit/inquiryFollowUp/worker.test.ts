@@ -283,3 +283,77 @@ describe("at most one draft per inquiry", () => {
     expect(world.rows[0]).toMatchObject({ status: "needs_review", reason: "existing_draft" });
   });
 });
+
+describe("a conversation that goes quiet after a back-and-forth", () => {
+  const CLIENT_AT = REPLY_AT + 5 * HOUR;
+  const ANSWER_AT = REPLY_AT + 20 * HOUR;
+  const ANSWER_BODY = "Hi Sarah,\n\nYes, weekends work!\n\nWould Saturday the 12th or Sunday the 13th be better?";
+  const clientReplies = (world: World) =>
+    world.gmail.add({ at: CLIENT_AT, from: CLIENT, to: ME, labels: ["INBOX"] });
+  const chrisAnswers = (world: World) => world.gmail.add({ at: ANSWER_AT, body: ANSWER_BODY });
+
+  it("restarts the 48 hours from Chris's answer to the client", async () => {
+    const world = createWorld();
+    sendFirstReply(world);
+    await runAt(world, REPLY_AT + HOUR);
+    clientReplies(world);
+    await runAt(world, CLIENT_AT + HOUR);
+    expect(world.rows[0]).toMatchObject({ status: "skipped", reason: "client_replied" });
+
+    const answer = chrisAnswers(world);
+    await runAt(world, ANSWER_AT + HOUR);
+    expect(world.rows).toHaveLength(1);
+    expect(world.rows[0]).toMatchObject({
+      status: "waiting", reason: null, first_reply_message_id: answer.id,
+      first_reply_at: new Date(ANSWER_AT).toISOString(), due_at: new Date(ANSWER_AT + 48 * HOUR).toISOString(),
+    });
+
+    await runAt(world, ANSWER_AT + 47 * HOUR);
+    expect(world.gmail.drafts.size).toBe(0);
+    await runAt(world, ANSWER_AT + 48 * HOUR);
+    expect(world.rows[0].status).toBe("drafted");
+    expect(world.gmail.drafts.size).toBe(1);
+  });
+
+  it("writes the draft from the answer, not from the first reply", async () => {
+    const world = createWorld();
+    sendFirstReply(world);
+    clientReplies(world);
+    chrisAnswers(world);
+    await runAt(world, ANSWER_AT + 48 * HOUR);
+    expect(world.rows[0].status).toBe("drafted");
+    expect(JSON.stringify(world.model.calls[0])).toContain("Saturday the 12th");
+  });
+
+  it("stays out while the client's message is still unanswered", async () => {
+    const world = createWorld();
+    sendFirstReply(world);
+    clientReplies(world);
+    await runAt(world, CLIENT_AT + 72 * HOUR);
+    expect(world.rows[0]).toMatchObject({ status: "skipped", reason: "client_replied" });
+    expect(world.gmail.drafts.size).toBe(0);
+  });
+
+  it("does not draft when the client answers again", async () => {
+    const world = createWorld();
+    sendFirstReply(world);
+    clientReplies(world);
+    chrisAnswers(world);
+    await runAt(world, ANSWER_AT + HOUR);
+    world.gmail.add({ at: ANSWER_AT + 3 * HOUR, from: CLIENT, to: ME, labels: ["INBOX"] });
+    await runAt(world, ANSWER_AT + 48 * HOUR);
+    expect(world.rows[0]).toMatchObject({ status: "skipped", reason: "client_replied" });
+    expect(world.gmail.drafts.size).toBe(0);
+  });
+
+  it("does not draft when Chris has already nudged after his answer", async () => {
+    const world = createWorld();
+    sendFirstReply(world);
+    clientReplies(world);
+    chrisAnswers(world);
+    world.gmail.add({ at: ANSWER_AT + 30 * HOUR, body: "Just checking in!" });
+    await runAt(world, ANSWER_AT + 48 * HOUR);
+    expect(world.rows[0]).toMatchObject({ status: "skipped", reason: "already_followed_up" });
+    expect(world.gmail.drafts.size).toBe(0);
+  });
+});

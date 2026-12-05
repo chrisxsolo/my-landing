@@ -3,6 +3,8 @@
 //
 //   classifyMessage    Gmail metadata → what a message is to this conversation
 //   findFirstReply     the first REAL reply in Gmail Sent, or why there is none
+//   advanceReply       moves the clock to Chris's answer once the client has
+//                      written back and he has replied to them
 //   evaluateFollowUp   wait / draft / skip / hold for review, with the reason
 //   evaluateDraftedRow whether a draft already written has gone stale
 //
@@ -173,6 +175,32 @@ export type EvaluationInput = {
   nowMs: number;
 };
 
+/** Something from the client's side, later than the given instant. */
+function clientSpokeAfter(m: FollowUpMessage, threadId: string, afterMs: number): boolean {
+  return m.atMs > afterMs && (m.kind === "inbound" || (m.kind === "other" && m.threadId === threadId && !m.fromMe));
+}
+
+/**
+ * The reply the 48 hours run from. That is the first reply until the client
+ * writes back; once Chris has answered them, it is that answer, so a
+ * conversation that goes quiet after a back-and-forth is followed up too.
+ * While the client's message is still unanswered the reply stays where it
+ * was, and the caller reads that as "the client replied".
+ */
+export function advanceReply(inquiry: FollowUpInquiry, messages: FollowUpMessage[], start: FirstReplyRef): FirstReplyRef {
+  const client = normalizeEmail(inquiry.email);
+  const lastInbound = messages
+    .filter((m) => clientSpokeAfter(m, start.threadId, start.atMs))
+    .sort((a, b) => b.atMs - a.atMs)[0];
+  if (!lastInbound) return start;
+  const answer = messages
+    .filter((m) => m.kind === "sent" && m.atMs > lastInbound.atMs
+      && (m.threadId === start.threadId || m.threadId === lastInbound.threadId || m.recipients.includes(client)))
+    .sort((a, b) => a.atMs - b.atMs)[0];
+  if (!answer) return start;
+  return { id: answer.id, threadId: answer.threadId, atMs: answer.atMs, rfcMessageId: answer.rfcMessageId, subject: answer.subject };
+}
+
 function pinnedFirstReply(input: EvaluationInput): FirstReplyRef | null {
   const { row, messages, inquiry } = input;
   if (!row) return findFirstReply(inquiry, messages);
@@ -193,9 +221,7 @@ function afterReplyBlock(input: EvaluationInput, first: FirstReplyRef): FollowUp
   const inThread = (m: FollowUpMessage) => m.threadId === first.threadId;
 
   if (later.some((m) => m.kind === "bounce" && inThread(m))) return FOLLOW_UP_REASON.BOUNCED;
-  if (later.some((m) => m.kind === "inbound" || (m.kind === "other" && inThread(m) && !m.fromMe))) {
-    return FOLLOW_UP_REASON.CLIENT_REPLIED;
-  }
+  if (later.some((m) => clientSpokeAfter(m, first.threadId, first.atMs))) return FOLLOW_UP_REASON.CLIENT_REPLIED;
   const followedUp = later.some((m) =>
     m.kind === "sent" && m.atMs > first.atMs + SAME_REPLY_WINDOW_MS && (inThread(m) || m.recipients.includes(client)));
   if (followedUp) return FOLLOW_UP_REASON.ALREADY_FOLLOWED_UP;
@@ -237,9 +263,10 @@ function reviewCase(input: EvaluationInput, first: FirstReplyRef): { reason: Fol
 /** The decision for one inquiry that has no draft yet. */
 export function evaluateFollowUp(input: EvaluationInput): FollowUpDecision {
   const { inquiry, row, nowMs } = input;
-  const first = pinnedFirstReply(input);
+  const pinned = pinnedFirstReply(input);
   const blocked = crmBlock(inquiry, nowMs);
-  if (!first) return { action: "none" };
+  if (!pinned) return { action: "none" };
+  const first = advanceReply(inquiry, input.messages, pinned);
   // A lead that is already closed and was never tracked needs no row at all.
   if (blocked) return row ? { action: "skip", firstReply: first, reason: blocked } : { action: "none" };
 
