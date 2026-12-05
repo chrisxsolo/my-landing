@@ -161,6 +161,7 @@ describe("re-checking at 48 hours", () => {
     ["declined", { status: "not_interested" }, "closed"],
     ["archived", { status: "archived" }, "closed"],
     ["requested date passed", { date_in_mind: "2026-12-02" }, "date_passed"],
+    ["past its session date", { session_date: "2026-12-02" }, "date_passed"],
   ])("skips a lead that is %s by 48 hours", async (_label, change, reason) => {
     const world = createWorld();
     sendFirstReply(world);
@@ -169,6 +170,15 @@ describe("re-checking at 48 hours", () => {
     await runAt(world, REPLY_AT + 48 * HOUR);
     expect(world.rows[0]).toMatchObject({ status: "skipped", reason });
     expect(world.gmail.drafts.size).toBe(0);
+  });
+
+  it("still drafts for a lead whose session date is only the date they asked for", async () => {
+    // session_date is filled from the requested date before anyone books.
+    const world = createWorld({ inquiries: [inquiry({ date_in_mind: "December 17, 2026", session_date: "2026-12-17" })] });
+    sendFirstReply(world);
+    await runAt(world, REPLY_AT + 48 * HOUR);
+    expect(world.rows[0].status).toBe("drafted");
+    expect(world.gmail.drafts.size).toBe(1);
   });
 
   it("never tracks a lead that was already booked or expired when first seen", async () => {

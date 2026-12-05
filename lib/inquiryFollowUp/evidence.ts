@@ -118,22 +118,26 @@ function todayInBusinessZone(nowMs: number): string {
 
 /** True when the date the client asked for is already behind us. */
 function requestedDatePassed(inquiry: FollowUpInquiry, nowMs: number): boolean {
+  const today = todayInBusinessZone(nowMs);
+  if (inquiry.session_date && inquiry.session_date.slice(0, 10) < today) return true;
   const iso = normalizeDateInMind(inquiry.date_in_mind);
   if (!iso) return false;
   // A year-less "Nov 26" parses into a long-gone year; that is a parse
   // artefact, not a date that passed.
   const createdYear = new Date(toMs(inquiry.created_at) ?? nowMs).getUTCFullYear();
   if (Number(iso.slice(0, 4)) < createdYear) return false;
-  return iso < todayInBusinessZone(nowMs);
+  return iso < today;
 }
 
-/** The reason the CRM record alone rules a follow-up out, or null. */
+/**
+ * The reason the CRM record alone rules a follow-up out, or null.
+ * `session_date` is NOT booking evidence: it is filled from the date the
+ * client asked for, long before anyone books. It only dates the request.
+ */
 export function crmBlock(inquiry: FollowUpInquiry, nowMs: number): FollowUpReason | null {
   if (inquiry.status === "archived" || inquiry.status === "not_interested") return FOLLOW_UP_REASON.CLOSED;
   if (inquiry.status === "manual") return FOLLOW_UP_REASON.NOT_WEBSITE_INQUIRY;
-  if (inquiry.booking_confirmed === true || inquiryCountsAsPaid(inquiry) || inquiry.session_date) {
-    return FOLLOW_UP_REASON.BOOKED;
-  }
+  if (inquiry.booking_confirmed === true || inquiryCountsAsPaid(inquiry)) return FOLLOW_UP_REASON.BOOKED;
   if (inquiry.invoice_sent_at || inquiry.contract_sent_at || inquiry.confirmation_sent_at || inquiry.gallery_delivered_at) {
     return FOLLOW_UP_REASON.BOOKING_IN_PROGRESS;
   }
@@ -203,7 +207,7 @@ function ambiguity(input: EvaluationInput, first: FirstReplyRef): string | null 
   const older = input.siblings.filter((s) => (toMs(s.created_at) ?? 0) < createdMs);
   const activeJob = older.find((s) =>
     s.status !== "archived" && s.status !== "not_interested"
-    && (s.booking_confirmed === true || inquiryCountsAsPaid(s) || s.session_date || s.invoice_sent_at || s.contract_sent_at));
+    && (s.booking_confirmed === true || inquiryCountsAsPaid(s) || s.invoice_sent_at || s.contract_sent_at));
   if (activeJob) {
     return `This client also has an earlier booking in progress (inquiry ${activeJob.id}), so the first email after this inquiry may belong to that job.`;
   }
