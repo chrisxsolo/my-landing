@@ -1,6 +1,7 @@
 "use client";
 // The review queue: one card per follow-up, grouped by what Chris needs to do.
 import { T } from "@/app/admin/adminTheme";
+import { followUpLeadAnchor } from "@/lib/inquiryFollowUp/summary";
 import { REASON_LABELS, FOLLOW_UP_STATUS, type FollowUpReason } from "@/lib/inquiryFollowUp/types";
 import type { QueueRow } from "./followUpsApi";
 
@@ -57,7 +58,7 @@ function RowCard({ row, tone, busy, onAction }: { row: QueueRow; tone: Tone; bus
   const colors = TONES[tone];
   const hasDraft = !!row.gmail_draft_id;
   return (
-    <li className="rounded-xl p-4" style={{ background: T.panel, border: `1px solid ${colors.border}` }}>
+    <li id={followUpLeadAnchor(row.inquiry_id)} className="scroll-mt-6 rounded-xl p-4" style={{ background: T.panel, border: `1px solid ${colors.border}` }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <a href={`/admin/conversation/${row.inquiry_id}`} className="font-medium underline-offset-2 hover:underline" style={{ color: T.ink }}>
           {row.inquiry?.name ?? `Inquiry ${row.inquiry_id}`}

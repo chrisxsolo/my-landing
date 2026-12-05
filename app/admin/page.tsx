@@ -1,11 +1,14 @@
 "use client";
 import { supabase } from '@/lib/supabase'
 import Link from "next/link";
-import { useEffect, useRef, useState, useCallback, useSyncExternalStore, Suspense } from "react";
+import { Fragment, useEffect, useRef, useState, useCallback, useSyncExternalStore, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { C } from "@/lib/colors";
 import { T, INQ_STATUS, inquiryCardChrome } from "@/app/admin/adminTheme";
 import CommandPalette from "@/app/admin/CommandPalette";
+import { FOLLOW_UPS_PATH, FollowUpChip, FollowUpHeaderButton, FollowUpMobileLink, FollowUpSidebarLink } from "@/app/admin/follow-ups/FollowUpEntryPoints";
+import { fetchFollowUpSummary } from "@/app/admin/follow-ups/followUpsApi";
+import { EMPTY_FOLLOW_UP_SUMMARY } from "@/lib/inquiryFollowUp/summary";
 import AdminWebsiteNavigation from "@/app/admin/AdminWebsiteNavigation";
 import { BUSINESS_TABS, MOBILE_NAV_ITEMS, TAB_LABELS, TOOL_TABS, isTab, navItem, type Tab } from "@/app/admin/adminTabs";
 
@@ -332,6 +335,15 @@ function AdminDashboard() {
     {draft:0,approved:0,published:0,failed:0},
   );
   const engineActionable=engineTotals.draft+engineTotals.approved+engineTotals.failed;
+
+  // ── Follow-up drafts (sidebar badge, Inquiries header, card chips) ────
+  const [followUpSummary,setFollowUpSummary]=useState(EMPTY_FOLLOW_UP_SUMMARY);
+  useEffect(()=>{
+    if(!authed)return;
+    fetchFollowUpSummary()
+      .then(setFollowUpSummary)
+      .catch(err=>console.error("[FollowUps] summary fetch failed:",err));
+  },[authed]);
 
   useEffect(() => {
     const searchParams=new URLSearchParams(window.location.search);
@@ -1679,7 +1691,7 @@ function AdminDashboard() {
           {key:"sync-all",icon:"⟳",label:"Sync all from Gmail (payments + timeline)",run:()=>{syncAll();}},
           {key:"content-engine",icon:"🎞️",label:"Content Engine",run:()=>router.push("/admin/content-engine")},
           {key:"reminders",icon:"🔔",label:"Reminder templates",run:()=>router.push("/admin/reminder-templates")},
-          {key:"followUps",icon:"⏳",label:"Follow-up drafts",run:()=>router.push("/admin/follow-ups")},
+          {key:"followUps",icon:"⏳",label:"Follow-up drafts",run:()=>router.push(FOLLOW_UPS_PATH)},
           {key:"portal",icon:"🗂️",label:"Portal sessions",run:()=>router.push("/admin/sessions")},
           {key:"availability",icon:"📆",label:"Availability",run:()=>router.push("/admin/availability")},
         ]}
@@ -1807,7 +1819,10 @@ function AdminDashboard() {
                 <div className="h-px my-2 mx-1" style={{background:T.rowBorder}}/>
                 <p className="text-[10px] font-black uppercase tracking-[0.13em] px-3 pt-0.5 pb-1" style={{color:T.inkFaint}}>Client Work</p>
                 {BUSINESS_TABS.map(navItem).map(({t,icon,label})=>(
-                  <NavBtn key={t} t={t} icon={icon} label={label} badge={t==="inquiries"?pendingNavCount:undefined}/>
+                  <Fragment key={t}>
+                    <NavBtn t={t} icon={icon} label={label} badge={t==="inquiries"?pendingNavCount:undefined}/>
+                    {t==="inquiries"&&<FollowUpSidebarLink summary={followUpSummary}/>}
+                  </Fragment>
                 ))}
                 <div className="h-px my-2 mx-1" style={{background:T.rowBorder}}/>
                 <p className="text-[10px] font-black uppercase tracking-[0.13em] px-3 pt-0.5 pb-1" style={{color:T.inkFaint}}>Website</p>
@@ -1864,12 +1879,15 @@ function AdminDashboard() {
                 <span>Search</span>
               </button>
               {MOBILE_NAV_ITEMS.map(({t,icon,label})=>(
-                <button key={t} onClick={()=>go(t)}
-                  className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all"
-                  style={tab===t?{background:T.action,color:T.actionText,boxShadow:T.glow}:{color:T.inkSoft,background:T.inset}}>
-                  <span className="text-sm leading-none">{icon}</span>
-                  <span>{label}</span>
-                </button>
+                <Fragment key={t}>
+                  <button onClick={()=>go(t)}
+                    className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all"
+                    style={tab===t?{background:T.action,color:T.actionText,boxShadow:T.glow}:{color:T.inkSoft,background:T.inset}}>
+                    <span className="text-sm leading-none">{icon}</span>
+                    <span>{label}</span>
+                  </button>
+                  {t==="inquiries"&&<FollowUpMobileLink summary={followUpSummary}/>}
+                </Fragment>
               ))}
               <button onClick={()=>router.push("/admin/content-engine")}
                 className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all"
@@ -1982,6 +2000,9 @@ function AdminDashboard() {
                   <button onClick={()=>router.push("/admin/reminder-templates")} className={pillCls} style={pillStyle}>
                     🔔 Reminders
                   </button>
+                  <Link href={FOLLOW_UPS_PATH} className={pillCls} style={pillStyle}>
+                    ⏳ Follow-ups{followUpSummary.actionable>0?` · ${followUpSummary.actionable}`:""}
+                  </Link>
                   <Link href="/admin/sessions" className={pillCls} style={pillStyle}>
                     🗂️ Portal Sessions
                   </Link>
@@ -3038,6 +3059,7 @@ function AdminDashboard() {
                     <option value="session_date">Session date</option>
                     <option value="alpha">A → Z</option>
                   </select>
+                  <FollowUpHeaderButton summary={followUpSummary}/>
                   <button onClick={syncAll} disabled={syncState==="running"}
                     title="Scan Gmail for payments, then for invoice, contract and session milestones"
                     className="text-xs font-bold px-3 py-2 rounded-xl transition-all hover:-translate-y-px disabled:opacity-50 flex items-center gap-1.5"
@@ -3270,6 +3292,7 @@ function AdminDashboard() {
                             {inq.date_in_mind&&<><span style={{color:T.inkFaint}}>·</span><span style={{color:T.inkSoft}}>{inq.date_in_mind}</span></>}
                             {inq.school&&<><span style={{color:T.inkFaint}}>·</span><span style={{color:T.inkSoft}}>{inq.school}</span></>}
                           </div>
+                          <FollowUpChip inquiryId={inq.id} lead={followUpSummary.leads[inq.id]}/>
                           {/* Payment / confirmation status pills */}
                           {(inq.deposit_paid_at||inq.invoice_sent_at||inq.contract_sent_at||inq.confirmation_sent_at||inq.gallery_delivered_at)&&(
                             <div className="flex flex-wrap gap-1 mb-2">

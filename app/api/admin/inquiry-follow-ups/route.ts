@@ -2,6 +2,8 @@
 // /api/admin/inquiry-follow-ups   (admin-only, service-role)
 //
 //   GET              → { settings, gmail, rows }   the review queue
+//   GET ?summary=1   → FollowUpSummary             counts + one status per
+//                      inquiry, for the CRM navigation. Database only.
 //   GET ?preview=1   → { summary }                 dry run: what WOULD happen.
 //                      Writes nothing and makes no model call.
 //   PATCH { action: "enable" | "disable" }
@@ -20,6 +22,7 @@ import { createRunDeps, GmailNotConnected } from "@/lib/inquiryFollowUp/service"
 import { createFollowUpStore } from "@/lib/inquiryFollowUp/store";
 import { canCreateDrafts, gmailThreadUrl } from "@/lib/inquiryFollowUp/gmailClient";
 import { applyRowAction, ROW_ACTIONS, setFollowUpsEnabled, type RowAction } from "@/lib/inquiryFollowUp/adminActions";
+import { summarizeFollowUps } from "@/lib/inquiryFollowUp/summary";
 import { INQUIRIES_TABLE, type FollowUpRow } from "@/lib/inquiryFollowUp/types";
 
 export const runtime = "nodejs";
@@ -64,6 +67,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ summary: await runFollowUps(await createRunDeps(), { mode: "preview" }) });
     }
     const store = createFollowUpStore(createSupabaseAdminClient());
+    if (req.nextUrl.searchParams.get("summary") === "1") {
+      const [settings, rows] = await Promise.all([store.getSettings(), store.listRows()]);
+      return NextResponse.json(summarizeFollowUps(rows, settings));
+    }
     const [settings, rows, gmail] = await Promise.all([store.getSettings(), store.listRows(), gmailState()]);
     return NextResponse.json({ settings, gmail, rows: await queueRows(rows, gmail.email) });
   } catch (error) {

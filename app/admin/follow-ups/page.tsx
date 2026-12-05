@@ -62,6 +62,14 @@ export default function FollowUpsPage() {
     return () => { cancelled = true; };
   }, [authed, showToast]);
 
+  // Arriving from an inquiry card (#lead-<id>): the queue loads after the
+  // page, so the browser's own jump to the anchor finds nothing. Do it once.
+  const queueLoaded = queue !== null;
+  useEffect(() => {
+    if (!queueLoaded || !window.location.hash) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [queueLoaded]);
+
   async function toggle() {
     if (!queue) return;
     const enable = !queue.settings.enabled;

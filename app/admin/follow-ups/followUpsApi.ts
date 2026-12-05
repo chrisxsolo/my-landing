@@ -2,6 +2,7 @@
 // route; nothing here talks to Gmail or Supabase directly.
 import type { FollowUpRow, FollowUpSettings } from "@/lib/inquiryFollowUp/types";
 import type { RunSummary } from "@/lib/inquiryFollowUp/run";
+import type { FollowUpSummary } from "@/lib/inquiryFollowUp/summary";
 
 const ENDPOINT = "/api/admin/inquiry-follow-ups";
 const WORKER_ENDPOINT = "/api/inquiry-follow-ups/worker";
@@ -25,6 +26,9 @@ async function parse<T>(res: Response): Promise<T> {
 
 export const fetchQueue = async (): Promise<QueueResponse> =>
   parse<QueueResponse>(await fetch(ENDPOINT, { cache: "no-store" }));
+
+export const fetchFollowUpSummary = async (): Promise<FollowUpSummary> =>
+  parse<FollowUpSummary>(await fetch(`${ENDPOINT}?summary=1`, { cache: "no-store" }));
 
 export const fetchPreview = async (): Promise<RunSummary> =>
   (await parse<{ summary: RunSummary }>(await fetch(`${ENDPOINT}?preview=1`, { cache: "no-store" }))).summary;
