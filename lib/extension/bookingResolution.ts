@@ -9,6 +9,8 @@ import { buildInvoiceDraft, validateInvoiceDraft } from "../invoiceDraft/build";
 import { parseSessionTime } from "../invoiceDraft/sessionTime";
 import { resolveSunset } from "../invoiceDraft/sunset";
 import type { InvoiceDraft, InvoiceInquiry, SessionFacts } from "../invoiceDraft/types";
+import { KNOWN_PLACES, type KnownPlace } from "../locations/places";
+import { loadKnownPlaces } from "../locations/registry";
 import { bookingWindow } from "./emailThread";
 import { sessionFactsForInquiry } from "./sessionFacts";
 
@@ -43,13 +45,27 @@ async function nextInquiryAt(supabase: SupabaseClient, inquiry: InvoiceInquiry):
 }
 
 /**
+ * The verified places, with the ones confirmed in the admin. A failed read
+ * only costs those extra places: their city and county are then flagged for
+ * a person instead of filled in.
+ */
+async function verifiedPlaces(supabase: SupabaseClient): Promise<readonly KnownPlace[]> {
+  try {
+    return await loadKnownPlaces(supabase);
+  } catch (err) {
+    console.error("Extension booking resolution: verified places lookup failed", err instanceof Error ? err.name : "error");
+    return KNOWN_PLACES;
+  }
+}
+
+/**
  * The booking's facts and the draft built from them. Throws only when the
  * thread could not be read at all (the caller answers 502); a draft that
  * fails its own contract is returned as an error, never sent to a browser.
  */
 export async function resolveBooking(supabase: SupabaseClient, inquiry: InvoiceInquiry): Promise<BookingResolution> {
   const window = bookingWindow(inquiry.created_at, await nextInquiryAt(supabase, inquiry));
-  const facts = await sessionFactsForInquiry(inquiry, { window });
+  const [facts, places] = await Promise.all([sessionFactsForInquiry(inquiry, { window }), verifiedPlaces(supabase)]);
 
   // Sunset is looked up only when the thread's time needs it, and only by
   // date: nothing about the client leaves this server. A failed lookup never
@@ -58,6 +74,6 @@ export async function resolveBooking(supabase: SupabaseClient, inquiry: InvoiceI
   const needsSunset = timeKind === "golden_hour" || timeKind === "clock";
   const sunset = needsSunset ? await resolveSunset(facts.date) : null;
 
-  const checked = validateInvoiceDraft(buildInvoiceDraft(inquiry, facts, { sunset }));
+  const checked = validateInvoiceDraft(buildInvoiceDraft(inquiry, facts, { sunset, places }));
   return checked.ok ? { ok: true, facts, draft: checked.draft } : { ok: false, error: checked.error };
 }

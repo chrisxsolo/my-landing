@@ -7,8 +7,7 @@
 
 import { z } from "zod";
 import { RUSH_PREVIEW_SERVICES, inquiryAddOnsLine, resolveRushPreview, type RushPreviewCharge } from "../extension/rushPreview";
-import { sessionEvidenceFrom } from "../invoiceDraft/build";
-import { resolveSession, type ResolvedSession } from "../invoiceDraft/session";
+import { resolveSession, sessionEvidenceFrom, type ResolvedSession } from "../invoiceDraft/session";
 import type { ImageCommitment, InvoiceInquiry, SessionFacts } from "../invoiceDraft/types";
 import { PRICING_CATALOG } from "../pricingCatalog";
 import { packageTermsFor, type PackageTerms } from "./servicePackages";

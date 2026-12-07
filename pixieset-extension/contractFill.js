@@ -3,12 +3,20 @@
 // Pixieset's contenteditable contract body. The Description of Services
 // box and its placeholder live in contractServices.js.
 
+// Where the session is, as the contract states it. The server's own line
+// ("UC Berkeley, Berkeley") is kept; only an older API's bare school is expanded.
+function contractLocation(inq) {
+  if (inq._locationResolved) return inq._location;
+  return expandSchoolName(inq._location || inq.school || "") || "Bay Area, CA";
+}
+
 function buildContractPreview(inq, price) {
   const rows = [
     ["SESSION_TYPE",     (SERVICE_LABELS[price.service] || "Photo Session").replace(/ Session$/, "")],
     ["SESSION_DATE",     inq._sessionDate || inq.date_in_mind || "TBD"],
     ["SESSION_TIME",     inq._sessionTime || "TBD"],
-    ["SESSION_LOCATION", expandSchoolName(inq._location || inq.school || "") || "Bay Area, CA"],
+    ["SESSION_LOCATION", contractLocation(inq)],
+    ["COUNTY",           inq._county ? inq._county.name : ""],
     ["TOTAL_FEE",        fmt(price.subtotal)],
     ["RETAINER",         fmt(price.deposit)],
     ["REMAINING",        fmt(price.remaining)],
@@ -24,10 +32,12 @@ function buildContractPreview(inq, price) {
   // A date that is requested, undecided or only on the form is filled in for review and says so.
   const dateText = contractDateNote(inq);
   const dateNote = dateText ? `<div class="sxs-field-row sxs-warning sxs-date-note">${esc(dateText)}</div>` : "";
+  const countyText = contractCountyNote(inq);
+  const countyNote = countyText ? `<div class="sxs-field-row sxs-warning sxs-county-note">${esc(countyText)}</div>` : "";
   const confirm = contractNeedsConfirmation(inq, price)
     ? `<label class="sxs-confirm-row"><input type="checkbox" id="sxs-contract-confirm" /> I've checked the flagged items</label>`
     : "";
-  return hint + note + dateNote + rows.map(([k, v]) => `
+  return hint + note + dateNote + countyNote + rows.map(([k, v]) => `
     <div class="sxs-field-row">
       <span class="sxs-field-label">[${k}]</span>
       <input class="sxs-field-input" data-key="${k}" value="${esc(v)}" spellcheck="false" />
@@ -69,7 +79,7 @@ function readContractPreview() {
   return vals;
 }
 
-const CONTRACT_TOKEN_RE = /\[(?:SESSION_(?:TYPE|DATE|TIME|LOCATION)|TOTAL_FEE|RETAINER|REMAINING|FINAL_DATE|DESCRIPTION_OF_SERVICES)\]|portrait\s+session\s+of\s/i;
+const CONTRACT_TOKEN_RE = /\[(?:SESSION_(?:TYPE|DATE|TIME|LOCATION)|COUNTY|TOTAL_FEE|RETAINER|REMAINING|FINAL_DATE|DESCRIPTION_OF_SERVICES)\]|portrait\s+session\s+of\s/i;
 
 // The contract body: the one editable area outside this panel that holds a
 // placeholder (or the "portrait session of …" line). No such area, or more
@@ -96,7 +106,7 @@ function contractReplacements(inq, price) {
 
   const sessionDate     = edited.SESSION_DATE || inq._sessionDate || inq.date_in_mind || "TBD";
   const sessionTime     = edited.SESSION_TIME || inq._sessionTime || "TBD";
-  const sessionLocation = edited.SESSION_LOCATION || expandSchoolName(inq._location || inq.school || "") || "Bay Area, CA";
+  const sessionLocation = edited.SESSION_LOCATION || contractLocation(inq);
   const sessionType = edited.SESSION_TYPE || (SERVICE_LABELS[price.service] || "Photo Session").replace(/ Session$/, "");
 
   const replacements = [
@@ -110,6 +120,30 @@ function contractReplacements(inq, price) {
     { pattern: /\[FINAL_DATE\]/g,       value: edited.FINAL_DATE || sessionDate },
   ];
   return { replacements, sessionType };
+}
+
+// [COUNTY] becomes the county in the preview's County field, written once:
+// a template that says "[COUNTY] County" does not end up with the word
+// twice. An empty field leaves the placeholder for a person to fill.
+const COUNTY_TOKEN_RE = /\[COUNTY\](?:\s+County\b)?/gi;
+
+function fillCountyToken(editor, inq) {
+  const edited = readContractPreview();
+  // The County field as it stands, cleared included; the resolved county only when the field is not on screen.
+  const county = countyLabel("COUNTY" in edited ? edited.COUNTY : inq._county && inq._county.name);
+  if (!editor || !county) return 0;
+  const nodes = contractTextNodes(editor);
+  const matches = [...nodes.map(node => node.nodeValue).join("").matchAll(COUNTY_TOKEN_RE)];
+  // Last first, so the offsets of the earlier placeholders still hold.
+  for (const match of matches.toReversed()) replaceServicesRange(nodes, match.index, match.index + match[0].length, [county]);
+  return matches.length;
+}
+
+// Says so when the contract still holds [COUNTY] after a fill: the County field was empty.
+function noteCountyLeft(editor) {
+  const el = document.getElementById("sxs-fill-status");
+  if (!el || !editor || !/\[COUNTY\]/i.test(editor.textContent)) return;
+  el.textContent += " [COUNTY] was left in the contract: enter the county in the panel and fill again, or type it into the contract.";
 }
 
 function fillContract(inq, price) {
@@ -133,6 +167,8 @@ function fillContract(inq, price) {
   }
 
   filled += replaceContractSessionType(textNodes, sessionType);
+  filled += fillCountyToken(editor, inq);
   // Last, so nothing typed into the description is read as another placeholder.
   showContractFillStatus(filled, fillServicesToken(editor));
+  noteCountyLeft(editor);
 }

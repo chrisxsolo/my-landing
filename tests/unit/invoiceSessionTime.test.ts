@@ -66,7 +66,7 @@ describe("the reported case: golden hour on 2027-04-24 at the Palace of Fine Art
   });
 
   it("keeps the confirmed location and never calls the calculated time confirmed", () => {
-    expect(draft.session).toMatchObject({ location: "Palace of Fine Arts", locationSource: "email", school: "California State University, East Bay" });
+    expect(draft.session).toMatchObject({ location: "Palace of Fine Arts, San Francisco", locationSource: "email", school: "California State University, East Bay" });
     expect(draft.session.timeDetail.status).not.toBe("confirmed");
     expect(draft.note).not.toMatch(/6:30|golden|sunset/i);
   });
@@ -264,14 +264,14 @@ describe("golden hour that cannot be resolved stays unresolved, and the price st
     expect(unresolved({ location: null }, april, sfsu).reviewReasons.join(" ")).toMatch(/only assumed from the school/);
     const elsewhere = unresolved({ location: "UC Berkeley" });
     expect(elsewhere.reviewReasons.join(" ")).toMatch(/only worked out for San Francisco shoots, and UC Berkeley is not/);
-    expect(elsewhere.session.location).toBe("UC Berkeley");
+    expect(elsewhere.session.location).toBe("UC Berkeley, Berkeley");
     expect(unresolved({ location: "Point Reyes" }).pricing.totalCents).toBeNull();
   });
 
   it("when the lookup failed, never ran, or answered for another date, place or zone", () => {
     const priced = (draft: ReturnType<typeof unresolved>) => {
       expect(draft.pricing.totalCents).toBe(42500);
-      expect(draft.session).toMatchObject({ date: "2027-04-24", location: "Palace of Fine Arts", locationSource: "email" });
+      expect(draft.session).toMatchObject({ date: "2027-04-24", location: "Palace of Fine Arts, San Francisco", locationSource: "email" });
       expect(draft.dueDate).toBe("2027-04-24");
     };
     priced(unresolved({}, { status: "failed", date: "2027-04-24", reason: "the sunset lookup timed out" }));

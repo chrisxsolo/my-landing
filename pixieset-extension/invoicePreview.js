@@ -29,8 +29,9 @@ function previewInput(key, value, extra = "") {
   return `<input class="sxs-field-input" data-invoice-key="${key}" value="${esc(value)}" spellcheck="false" ${extra}/>`;
 }
 
-function previewTextarea(key, value) {
-  return `<textarea class="sxs-field-input sxs-note-input" data-invoice-key="${key}" rows="3" spellcheck="false">${esc(value)}</textarea>`;
+// The line break after the tag is the one HTML drops, so the text's own first line survives.
+function previewTextarea(key, value, rows = 3) {
+  return `<textarea class="sxs-field-input sxs-note-input" data-invoice-key="${key}" rows="${rows}" spellcheck="false">\n${esc(value)}</textarea>`;
 }
 
 function previewTotal(draft) {
@@ -147,7 +148,7 @@ function buildInvoicePreview(draft) {
     previewRow("Client", previewValue(client.name)),
     previewRow("Email", previewValue(client.email)),
     previewRow("Item", previewInput("itemName", session.itemName)),
-    previewRow("Description", previewInput("description", session.description)),
+    previewRow("Description", previewTextarea("description", session.description, 5)),
     previewRow("Quantity", previewValue(String(session.quantity))),
     previewBaseRow(pricing),
     previewPackageRow(session),
@@ -163,6 +164,20 @@ function buildInvoicePreview(draft) {
     previewRow("Note", previewTextarea("note", draft.note)),
     previewConfirmation(draft),
   ].join("");
+}
+
+const LOCATION_LINE_RE = /^Location: .*$/m;
+
+// The description's own "Location:" line follows the Location field, so an
+// edited place is not written one way on the line item and another above it.
+function wireInvoicePreview(root = document) {
+  const location = root.querySelector('[data-invoice-key="location"]');
+  const description = root.querySelector('[data-invoice-key="description"]');
+  if (!location || !description) return;
+  location.addEventListener("input", () => {
+    const place = location.value.trim();
+    if (place && LOCATION_LINE_RE.test(description.value)) description.value = description.value.replace(LOCATION_LINE_RE, () => `Location: ${place}`);
+  });
 }
 
 function parseCents(raw) {

@@ -39,6 +39,8 @@ function enrichInquiryFromFacts(inq, d = {}) {
       || formatSessionDate(inq.date_in_mind, submitted) || inq.date_in_mind || "TBD",
     _sessionTime: d.time || "TBD",
     _location: d.location || "",
+    // Only the server's resolved draft names a county; without one it is entered by hand.
+    _county: normalizeCounty(null),
     _serviceType: d.session_type || null,
     _agreedTotal: detectedTotal(d),
     _totalKind: typeof d.total_kind === "string" ? d.total_kind : null,

@@ -177,7 +177,7 @@ test("leaves the price placeholders alone for nine or more graduates, and keeps 
 });
 
 test("this release of the extension still prices Rush preview (1.1.3 onward)", () => {
-  assert.equal(manifest.version, "1.3.1");
+  assert.equal(manifest.version, "1.4.0");
 });
 
 test("fills the session type when inline formatting splits it across text nodes", () => {

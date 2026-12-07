@@ -9,8 +9,7 @@ import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { contractServicesSchema, resolveContractServices, type ContractServices, type ContractServicesInput } from "@/lib/contracts/serviceDescription";
 import { BOOKING_INQUIRY_COLUMNS, INQUIRIES_TABLE, resolveBooking } from "@/lib/extension/bookingResolution";
 import { resolveRushPreview } from "@/lib/extension/rushPreview";
-import { sessionEvidenceFrom } from "@/lib/invoiceDraft/build";
-import { resolveSession } from "@/lib/invoiceDraft/session";
+import { resolveSession, sessionEvidenceFrom } from "@/lib/invoiceDraft/session";
 import { invoiceDraftRequestSchema, type InvoiceInquiry, type SessionFacts } from "@/lib/invoiceDraft/types";
 
 const EXTENSION_SECRET = process.env.CRON_SECRET ?? "";

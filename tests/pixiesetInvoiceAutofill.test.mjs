@@ -151,7 +151,7 @@ test("Anthony's preview shows $600, City Hall, included travel and no travel lin
   fixture.context.draft = anthonyDraft;
   const html = vm.runInContext("buildInvoicePreview(draft)", fixture.context);
   assert.match(html, /data-invoice-key="itemName" value="Graduation Session"/);
-  assert.match(html, /data-invoice-key="description" value="Two people"/);
+  assert.match(html, /data-invoice-key="description" rows="5" spellcheck="false">\nTwo people<\/textarea>/);
   assert.match(html, /Quantity<\/span><span class="sxs-field-val">1</);
   assert.match(html, /data-invoice-key="baseCents" value="\$600.00"/);
   assert.match(html, /data-invoice-key="location" value="San Francisco City Hall"/);
@@ -319,7 +319,7 @@ test("the manifest loads every invoice module and was bumped", () => {
   for (const file of ["contractServices.js", "invoiceSelection.js", "invoicePreview.js", "invoiceFill.js", "domHelpers.js", "content.js"]) {
     assert.ok(scripts.includes(file), `${file} is loaded`);
   }
-  assert.equal(manifest.version, "1.3.1");
+  assert.equal(manifest.version, "1.4.0");
 });
 
 // ── Rush preview: one line item whose price already carries the add-on ───────
@@ -582,4 +582,71 @@ test("a requested session date is shown with its standing and can be accepted by
   const confirmed = vm.runInContext("buildInvoicePreview(draft)", fixture.context);
   assert.match(confirmed, /November 29th, 2026<span class="sxs-field-sub">confirmed in email/);
   assert.doesNotMatch(confirmed, /sxs-accept-date/);
+});
+
+// ── the line item's description ──────────────────────────────────────────────
+
+const FULL_DESCRIPTION = "Couples photography session — 1 hour. Minimum of 40 edited images delivered within two weeks through an online gallery.\nLocation: Sutro Baths, San Francisco";
+const couplesDraft = { ...anthonyDraft, session: { ...anthonyDraft.session, itemName: "Couples Session", description: FULL_DESCRIPTION, location: "Sutro Baths, San Francisco" } };
+
+// A page whose line item is not a table row and whose description is whatever `describe` builds.
+function buildLooseInvoicePage(describe) {
+  const doc = buildInvoicePage({ rows: 0, addItem: false });
+  const item = doc.append("div", { class: "css-1x2y3z" });
+  item.append("div").append("input", { placeholder: "Item name" });
+  describe(item);
+  item.append("input", { placeholder: "Qty" });
+  item.append("input", { placeholder: "0.00" });
+  return { doc, item };
+}
+
+test("a single-line description field takes every line of the description, on one line", async () => {
+  const doc = buildInvoicePage();
+  const result = await fill(loadExtension(doc), couplesDraft);
+  assert.equal(inputs(doc)[1].value, FULL_DESCRIPTION.replace("\n", " · "));
+  assert.deepEqual(plain(result.skipped), []);
+});
+
+test("an unlabelled multi-line field in an unfamiliar row layout is found and keeps the line breaks", async () => {
+  const { doc, item } = buildLooseInvoicePage(row => row.append("textarea", {}));
+  const result = await fill(loadExtension(doc), couplesDraft);
+  assert.equal(item.querySelector("textarea").value, FULL_DESCRIPTION);
+  assert.equal(item.querySelector('input[placeholder*="0.00"]').value, "600.00");
+  assert.deepEqual(plain(result.skipped), []);
+});
+
+test("a description behind an Add description control is opened, then filled", async () => {
+  const { doc, item } = buildLooseInvoicePage(row => {
+    const opener = row.append("button", { text: "Add description" });
+    opener.addEventListener("click", () => row.append("textarea", { name: "item_details" }));
+  });
+  const result = await fill(loadExtension(doc), couplesDraft);
+  assert.equal(item.querySelector("textarea").value, FULL_DESCRIPTION);
+  assert.deepEqual(plain(result.skipped), []);
+});
+
+test("a line item with no description field says so instead of reporting success", async () => {
+  const { doc } = buildLooseInvoicePage(() => {});
+  const result = await fill(loadExtension(doc), couplesDraft);
+  assert.match(result.skipped.join(" "), /description \(no description field was found/);
+  assert.equal(result.filled, 5, "name, quantity, price, note and due date; never the description");
+});
+
+test("a description the page does not keep is reported, never counted as filled", async () => {
+  const { doc, item } = buildLooseInvoicePage(row => row.append("textarea", { placeholder: "Description" }));
+  Object.defineProperty(item.querySelector("textarea"), "value", { get: () => "", set() {} });
+  const result = await fill(loadExtension(doc), couplesDraft);
+  assert.match(result.skipped.join(" "), /description \(Pixieset did not keep it/);
+  assert.equal(result.filled, 5);
+});
+
+test("editing the Location field rewrites the description's own Location line", () => {
+  const doc = buildInvoicePage();
+  const fixture = loadExtension(doc);
+  const location = doc.append("input", { "data-invoice-key": "location", value: "Sutro Baths, San Francisco" });
+  const description = doc.append("textarea", { "data-invoice-key": "description", value: FULL_DESCRIPTION });
+  vm.runInContext("wireInvoicePreview(document)", fixture.context);
+  location.value = "Lands End, San Francisco";
+  location.listeners.input.forEach(fn => fn());
+  assert.match(description.value, /gallery\.\nLocation: Lands End, San Francisco$/);
 });

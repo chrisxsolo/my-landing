@@ -31,7 +31,7 @@ describe("Rush preview on a proposal (synthetic client)", () => {
     }));
     expect(draft.status).toBe("ready");
     expect(draft.pricing).toMatchObject({ baseCents: 82500, totalCents: 82500, agreedTotalCents: 75000, travel: { kind: "included", amountCents: 0 } });
-    expect(draft.session.description).toMatch(/Rush preview/);
+    expect(draft.session.description).toMatch(/Rush Preview: 5 edited images/);
     expect(draft.warnings.join(" ")).toMatch(/\$75 Rush preview/);
     expect(draft.warnings.join(" ")).not.toMatch(/campus travel/);
     expect(validateInvoiceDraft(draft)).toMatchObject({ ok: true });

@@ -9,7 +9,7 @@ import {
 } from "../pricing";
 import { PRICING_CATALOG } from "../pricingCatalog";
 import { SUPPORTED_SOLO_MINUTES, choosePackage } from "./packageEvidence";
-import { NO_PACKAGE, type PackageEvidence } from "./types";
+import { NO_PACKAGE, type PackageEvidence, type SessionFacts } from "./types";
 
 export type InvoiceServiceKey =
   | "graduation" | "senior-portraits" | "family" | "extended-family" | "couples" | "engagement" | "proposal" | "elopement" | "maternity";
@@ -68,6 +68,11 @@ export interface SessionEvidence {
   sportsTeamOffer?: boolean;
   /** What the photographer committed to deliver, in a few words. */
   deliverables?: string | null;
+}
+
+/** What the thread adds about who is photographed and what was promised, as resolveSession takes it. */
+export function sessionEvidenceFrom(facts: SessionFacts): SessionEvidence {
+  return { people: facts.people, sportsTeamOffer: facts.sports_team_offer, deliverables: facts.deliverables };
 }
 
 export interface BaseOption {

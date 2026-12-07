@@ -118,7 +118,7 @@ describe("a package selected by email in its own thread", () => {
     expect(body).toMatchObject({ source: "email", email_status: "read", package: { status: "selected", minutes: 60 }, date_status: "confirmed", time_status: "confirmed" });
     expect(body.resolved).toMatchObject({
       status: "ready", reviewReasons: [],
-      session: { serviceKey: "graduation", itemName: "Graduation Session", durationMinutes: 60, packageSource: "email", date: "2026-12-19", dateStatus: "confirmed", location: "University of San Francisco" },
+      session: { serviceKey: "graduation", itemName: "Graduation Session", durationMinutes: 60, packageSource: "email", date: "2026-12-19", dateStatus: "confirmed", location: "University of San Francisco, San Francisco" },
       pricing: { baseCents: 42500, totalCents: 42500, baseConfirmed: true, travel: { kind: "included" } },
       dueDate: "2026-12-19",
     });

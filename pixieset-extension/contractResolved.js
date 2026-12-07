@@ -15,6 +15,7 @@ const DATE_STATUS_LABELS = {
 const MAX_RESOLVED_CENTS = 10000000;
 const MAX_RESOLVED_MESSAGES = 8;
 const MAX_MESSAGE_CHARS = 400;
+const COUNTY_UNKNOWN_NOTE = "The county could not be determined for this booking. Enter it by hand.";
 const UNSETTLED_TOTAL_HINT = "The total is not settled. Enter it once it is agreed.";
 
 // The server's draft, checked field by field before anything is shown or
@@ -32,11 +33,29 @@ function normalizeResolved(raw) {
     dateStatus: DATE_STATUS_LABELS[session.dateStatus] ? session.dateStatus : "unknown",
     time: text(session.time, 60) || null,
     timeStatus: text(session.timeDetail && session.timeDetail.status, 20) || null,
-    location: text(session.location, 120) || null,
+    location: text(session.location, 160) || null,
+    county: normalizeCounty(session.county),
     totalCents: cents(pricing.totalCents),
     reviewReasons: messages(raw.reviewReasons),
     warnings: messages(raw.warnings),
   };
+}
+
+// "Marin" and "Marin County" both read "Marin County"; never "County County".
+function countyLabel(raw) {
+  const name = String(raw ?? "").replace(/\s+/g, " ").trim().replace(/(?:\s+county)+$/i, "");
+  return name ? `${name} County` : "";
+}
+
+// The county the server resolved from the shoot location. Only a county it
+// calls resolved is shown as one; anything else (an older API, locations in
+// two counties, a place it does not know) is an empty field with the reason.
+function normalizeCounty(raw) {
+  const resolved = raw && typeof raw === "object" && raw.status === "resolved" && typeof raw.name === "string";
+  const name = resolved ? countyLabel(raw.name.slice(0, 60)) : "";
+  if (name) return { name, reason: null };
+  const reason = raw && typeof raw === "object" && typeof raw.reason === "string" && raw.reason ? raw.reason.slice(0, MAX_MESSAGE_CHARS) : COUNTY_UNKNOWN_NOTE;
+  return { name: "", reason };
 }
 
 // The service the contract names. The server's "unknown" is a session the
@@ -82,7 +101,7 @@ function incompatibleContractView(inq, d) {
 // Whether the preview has something flagged that must be ticked off before a
 // fill: a reason from the server, or a session date that is not confirmed.
 function contractNeedsConfirmation(inq, price) {
-  return Boolean(price.fromServer && (price.reviewHint || contractDateNote(inq)));
+  return Boolean(price.fromServer && (price.reviewHint || contractDateNote(inq) || contractCountyNote(inq)));
 }
 
 // The inquiry with what the server resolved. Each value keeps its standing:
@@ -98,6 +117,9 @@ function enrichInquiryFromResolved(inq, d, resolved) {
     _sessionTime: resolved.time || (resolved.timeStatus === "unresolved" ? "TBD" : legacy._sessionTime),
     _timeStatus: resolved.timeStatus,
     _location: resolved.location || legacy._location,
+    // The server's location already reads "Name, City": it is written as it stands.
+    _locationResolved: Boolean(resolved.location),
+    _county: resolved.county,
     _serviceType: resolvedService(resolved),
   };
 }
@@ -118,4 +140,9 @@ function contractDateNote(inq) {
   if (!status || status === "confirmed") return "";
   if (status === "unknown") return "No session date is known yet. [SESSION_DATE] and [FINAL_DATE] stay TBD until you enter one.";
   return `Session date ${DATE_STATUS_LABELS[status]}. [FINAL_DATE] (balance due) uses the same date: check both before sending.`;
+}
+
+// What to say beside [COUNTY], or "" when the server resolved it.
+function contractCountyNote(inq) {
+  return inq._county && !inq._county.name ? inq._county.reason : "";
 }

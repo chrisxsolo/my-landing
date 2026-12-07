@@ -78,7 +78,7 @@ describe("invoice-draft", () => {
       status: "ready", reviewReasons: [], dueDate: "2027-04-24",
       session: {
         itemName: "Graduation Session", time: "6:30–7:30 pm", durationMinutes: 60, packageSource: "default",
-        packageNote: "Default: 60-minute Graduation Session", location: "Palace of Fine Arts", date: "2027-04-24",
+        packageNote: "Default: 60-minute Graduation Session", location: "Palace of Fine Arts, San Francisco", date: "2027-04-24",
         timeDetail: { status: "calculated", zoneAbbreviation: "PDT", sunset: { local: "7:54 pm", source: "US Naval Observatory" } },
       },
       pricing: { baseCents: 42500, totalCents: 42500, travel: { kind: "included", amountCents: 0 } },

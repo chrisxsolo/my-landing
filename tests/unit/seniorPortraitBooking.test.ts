@@ -171,7 +171,7 @@ describe("the requested date (not yet accepted)", () => {
 
   it("describes what was promised: forty portraits and two group photos, not a graduation gallery", async () => {
     const { draft } = await invoice();
-    expect(draft.session.description).toBe(`Eight people, 60-minute session, ${DELIVERABLES}`);
+    expect(draft.session.description).toBe(`Eight people, 60-minute session, ${DELIVERABLES}\nLocation: ${VENUE}`);
   });
 
   it("reads the transcript deterministically and tells the model when the form was sent", async () => {

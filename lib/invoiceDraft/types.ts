@@ -73,6 +73,16 @@ export const invoiceDraftSchema = z.object({
     school: z.string().nullable(),
     location: z.string().nullable(),
     locationSource: z.enum(INVOICE_LOCATION_SOURCES),
+    /**
+     * The county the contract's closing clause names, from the shoot
+     * location. "review" (unknown place, or locations in different
+     * counties) carries no name: a person enters it.
+     */
+    county: z.object({
+      name: z.string().regex(/ County$/).nullable(),
+      status: z.enum(["resolved", "review"]),
+      reason: z.string().min(1).nullable(),
+    }),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
     dateConfidence: z.enum(INVOICE_DATE_CONFIDENCES),
     dateStatus: z.enum(INVOICE_DATE_STATUSES),
@@ -116,6 +126,10 @@ export const invoiceDraftSchema = z.object({
     if (draft.reviewReasons.length) ctx.addIssue({ code: "custom", message: "a ready draft has no review reasons" });
     if (pricing.travel.kind === "unknown") ctx.addIssue({ code: "custom", message: "a ready draft has resolved travel" });
     if (pricing.totalCents === null) ctx.addIssue({ code: "custom", message: "a ready draft has a total" });
+  }
+  const { county } = draft.session;
+  if ((county.status === "resolved") !== (county.name !== null) || (county.status === "review") !== (county.reason !== null)) {
+    ctx.addIssue({ code: "custom", message: "a resolved county has a name, and one for review says why" });
   }
   const { time, timeDetail } = draft.session;
   if (timeDetail.status === "unresolved" && (time !== null || !timeDetail.unresolvedReason)) {

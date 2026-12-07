@@ -4,10 +4,13 @@
 // total, or a session with no catalog price all come back as "review".
 // The money itself is worked out in ./totals.
 
+import { resolveContractServices, type ContractServices } from "../contracts/serviceDescription";
 import { formatReadable } from "../extension/sessionDates";
+import type { KnownPlace } from "../locations/places";
+import { resolveSessionPlace, type SessionPlace } from "../locations/sessionPlace";
 import { BOOKING_POLICY } from "../pricingCatalog";
 import { isRealDate } from "./localTime";
-import { resolveSession, type ResolvedSession, type SessionEvidence } from "./session";
+import { resolveSession, sessionEvidenceFrom, type ResolvedSession } from "./session";
 import { resolveSessionTime } from "./sessionTime";
 import type { SunsetResolution } from "./sunset";
 import { priceSession, reviewDefaultedPackage } from "./totals";
@@ -96,11 +99,25 @@ function evidenceWarnings(facts: SessionFacts): string[] {
 export interface InvoiceDraftOptions {
   /** Sunset for the session date in San Francisco, looked up by the caller. Tests inject a fixture. */
   sunset?: SunsetResolution | null;
+  /** The verified places a location is matched against; the caller adds the ones confirmed in the admin. */
+  places?: readonly KnownPlace[];
 }
 
-/** What the thread adds about who is photographed and what was promised, as resolveSession takes it. */
-export function sessionEvidenceFrom(facts: SessionFacts): SessionEvidence {
-  return { people: facts.people, sportsTeamOffer: facts.sports_team_offer, deliverables: facts.deliverables };
+const DESCRIPTION_MAX_CHARS = 1600;
+
+/**
+ * The invoice line's description: the same services paragraph the contract
+ * gets, then where the session is. With no paragraph (a session a person
+ * describes by hand) the short summary stands in; nothing else is added.
+ */
+function invoiceDescription(summary: string, services: ContractServices, place: SessionPlace): string {
+  const where = place.location ? `Location: ${place.location}` : null;
+  return [services.text || summary, where].filter(Boolean).join("\n").slice(0, DESCRIPTION_MAX_CHARS);
+}
+
+/** What the description says that nobody has confirmed: shown beside it, never a reason to block the price. */
+function descriptionWarnings(services: ContractServices): string[] {
+  return services.text ? services.reviewReasons.map((reason) => `Description: ${reason}`) : [];
 }
 
 function timeFor(facts: SessionFacts, when: DateFacts, where: InvoiceLocation, session: ResolvedSession, options: InvoiceDraftOptions) {
@@ -122,23 +139,27 @@ export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts =
   const pkg = reviewDefaultedPackage(session, priced.totals, where.travel, addOn ? priced.rush.amountCents ?? 0 : 0);
   const when = dateFacts(inquiry, facts);
   const time = timeFor(facts, when, where, session, options);
+  const place = resolveSessionPlace(where.location, options.places);
+  const services = resolveContractServices({ session, facts, inquiryText: `${inquiry.session_type ?? ""} ${inquiry.message ?? ""}`, rush: priced.rush });
   const reviewReasons = [
     ...contextProblems(inquiry, facts, session, where), ...pkg.totals.problems, ...(pkg.problem ? [pkg.problem] : []), ...time.reviewReasons,
+    ...(place.cityReason ? [place.cityReason] : []),
   ];
   return {
     status: reviewReasons.length ? "review" : "ready",
     reviewReasons,
-    warnings: [...pkg.totals.notes, ...time.warnings, ...(when.warning ? [when.warning] : []), ...evidenceWarnings(facts)],
+    warnings: [...pkg.totals.notes, ...time.warnings, ...(when.warning ? [when.warning] : []), ...evidenceWarnings(facts), ...descriptionWarnings(services)],
     client: { inquiryId: inquiry.id, name: inquiry.name ?? "", email: inquiry.email ?? "" },
     session: {
       serviceKey: session.serviceKey ?? "unknown",
       itemName: session.itemName,
-      description: addOn ? `${session.description} + ${priced.rush.label}` : session.description,
+      description: invoiceDescription(addOn ? `${session.description} + ${priced.rush.label}` : session.description, services, place),
       quantity: 1,
       people: session.people,
       school: inquiry.school?.trim() || null,
-      location: where.location,
+      location: place.location,
       locationSource: where.locationSource,
+      county: place.county,
       date: when.date,
       dateConfidence: when.dateConfidence,
       dateStatus: when.dateStatus,

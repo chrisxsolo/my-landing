@@ -55,6 +55,7 @@ const draft = (over = {}) => ({
   session: {
     serviceKey: "senior-portraits", itemName: "Senior Portraits", people: 8, location: "Harbor Practice Field",
     date: "2026-11-29", dateStatus: "proposed", dateConfidence: "tentative", time: "3:00–4:00 pm", timeDetail: { status: "proposed" },
+    county: { name: "San Francisco County", status: "resolved", reason: null },
     ...over.session,
   },
   pricing: { baseCents: 120000, totalCents: 120000, baseConfirmed: true, ...over.pricing },
@@ -158,7 +159,7 @@ test("a malformed resolution is ignored, never guessed at, and an absurd total i
   const normalize = raw => { fixture.context.raw = raw; return vm.runInContext("JSON.stringify(normalizeResolved(raw))", fixture.context); };
   for (const bad of [null, "draft", {}, { session: {} }, { session: { serviceKey: 7 }, pricing: {} }]) assert.equal(normalize(bad), "null");
   const odd = JSON.parse(normalize({ session: { serviceKey: "family", date: "11/29/2026", dateStatus: "sure", location: 4 }, pricing: { totalCents: 1e12 }, reviewReasons: "x" }));
-  assert.deepEqual(odd, { serviceKey: "family", date: null, dateStatus: "unknown", time: null, timeStatus: null, location: null, totalCents: null, reviewReasons: [], warnings: [] });
+  assert.deepEqual(odd, { serviceKey: "family", date: null, dateStatus: "unknown", time: null, timeStatus: null, location: null, county: { name: "", reason: "The county could not be determined for this booking. Enter it by hand." }, totalCents: null, reviewReasons: [], warnings: [] });
 });
 
 test("an API with no resolution keeps the browser's own preview", () => {
@@ -247,4 +248,50 @@ test("the contract body is the editable box that holds the placeholders; with no
   // A description-only template is still the contract body.
   fixture.context.document.querySelectorAll = () => [decoy, box("Services: [DESCRIPTION_OF_SERVICES]")];
   assert.equal(vm.runInContext("locateContractEditor().problem", fixture.context), null);
+});
+
+// ── county and "Name, City" ──────────────────────────────────────────────────
+
+const COUNTY_TEMPLATE = [
+  "Location: [SESSION_LOCATION]. Venue shall be the courts of [COUN", "TY] County, California; again: [COUNTY].",
+];
+const ready = over => draft({ session: { dateStatus: "confirmed", ...over }, top: { status: "ready", reviewReasons: [], warnings: [] } });
+
+test("the resolved county fills [COUNTY] once, with no doubled word, even when the placeholder is split across nodes", () => {
+  const fixture = loadContract(COUNTY_TEMPLATE);
+  const view = open(fixture, { ...flat, resolved: ready({ location: "Sutro Baths, San Francisco" }) });
+  const html = view.preview();
+  assert.match(html, /data-key="COUNTY" value="San Francisco County"/);
+  assert.match(html, /data-key="SESSION_LOCATION" value="Sutro Baths, San Francisco"/);
+  assert.doesNotMatch(html, /sxs-county-note|sxs-contract-confirm/);
+  view.fill();
+  assert.equal(fixture.text(), "Location: Sutro Baths, San Francisco. Venue shall be the courts of San Francisco County, California; again: San Francisco County.");
+});
+
+test("a school keeps the server's own line: the city is not lost to the school's full name", () => {
+  const fixture = loadContract(COUNTY_TEMPLATE);
+  const view = open(fixture, { ...flat, resolved: ready({ location: "UC Berkeley, Berkeley", county: { name: "Alameda County", status: "resolved", reason: null } }) });
+  assert.match(view.preview(), /data-key="SESSION_LOCATION" value="UC Berkeley, Berkeley"/);
+  view.fill();
+  assert.match(fixture.text(), /^Location: UC Berkeley, Berkeley\. Venue shall be the courts of Alameda County, California/);
+});
+
+test("a county the server could not settle is empty, says why, needs a tick and leaves [COUNTY] in place", () => {
+  const reason = "The session locations are in different counties (San Francisco County; Santa Clara County). Enter the county the contract should name.";
+  const fixture = loadContract(COUNTY_TEMPLATE);
+  const view = open(fixture, { ...flat, resolved: ready({ county: { name: null, status: "review", reason } }) });
+  const html = view.preview();
+  assert.match(html, /data-key="COUNTY" value=""/);
+  assert.match(html, /sxs-county-note">The session locations are in different counties/);
+  assert.match(html, /id="sxs-contract-confirm"/);
+  view.fill();
+  assert.match(fixture.text(), /courts of \[COUNTY\] County, California; again: \[COUNTY\]\./);
+});
+
+test("a county typed by hand overrides the resolved one, with or without the word County", () => {
+  for (const [typed, written] of [["Marin", "Marin County"], ["marin county", "marin County"], ["Santa Cruz County County", "Santa Cruz County"]]) {
+    const fixture = loadContract(COUNTY_TEMPLATE, { COUNTY: typed });
+    open(fixture, { ...flat, resolved: ready({}) }).fill();
+    assert.match(fixture.text(), new RegExp(`courts of ${written}, California; again: ${written}\\.$`));
+  }
 });

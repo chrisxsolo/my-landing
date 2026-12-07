@@ -21,8 +21,10 @@ describe("Anthony: SJSU graduate shooting at San Francisco City Hall", () => {
   it("is ready at $700 with travel included and no travel line", () => {
     expect(draft.status).toBe("ready");
     expect(draft.reviewReasons).toEqual([]);
-    expect(draft.session).toMatchObject({ itemName: "Graduation Session", description: "Two people", quantity: 1, people: 2 });
-    expect(draft.session.location).toBe("San Francisco City Hall");
+    expect(draft.session).toMatchObject({ itemName: "Graduation Session", quantity: 1, people: 2 });
+    expect(draft.session.description).toBe("Graduation group photography session for 2 graduates. Minimum of 25 edited images per person delivered within two weeks through an online gallery.\nLocation: San Francisco City Hall, San Francisco");
+    expect(draft.session.location).toBe("San Francisco City Hall, San Francisco");
+    expect(draft.session.county).toEqual({ name: "San Francisco County", status: "resolved", reason: null });
     expect(draft.session.locationSource).toBe("email");
     expect(draft.session.school).toBe("SJSU");
     expect(draft.pricing.baseCents).toBe(70000);
@@ -89,7 +91,7 @@ describe("travel precedence", () => {
 
   it("never swaps a confirmed but unplaced location for the school", () => {
     const draft = buildInvoiceDraft(anthony, email({ location: "Filoli Gardens" }));
-    expect(draft.session.location).toBe("Filoli Gardens");
+    expect(draft.session.location).toBe("Filoli Gardens, Woodside");
     expect(draft.pricing.travel.kind).toBe("unknown");
     expect(draft.status).toBe("review");
   });
@@ -185,7 +187,7 @@ describe("one graduate: an explicit package wins, and no choice at all is the 60
     expect(draft.status).toBe("ready");
     expect(draft.reviewReasons).toEqual([]);
     expect(draft.session).toMatchObject({
-      itemName: "Graduation Session", description: "One person, Graduation Session (60 min)", durationMinutes: 60,
+      itemName: "Graduation Session", description: "Graduation photography session for one graduate. Minimum of 30 edited images delivered within two weeks through an online gallery.\nLocation: SJSU campus, San Jose", durationMinutes: 60,
       packageSource: "default", packageNote: "Default: 60-minute Graduation Session",
     });
     expect(draft.pricing).toMatchObject({ baseCents: 42500, travel: { kind: "verified", amountCents: 7500 }, totalCents: 50000 });
@@ -194,7 +196,7 @@ describe("one graduate: an explicit package wins, and no choice at all is the 60
   it("prices the mini when the inquiry asks for it", () => {
     const draft = buildInvoiceDraft({ ...solo, message: "A 30 minute mini at SJSU please" }, email({ location: "SJSU campus" }));
     expect(draft.status).toBe("ready");
-    expect(draft.session.description).toBe("One person, Graduation Mini (30 min)");
+    expect(draft.session.description).toBe("Graduation Mini photography session — 30 minutes for one graduate. Minimum of 50 edited images delivered within two weeks through an online gallery.\nLocation: SJSU campus, San Jose");
     expect(draft.pricing).toMatchObject({ baseCents: 32500, travel: { kind: "verified", amountCents: 7500 }, totalCents: 40000 });
   });
 

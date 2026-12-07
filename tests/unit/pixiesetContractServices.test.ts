@@ -24,7 +24,7 @@ const INQUIRIES = [
 
 const resolved = (serviceKey = "proposal") => ({
   status: "ready", reviewReasons: [], warnings: [],
-  session: { serviceKey, date: "2026-11-20", dateStatus: "confirmed", time: "5:00 PM", timeDetail: { status: "confirmed" }, location: "San Francisco" },
+  session: { serviceKey, date: "2026-11-20", dateStatus: "confirmed", time: "5:00 PM", timeDetail: { status: "confirmed" }, location: "San Francisco", county: { name: "San Francisco County", status: "resolved", reason: null } },
   pricing: { totalCents: 82500 },
 });
 const services = (over: Record<string, unknown> = {}) => ({

@@ -119,7 +119,7 @@ describe("the eight-person sports senior offer stays in its own scope", () => {
     const hour = draftOf(team, thread({ ...inSf, sports_team_offer: true, package: selected(60) }));
     expect(hour.session).toMatchObject({ serviceKey: "senior-portraits", itemName: "Senior Portraits", people: 8, durationMinutes: 60 });
     expect(hour.pricing).toMatchObject({ baseCents: 120000, totalCents: 120000, baseConfirmed: true });
-    expect(hour.session.description).toMatch(/5 edited portraits per person \(2 headshots, 3 full-body\)/);
+    expect(hour.session.description).toMatch(/5 edited portraits per person \(2 headshots and 3 full-body\)/);
     expect(draftOf(team, thread({ ...inSf, sports_team_offer: true, package: selected(30) })).pricing.totalCents).toBe(80000);
   });
 
