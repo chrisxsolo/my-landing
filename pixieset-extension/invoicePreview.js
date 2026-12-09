@@ -38,6 +38,24 @@ function previewTotal(draft) {
   return draft.pricing.totalCents === null ? "— (confirm the flagged items)" : fmtCents(draft.pricing.totalCents);
 }
 
+// The retainer and the balance for a total, split the way the server split
+// its own total (the booking policy's share); half when an older API sent no
+// split. A total that is not settled has neither.
+function previewSplit(totalCents, pricing) {
+  if (totalCents === null) return { depositCents: null, remainingCents: null };
+  const known = Number.isInteger(pricing.depositCents) && pricing.totalCents > 0;
+  const depositCents = Math.round(totalCents * (known ? pricing.depositCents / pricing.totalCents : 0.5));
+  return { depositCents, remainingCents: totalCents - depositCents };
+}
+
+function previewMoney(cents) {
+  return cents === null ? "—" : fmtCents(cents);
+}
+
+function previewDuration(session) {
+  return Number.isInteger(session.durationMinutes) ? `${session.durationMinutes} minutes` : "—";
+}
+
 function previewTravelAmount(travel) {
   return travel.kind === "unknown" ? "" : fmtCents(travel.amountCents ?? 0);
 }
@@ -152,12 +170,15 @@ function buildInvoicePreview(draft) {
     previewRow("Quantity", previewValue(String(session.quantity))),
     previewBaseRow(pricing),
     previewPackageRow(session),
+    previewRow("Duration", previewValue(previewDuration(session))),
     previewRow("Location", previewInput("location", session.location ?? "")),
     previewRow("Location source", previewValue(LOCATION_SOURCE_LABELS[session.locationSource] ?? session.locationSource)),
     previewRow("School", previewValue(session.school ?? "—")),
     previewRow("Travel", previewValue(travelSource)),
     previewRow("Travel fee", previewInput("travelCents", previewTravelAmount(pricing.travel), 'placeholder="enter a fee"')),
     previewRow("Total", `<span class="sxs-field-val" id="sxs-invoice-total">${esc(previewTotal(draft))}</span>`),
+    previewRow("Retainer", `<span class="sxs-field-val" id="sxs-invoice-deposit">${esc(previewMoney(previewSplit(pricing.totalCents, pricing).depositCents))}</span>`),
+    previewRow("Remaining", `<span class="sxs-field-val" id="sxs-invoice-remaining">${esc(previewMoney(previewSplit(pricing.totalCents, pricing).remainingCents))}</span>`),
     previewDateRow(session, draft.dueDate),
     previewTimeRows(session),
     previewRow("Due date", previewInput("dueDate", draft.dueDate ?? "", 'placeholder="left unchanged"')),
@@ -170,14 +191,29 @@ const LOCATION_LINE_RE = /^Location: .*$/m;
 
 // The description's own "Location:" line follows the Location field, so an
 // edited place is not written one way on the line item and another above it.
-function wireInvoicePreview(root = document) {
+// The total, retainer and balance follow the price and travel fields as they
+// are typed, so the panel never shows a total its own fields no longer add up to.
+function refreshInvoiceTotals(draft, root = document) {
+  const { pricing } = readInvoicePreview(draft, root);
+  const show = (id, text) => { const el = root.querySelector(id); if (el) el.textContent = text; };
+  show("#sxs-invoice-total", pricing.totalCents === null ? previewTotal({ pricing }) : fmtCents(pricing.totalCents));
+  show("#sxs-invoice-deposit", previewMoney(pricing.depositCents));
+  show("#sxs-invoice-remaining", previewMoney(pricing.remainingCents));
+}
+
+function wireInvoicePreview(root = document, draft = null) {
   const location = root.querySelector('[data-invoice-key="location"]');
   const description = root.querySelector('[data-invoice-key="description"]');
-  if (!location || !description) return;
-  location.addEventListener("input", () => {
-    const place = location.value.trim();
-    if (place && LOCATION_LINE_RE.test(description.value)) description.value = description.value.replace(LOCATION_LINE_RE, () => `Location: ${place}`);
-  });
+  if (location && description) {
+    location.addEventListener("input", () => {
+      const place = location.value.trim();
+      if (place && LOCATION_LINE_RE.test(description.value)) description.value = description.value.replace(LOCATION_LINE_RE, () => `Location: ${place}`);
+    });
+  }
+  if (!draft) return;
+  for (const key of ["baseCents", "travelCents", "location"]) {
+    root.querySelector(`[data-invoice-key="${key}"]`)?.addEventListener("input", () => refreshInvoiceTotals(draft, root));
+  }
 }
 
 function parseCents(raw) {
@@ -231,6 +267,7 @@ function readInvoicePreview(draft, root = document) {
   const baseCents = parseCents(text("baseCents")) ?? (basePriceUnconfirmed(draft.pricing) ? null : draft.pricing.baseCents);
   const travel = reviewedTravel(draft.pricing.travel, parseCents(text("travelCents")), text("location"));
   const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(text("dueDate")) ? text("dueDate") : null;
+  const totalCents = baseCents === null || travel.kind === "unknown" ? null : baseCents + (travel.amountCents ?? 0);
   return {
     ...draft,
     session: {
@@ -241,7 +278,8 @@ function readInvoicePreview(draft, root = document) {
       ...draft.pricing,
       baseCents,
       travel,
-      totalCents: baseCents === null || travel.kind === "unknown" ? null : baseCents + (travel.amountCents ?? 0),
+      totalCents,
+      ...previewSplit(totalCents, draft.pricing),
     },
     note: text("note") || draft.note,
     dueDate,

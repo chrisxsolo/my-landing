@@ -159,7 +159,7 @@ test("a malformed resolution is ignored, never guessed at, and an absurd total i
   const normalize = raw => { fixture.context.raw = raw; return vm.runInContext("JSON.stringify(normalizeResolved(raw))", fixture.context); };
   for (const bad of [null, "draft", {}, { session: {} }, { session: { serviceKey: 7 }, pricing: {} }]) assert.equal(normalize(bad), "null");
   const odd = JSON.parse(normalize({ session: { serviceKey: "family", date: "11/29/2026", dateStatus: "sure", location: 4 }, pricing: { totalCents: 1e12 }, reviewReasons: "x" }));
-  assert.deepEqual(odd, { serviceKey: "family", date: null, dateStatus: "unknown", time: null, timeStatus: null, location: null, county: { name: "", reason: "The county could not be determined for this booking. Enter it by hand." }, totalCents: null, reviewReasons: [], warnings: [] });
+  assert.deepEqual(odd, { serviceKey: "family", date: null, dateStatus: "unknown", time: null, timeStatus: null, location: null, county: { name: "", reason: "The county could not be determined for this booking. Enter it by hand." }, totalCents: null, depositCents: null, reviewReasons: [], warnings: [] });
 });
 
 test("an API with no resolution keeps the browser's own preview", () => {

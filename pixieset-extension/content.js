@@ -221,7 +221,7 @@ function renderInvoiceDraft(draft, restored) {
   const status = restored ? "Restored the client you picked on the previous page." : "";
   const detail = renderDetailShell(`${esc(draft.client.name)} · invoice`, status, "Fill invoice", false);
   document.getElementById("sxs-preview-rows").innerHTML = buildInvoicePreview(draft);
-  wireInvoicePreview(detail);
+  wireInvoicePreview(detail, draft);
   const fillBtn = detail.querySelector("#sxs-fill");
   const syncButton = () => { fillBtn.disabled = !invoiceFillAllowed(draft); };
   syncButton();

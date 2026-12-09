@@ -7,12 +7,13 @@
 import { resolveContractServices, type ContractServices } from "../contracts/serviceDescription";
 import { formatReadable } from "../extension/sessionDates";
 import type { KnownPlace } from "../locations/places";
-import { resolveSessionPlace, type SessionPlace } from "../locations/sessionPlace";
-import { BOOKING_POLICY } from "../pricingCatalog";
+import { resolveSessionPlace, sanFranciscoVerdict, type SessionPlace } from "../locations/sessionPlace";
+import { BOOKING_POLICY, calculatePaymentScheduleCents } from "../pricingCatalog";
+import { OUTSIDE_SAN_FRANCISCO } from "../travelResolution";
 import { isRealDate } from "./localTime";
 import { resolveSession, sessionEvidenceFrom, type ResolvedSession } from "./session";
 import { resolveSessionTime } from "./sessionTime";
-import type { SunsetResolution } from "./sunset";
+import { sunsetLocalityFor, type SunsetLocality, type SunsetResolution } from "./sunset";
 import { priceSession, reviewDefaultedPackage } from "./totals";
 import { isPlaceName, resolveInvoiceLocation, type InvoiceLocation } from "./travel";
 import {
@@ -75,15 +76,26 @@ function evidenceProblems(facts: SessionFacts): string[] {
 }
 
 /** Everything about the client, the thread and the place that must be checked before a fill. */
-function contextProblems(inquiry: InvoiceInquiry, facts: SessionFacts, session: ResolvedSession, where: InvoiceLocation): string[] {
+/**
+ * Why travel could not be priced. A place the tables put outside the city
+ * needs a fee; a place they do not list at all is said to be unplaced, and
+ * is never called out of town on no evidence.
+ */
+function unknownTravelReason(place: string | null, places?: readonly KnownPlace[]): string {
+  const name = place ?? "The shoot location";
+  const unplaced = sanFranciscoVerdict(place, places) === "unknown" && !OUTSIDE_SAN_FRANCISCO.test((place ?? "").toLowerCase());
+  return unplaced
+    ? `${name} is not a location on file and could not be looked up, so the travel policy could not be applied. Confirm where it is, and the travel fee if it is outside San Francisco, before filling.`
+    : `${name} is outside San Francisco and has no approved travel fee. Confirm the travel fee before filling.`;
+}
+
+function contextProblems(inquiry: InvoiceInquiry, facts: SessionFacts, session: ResolvedSession, where: InvoiceLocation, places?: readonly KnownPlace[]): string[] {
   const reasons = [...clientProblems(inquiry), ...session.problems, ...evidenceProblems(facts)];
   const storedNote = (inquiry.location ?? "").trim();
-  if (storedNote && !facts.location && !isPlaceName(storedNote)) {
+  if (storedNote && !facts.location && !isPlaceName(storedNote, places)) {
     reasons.push(`The inquiry's location field is a note, not a place: "${storedNote.slice(0, 120)}". Confirm the shoot location before filling.`);
   }
-  if (where.travel.kind === "unknown") {
-    reasons.push(`${where.travel.place} is outside San Francisco and has no approved travel fee. Confirm the travel fee before filling.`);
-  }
+  if (where.travel.kind === "unknown") reasons.push(unknownTravelReason(where.travel.place, places));
   // A school never stands in for the venue of a senior or team session, so no location means travel was never checked.
   if (session.serviceKey === "senior-portraits" && !where.location) {
     reasons.push("No shoot location is known for this session, so travel could not be checked. Confirm the location before filling.");
@@ -97,10 +109,12 @@ function evidenceWarnings(facts: SessionFacts): string[] {
 }
 
 export interface InvoiceDraftOptions {
-  /** Sunset for the session date in San Francisco, looked up by the caller. Tests inject a fixture. */
+  /** Sunset for the session date where the shoot is (draftSunsetLocality), looked up by the caller. Tests inject a fixture. */
   sunset?: SunsetResolution | null;
   /** The verified places a location is matched against; the caller adds the ones confirmed in the admin. */
   places?: readonly KnownPlace[];
+  /** Said beside the location when a map lookup, not the verified list, placed it. */
+  placeNote?: string | null;
 }
 
 const DESCRIPTION_MAX_CHARS = 1600;
@@ -120,35 +134,53 @@ function descriptionWarnings(services: ContractServices): string[] {
   return services.text ? services.reviewReasons.map((reason) => `Description: ${reason}`) : [];
 }
 
-function timeFor(facts: SessionFacts, when: DateFacts, where: InvoiceLocation, session: ResolvedSession, options: InvoiceDraftOptions) {
-  return resolveSessionTime({
-    time: facts.time, timeStatus: facts.time_status, date: when.date, dateConfidence: when.dateConfidence,
-    location: where.location, locationSource: where.locationSource, travelKind: where.travel.kind,
-    durationMinutes: session.durationMinutes, sunset: options.sunset ?? null,
-  });
-}
-
-export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts = NO_FACTS, options: InvoiceDraftOptions = {}): InvoiceDraft {
+/**
+ * The booking's session, shoot location and place, resolved once. Travel,
+ * the "Name, City" line, the county and the sunset locality are all read
+ * from this one result, so no part of the draft places the shoot on its own.
+ */
+function resolvePlacedSession(inquiry: InvoiceInquiry, facts: SessionFacts, places?: readonly KnownPlace[]) {
   const session = resolveSession(inquiry, facts.session_type, facts.package, sessionEvidenceFrom(facts));
   const where = resolveInvoiceLocation({
     school: inquiry.school, location: inquiry.location, message: inquiry.message,
-    emailLocation: facts.location, serviceKey: session.serviceKey,
+    emailLocation: facts.location, serviceKey: session.serviceKey, places,
   });
+  const place = resolveSessionPlace(where.location, places);
+  return { session, where, place, locality: sunsetLocalityFor(place.county.name) };
+}
+
+/** The shoot location as written, and where sunset is worked out for it: what the caller needs before the draft is built. */
+export function draftPlace(inquiry: InvoiceInquiry, facts: SessionFacts = NO_FACTS, places?: readonly KnownPlace[]): { location: string | null; locality: SunsetLocality } {
+  const { where, locality } = resolvePlacedSession(inquiry, facts, places);
+  return { location: where.location, locality };
+}
+
+/** The retainer and what is left after it, when there is a total to split. */
+function retainerSplit(totalCents: number | null): { depositCents: number | null; remainingCents: number | null } {
+  if (totalCents === null) return { depositCents: null, remainingCents: null };
+  const { retainer, remainingBalance } = calculatePaymentScheduleCents(totalCents);
+  return { depositCents: retainer, remainingCents: remainingBalance };
+}
+
+export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts = NO_FACTS, options: InvoiceDraftOptions = {}): InvoiceDraft {
+  const { session, where, place, locality } = resolvePlacedSession(inquiry, facts, options.places);
   const priced = priceSession(session, where.travel, facts);
   const addOn = priced.rush.kind === "add" || priced.rush.kind === "included";
   const pkg = reviewDefaultedPackage(session, priced.totals, where.travel, addOn ? priced.rush.amountCents ?? 0 : 0);
   const when = dateFacts(inquiry, facts);
-  const time = timeFor(facts, when, where, session, options);
-  const place = resolveSessionPlace(where.location, options.places);
+  const time = resolveSessionTime({
+    time: facts.time, timeStatus: facts.time_status, date: when.date, dateConfidence: when.dateConfidence,
+    durationMinutes: session.durationMinutes, locality, sunset: options.sunset ?? null,
+  });
   const services = resolveContractServices({ session, facts, inquiryText: `${inquiry.session_type ?? ""} ${inquiry.message ?? ""}`, rush: priced.rush });
   const reviewReasons = [
-    ...contextProblems(inquiry, facts, session, where), ...pkg.totals.problems, ...(pkg.problem ? [pkg.problem] : []), ...time.reviewReasons,
+    ...contextProblems(inquiry, facts, session, where, options.places), ...pkg.totals.problems, ...(pkg.problem ? [pkg.problem] : []), ...time.reviewReasons,
     ...(place.cityReason ? [place.cityReason] : []),
   ];
   return {
     status: reviewReasons.length ? "review" : "ready",
     reviewReasons,
-    warnings: [...pkg.totals.notes, ...time.warnings, ...(when.warning ? [when.warning] : []), ...evidenceWarnings(facts), ...descriptionWarnings(services)],
+    warnings: [...pkg.totals.notes, ...time.warnings, ...(when.warning ? [when.warning] : []), ...evidenceWarnings(facts), ...descriptionWarnings(services), ...(options.placeNote ? [options.placeNote] : [])],
     client: { inquiryId: inquiry.id, name: inquiry.name ?? "", email: inquiry.email ?? "" },
     session: {
       serviceKey: session.serviceKey ?? "unknown",
@@ -158,7 +190,10 @@ export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts =
       people: session.people,
       school: inquiry.school?.trim() || null,
       location: place.location,
+      city: place.city,
       locationSource: where.locationSource,
+      sunsetLocality: { name: locality.name, latitude: locality.latitude, longitude: locality.longitude },
+      timeZone: locality.timeZone,
       county: place.county,
       date: when.date,
       dateConfidence: when.dateConfidence,
@@ -168,6 +203,8 @@ export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts =
       durationMinutes: session.durationMinutes,
       packageSource: session.packageSource,
       packageNote: pkg.note,
+      minimumImages: services.minimumImages,
+      deliveryTurnaround: services.deliveryTurnaround,
     },
     pricing: {
       currency: "USD",
@@ -176,6 +213,8 @@ export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts =
       agreedTotalCents: pkg.totals.agreedTotalCents,
       totalCents: pkg.totals.totalCents,
       baseConfirmed: pkg.totals.baseConfirmed && !pkg.problem,
+      addOnCents: addOn ? priced.rush.amountCents ?? 0 : 0,
+      ...retainerSplit(pkg.totals.totalCents),
     },
     note: buildNote(inquiry.name ?? ""),
     dueDate: when.dateStatus === "confirmed" ? when.date : null,

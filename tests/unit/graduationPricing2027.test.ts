@@ -223,6 +223,7 @@ describe("16. everything else is unchanged", () => {
           engagement: { label: "Engagement Session", price: 650, durationMinutes: 90, durationLabel: "90 minute session", minimumImages: 70 },
           proposal: { label: "Proposal Session", price: 750, durationLabel: "Proposal coverage and portraits", maxDurationMinutes: 90, minimumImages: 50 },
         },
+        engagementMini: { label: "Engagement Mini Session", price: 350, durationMinutes: 30, durationLabel: "30 minute session", locations: 1, outfits: 1, minimumImages: null },
         addOns: {
           extraLocation: { label: "Additional nearby location", shortLabel: "Extra location", price: 125 },
           extraOutfit: { label: "Additional outfit", shortLabel: "Extra outfit", price: 75 },

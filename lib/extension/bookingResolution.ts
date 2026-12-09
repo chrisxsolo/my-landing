@@ -5,12 +5,15 @@
 // facts through the same rules, not from two readings that can drift apart.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildInvoiceDraft, validateInvoiceDraft } from "../invoiceDraft/build";
+import { buildInvoiceDraft, draftPlace, validateInvoiceDraft } from "../invoiceDraft/build";
 import { parseSessionTime } from "../invoiceDraft/sessionTime";
 import { resolveSunset } from "../invoiceDraft/sunset";
 import type { InvoiceDraft, InvoiceInquiry, SessionFacts } from "../invoiceDraft/types";
+import { lookUpPlace } from "../locations/geocode";
 import { KNOWN_PLACES, type KnownPlace } from "../locations/places";
 import { loadKnownPlaces } from "../locations/registry";
+import { sanFranciscoVerdict } from "../locations/sessionPlace";
+import { OUTSIDE_SAN_FRANCISCO } from "../travelResolution";
 import { bookingWindow } from "./emailThread";
 import { sessionFactsForInquiry } from "./sessionFacts";
 
@@ -59,21 +62,36 @@ async function verifiedPlaces(supabase: SupabaseClient): Promise<readonly KnownP
 }
 
 /**
+ * The places for this booking: the verified ones, plus the shoot location
+ * itself when the tables do not list it and a map lookup can place it. A
+ * location the tables know, or one already known to be out of town, is
+ * never looked up.
+ */
+async function placesForBooking(inquiry: InvoiceInquiry, facts: SessionFacts, verified: readonly KnownPlace[]): Promise<{ places: readonly KnownPlace[]; placeNote: string | null }> {
+  const { location } = draftPlace(inquiry, facts, verified);
+  const listed = !location || sanFranciscoVerdict(location, verified) !== "unknown" || OUTSIDE_SAN_FRANCISCO.test(location.toLowerCase());
+  const found = listed ? null : await lookUpPlace(location);
+  return found ? { places: [...verified, found.place], placeNote: found.note } : { places: verified, placeNote: null };
+}
+
+/**
  * The booking's facts and the draft built from them. Throws only when the
  * thread could not be read at all (the caller answers 502); a draft that
  * fails its own contract is returned as an error, never sent to a browser.
  */
 export async function resolveBooking(supabase: SupabaseClient, inquiry: InvoiceInquiry): Promise<BookingResolution> {
   const window = bookingWindow(inquiry.created_at, await nextInquiryAt(supabase, inquiry));
-  const [facts, places] = await Promise.all([sessionFactsForInquiry(inquiry, { window }), verifiedPlaces(supabase)]);
+  const [facts, verified] = await Promise.all([sessionFactsForInquiry(inquiry, { window }), verifiedPlaces(supabase)]);
+  const { places, placeNote } = await placesForBooking(inquiry, facts, verified);
 
   // Sunset is looked up only when the thread's time needs it, and only by
-  // date: nothing about the client leaves this server. A failed lookup never
-  // fails the draft; the time is left unresolved for the reviewer instead.
+  // date and the county seat's coordinates: nothing about the client leaves
+  // this server. A failed lookup never fails the draft; the time is left
+  // unresolved for the reviewer instead.
   const timeKind = parseSessionTime(facts.time).kind;
   const needsSunset = timeKind === "golden_hour" || timeKind === "clock";
-  const sunset = needsSunset ? await resolveSunset(facts.date) : null;
+  const sunset = needsSunset ? await resolveSunset(facts.date, draftPlace(inquiry, facts, places).locality) : null;
 
-  const checked = validateInvoiceDraft(buildInvoiceDraft(inquiry, facts, { sunset, places }));
+  const checked = validateInvoiceDraft(buildInvoiceDraft(inquiry, facts, { sunset, places, placeNote }));
   return checked.ok ? { ok: true, facts, draft: checked.draft } : { ok: false, error: checked.error };
 }

@@ -34,6 +34,10 @@ export const contractServicesSchema = z.object({
   packageKey: z.string().nullable(),
   /** Changes whenever the facts the text was written from change. */
   identity: z.string().min(1).max(200),
+  /** The image minimum the text promises; null when it promises no number or no text was written. */
+  minimumImages: z.number().int().positive().nullable(),
+  /** When the full gallery is due, as written: "two weeks", "72 hours". */
+  deliveryTurnaround: z.string().min(1).max(40),
 }).refine((services) => services.status === "review" || (services.text.length > 0 && services.reviewReasons.length === 0), {
   message: "a ready description has text and no review reasons",
 });
@@ -58,7 +62,7 @@ function standardDeadline(): string {
 /** One package's sentence: "<title>. Minimum of N edited images delivered within <deadline> through an online gallery." */
 export function describePackage(terms: PackageTerms, deadline: string = standardDeadline()): string {
   const promise = terms.deliverables ?? `Minimum of ${terms.minimumImages} edited images${terms.perPerson ? " per person" : ""}`;
-  return `${terms.title}. ${promise} delivered within ${deadline} through an online gallery.`;
+  return `${terms.title}. ${promise} delivered within ${deadline} through ${terms.gallery ?? "an online gallery"}.`;
 }
 
 interface Part<T> { value: T; reasons: string[] }
@@ -144,7 +148,9 @@ function evidenceReasons(facts: SessionFacts): string[] {
   }
 }
 
-function finish(text: string, reasons: string[], session: ResolvedSession, packageKey: string | null, facts: SessionFacts): ContractServices {
+interface Delivered { minimumImages: number | null; deliveryTurnaround: string }
+
+function finish(text: string, reasons: string[], session: ResolvedSession, packageKey: string | null, facts: SessionFacts, delivered: Delivered = { minimumImages: null, deliveryTurnaround: standardDeadline() }): ContractServices {
   const reviewReasons = [...new Set(reasons)].slice(0, MAX_REASONS).map((reason) => reason.slice(0, MAX_REASON_CHARS));
   const { images, expedited_gallery } = facts.contract_terms;
   const identity = [
@@ -153,7 +159,7 @@ function finish(text: string, reasons: string[], session: ResolvedSession, packa
   ].join("|");
   return {
     text: text.slice(0, SERVICES_TEXT_MAX_CHARS), status: reviewReasons.length || !text ? "review" : "ready",
-    reviewReasons, serviceKey: session.serviceKey ?? "unknown", packageKey, identity,
+    reviewReasons, serviceKey: session.serviceKey ?? "unknown", packageKey, identity, ...delivered,
   };
 }
 
@@ -172,7 +178,7 @@ export function resolveContractServices({ session, facts, inquiryText, rush }: C
   const flagged = session.problems.length ? ["The session type, package or headcount is flagged above. The description follows what is shown; check it once that is settled."] : [];
   const text = [describePackage(counted.value, deadline.value), rushLine.value].filter(Boolean).join("\n");
   const reasons = [...resolved.reviewReasons, ...counted.reasons, ...deadline.reasons, ...rushLine.reasons, ...flagged, ...context];
-  return finish(text, reasons, session, resolved.terms.packageKey, facts);
+  return finish(text, reasons, session, resolved.terms.packageKey, facts, { minimumImages: counted.value.minimumImages || null, deliveryTurnaround: deadline.value });
 }
 
 /** The description for an inquiry and its facts, resolving the session the way the invoice draft does. */

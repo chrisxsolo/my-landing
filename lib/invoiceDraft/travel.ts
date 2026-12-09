@@ -8,6 +8,7 @@
 import {
   namesAPlace, resolveTravel, schoolImpliesLocationFor, travelForLocation, type TravelResolution,
 } from "../travelResolution";
+import type { KnownPlace } from "../locations/places";
 import type { InvoiceTravel } from "./types";
 
 export interface InvoiceLocation {
@@ -22,6 +23,8 @@ interface LocationInput {
   message: string | null;
   emailLocation: string | null;
   serviceKey: string | null;
+  /** The verified places, with the ones confirmed in the admin. */
+  places?: readonly KnownPlace[];
 }
 
 function toInvoiceTravel(resolution: TravelResolution): InvoiceTravel {
@@ -42,8 +45,8 @@ function toInvoiceTravel(resolution: TravelResolution): InvoiceTravel {
  * resolver cannot place it, travel is unknown; it never falls back to the
  * school, because the client has already said they are shooting elsewhere.
  */
-function fromEmail(place: string): InvoiceLocation {
-  const resolution = travelForLocation(place) ?? { kind: "unknown" as const, place };
+function fromEmail(place: string, places?: readonly KnownPlace[]): InvoiceLocation {
+  const resolution = travelForLocation(place, places) ?? { kind: "unknown" as const, place };
   return { location: place, locationSource: "email", travel: toInvoiceTravel(resolution) };
 }
 
@@ -57,29 +60,30 @@ const MAX_PLACE_NAME_WORDS = 8;
  * names SJSU only to rule it out; a note like that is shown for review, never
  * priced.
  */
-export function isPlaceName(text: string): boolean {
+export function isPlaceName(text: string, places?: readonly KnownPlace[]): boolean {
   const trimmed = text.trim();
   return trimmed.length > 0
     && trimmed.length <= MAX_PLACE_NAME_CHARS
     && trimmed.split(/\s+/).length <= MAX_PLACE_NAME_WORDS
-    && namesAPlace(trimmed);
+    && namesAPlace(trimmed, places);
 }
 
 export function resolveInvoiceLocation(input: LocationInput): InvoiceLocation {
   const emailPlace = (input.emailLocation ?? "").trim();
-  if (emailPlace) return fromEmail(emailPlace);
+  if (emailPlace) return fromEmail(emailPlace, input.places);
 
   const graduation = schoolImpliesLocationFor(input.serviceKey);
   const school = (input.school ?? "").trim() || null;
   const storedText = (input.location ?? "").trim();
   // The stored field counts as a location only when it is a place name; a
   // free-text note is left to the reviewer (see isPlaceName).
-  const stored = isPlaceName(storedText) ? storedText : "";
+  const stored = isPlaceName(storedText, input.places) ? storedText : "";
   const resolution = resolveTravel({
     school,
     location: stored,
     message: graduation ? input.message : null,
     schoolImpliesLocation: graduation,
+    places: input.places,
   });
   const travel = toInvoiceTravel(resolution);
 

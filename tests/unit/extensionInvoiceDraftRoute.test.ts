@@ -109,11 +109,12 @@ describe("invoice-draft", () => {
     expect(draft).toMatchObject({ status: "ready", session: { time: null, timeDetail: { status: "none" } } });
   });
 
-  it("leaves the time unresolved, with the price intact, when the date is only tentative", async () => {
+  it("suggests a time for a date that is only tentative, with the price intact and no due date", async () => {
     mocks.facts = facts({ date_status: "proposed" });
     const { draft } = await (await post({ inquiry_id: 9001 })).json();
-    expect(draft.status).toBe("review");
-    expect(draft.session.time).toBeNull();
+    expect(draft.status).toBe("ready");
+    expect(draft.session.timeDetail.status).toBe("calculated");
+    expect(draft.warnings.join(" ")).toMatch(/not confirmed yet/);
     expect(draft.pricing.totalCents).toBe(42500);
     expect(draft.dueDate).toBeNull();
   });

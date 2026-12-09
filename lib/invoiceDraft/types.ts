@@ -72,7 +72,12 @@ export const invoiceDraftSchema = z.object({
     people: z.number().int().min(1),
     school: z.string().nullable(),
     location: z.string().nullable(),
+    /** The one city the shoot is in; null when it is unknown or the locations are in different cities. */
+    city: z.string().nullable(),
     locationSource: z.enum(INVOICE_LOCATION_SOURCES),
+    /** Where sunset is worked out for this shoot: the location's county seat, or San Francisco when it is unplaced. */
+    sunsetLocality: z.object({ name: z.string().min(1), latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }),
+    timeZone: z.string().min(1),
     /**
      * The county the contract's closing clause names, from the shoot
      * location. "review" (unknown place, or locations in different
@@ -94,6 +99,10 @@ export const invoiceDraftSchema = z.object({
     packageSource: z.enum(INVOICE_PACKAGE_SOURCES),
     /** "Default: 60-minute Graduation Session" and the like; shown beside the price, never filled. */
     packageNote: z.string().nullable(),
+    /** The image minimum the description promises; null when it promises no number. */
+    minimumImages: z.number().int().positive().nullable(),
+    /** When the full gallery is due, as the description writes it ("two weeks"). */
+    deliveryTurnaround: z.string().min(1),
   }),
   pricing: z.object({
     currency: z.literal("USD"),
@@ -117,6 +126,11 @@ export const invoiceDraftSchema = z.object({
      * figure for the reviewer, never something to fill.
      */
     baseConfirmed: z.boolean(),
+    /** The add-on already inside baseCents (Rush preview); 0 when there is none. */
+    addOnCents: cents,
+    /** The retainer that reserves the session and what remains after it; null while there is no total. */
+    depositCents: cents.nullable(),
+    remainingCents: cents.nullable(),
   }),
   note: z.string(),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
@@ -155,6 +169,12 @@ export const invoiceDraftSchema = z.object({
   }
   if (pricing.totalCents !== null && !pricing.baseConfirmed) {
     ctx.addIssue({ code: "custom", message: "a total is only given for a confirmed base" });
+  }
+  if ((pricing.totalCents === null) !== (pricing.depositCents === null) || (pricing.totalCents === null) !== (pricing.remainingCents === null)) {
+    ctx.addIssue({ code: "custom", message: "a retainer split exists exactly when there is a total" });
+  }
+  if (pricing.totalCents !== null && pricing.totalCents !== (pricing.depositCents ?? 0) + (pricing.remainingCents ?? 0)) {
+    ctx.addIssue({ code: "custom", message: "the retainer and the remaining balance add up to the total" });
   }
   if (draft.dueDate !== null && draft.session.dateStatus !== "confirmed") {
     ctx.addIssue({ code: "custom", message: "a due date needs a confirmed session date" });

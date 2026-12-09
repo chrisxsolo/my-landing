@@ -10,6 +10,7 @@
 // A sunset a model remembered or wrote is never accepted here.
 
 import { SF_COORDS, SF_TIME_ZONE, computeSunsetUtc } from "../ai/goldenHour";
+import { COUNTY_CENTERS } from "../locations/cityCounties";
 import { isRealDate, localDateAndMinutes, localToInstant, zoneOffsetMinutes } from "./localTime";
 
 const USNO_ENDPOINT = "https://aa.usno.navy.mil/api/rstt/oneday";
@@ -21,9 +22,21 @@ export const CALCULATED_TOLERANCE_MINUTES = 2;
 export const USNO_SOURCE = "US Naval Observatory";
 export const CALCULATED_SOURCE = `calculated sunset (NOAA solar equations, ±${CALCULATED_TOLERANCE_MINUTES} min)`;
 
-/** The only locality the invoice resolves sunset for; any other shoot location needs a person. */
+/** The photographer's base, and the locality used when a shoot location has not been placed. */
 export const SF_LOCALITY = { name: "San Francisco", ...SF_COORDS, timeZone: SF_TIME_ZONE } as const;
 export type SunsetLocality = { name: string; latitude: number; longitude: number; timeZone: string };
+
+/**
+ * Where sunset is worked out for a shoot in the given county. Every county a
+ * session is booked in keeps Pacific time, so the zone (and its daylight
+ * saving) is the same; only the coordinates move. A county that is not on
+ * file, or none, falls back to San Francisco, named as such to the reviewer.
+ */
+export function sunsetLocalityFor(county: string | null | undefined): SunsetLocality {
+  const center = county ? COUNTY_CENTERS[county] : undefined;
+  if (!county || !center || county === "San Francisco County") return SF_LOCALITY;
+  return { name: county, ...center, timeZone: SF_TIME_ZONE };
+}
 
 export type SunsetResolution =
   | { status: "resolved"; date: string; locality: string; latitude: number; longitude: number; timeZone: string; sunsetUtc: string; source: string }
@@ -106,7 +119,7 @@ async function lookupUsno(date: string, where: SunsetLocality, fetcher: SunsetFe
 }
 
 /**
- * Sunset for a local calendar date in San Francisco. The published value
+ * Sunset for a local calendar date at a locality (San Francisco unless one is given). The published value
  * when the lookup answers in time, else the validated calculation. Results
  * are cached by date, place and source; they hold nothing about a client.
  */

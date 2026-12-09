@@ -194,6 +194,38 @@ test("edits in the preview are read back; a fee typed for an unknown location be
   assert.equal(reviewed.dueDate, null);
 });
 
+test("the preview shows the length, retainer and balance, and they follow the price as it is typed", () => {
+  const doc = buildInvoicePage();
+  const fixture = loadExtension(doc);
+  const mini = {
+    ...anthonyDraft,
+    session: { ...anthonyDraft.session, serviceKey: "engagement", itemName: "Engagement Mini Session", location: "Pier 7, San Francisco", durationMinutes: 30 },
+    pricing: { ...anthonyDraft.pricing, baseCents: 35000, totalCents: 35000, depositCents: 17500, remainingCents: 17500, baseConfirmed: true },
+  };
+  fixture.context.draft = mini;
+  const html = vm.runInContext("buildInvoicePreview(draft)", fixture.context);
+  assert.match(html, /Duration<\/span><span class="sxs-field-val">30 minutes</);
+  assert.match(html, /id="sxs-invoice-total">\$350.00</);
+  assert.match(html, /id="sxs-invoice-deposit">\$175.00</);
+  assert.match(html, /id="sxs-invoice-remaining">\$175.00</);
+
+  const base = doc.append("input", { "data-invoice-key": "baseCents", value: "$350.00" });
+  doc.append("input", { "data-invoice-key": "travelCents", value: "$0.00" });
+  doc.append("input", { "data-invoice-key": "location", value: "Pier 7, San Francisco" });
+  const total = doc.append("span", { id: "sxs-invoice-total" });
+  const deposit = doc.append("span", { id: "sxs-invoice-deposit" });
+  const remaining = doc.append("span", { id: "sxs-invoice-remaining" });
+  vm.runInContext("wireInvoicePreview(document, draft)", fixture.context);
+  base.value = "$425";
+  base.listeners.input.forEach(fn => fn());
+  assert.deepEqual([total.textContent, deposit.textContent, remaining.textContent], ["$425.00", "$212.50", "$212.50"]);
+  const reviewed = vm.runInContext("readInvoicePreview(draft, document)", fixture.context);
+  assert.deepEqual(plain(reviewed.pricing), { ...mini.pricing, baseCents: 42500, totalCents: 42500, depositCents: 21250, remainingCents: 21250 });
+  base.value = "";
+  base.listeners.input.forEach(fn => fn());
+  assert.equal(total.textContent, "$350.00");
+});
+
 // ── fill ─────────────────────────────────────────────────────────────────────
 
 test("fills Anthony's invoice: item, description, quantity, price, note, due date, and no travel row", async () => {
@@ -319,7 +351,7 @@ test("the manifest loads every invoice module and was bumped", () => {
   for (const file of ["contractServices.js", "invoiceSelection.js", "invoicePreview.js", "invoiceFill.js", "domHelpers.js", "content.js"]) {
     assert.ok(scripts.includes(file), `${file} is loaded`);
   }
-  assert.equal(manifest.version, "1.4.0");
+  assert.equal(manifest.version, "1.5.0");
 });
 
 // ── Rush preview: one line item whose price already carries the add-on ───────

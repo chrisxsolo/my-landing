@@ -85,6 +85,27 @@ export const LANDMARK_COUNTIES: readonly [string, CityCounty][] = [
   ...areaOf("San Mateo", ["Gray Whale Cove", "Pigeon Point", "San Gregorio"]),
 ];
 
+export interface CountyCenter { latitude: number; longitude: number }
+
+/**
+ * The county seat of each county a session can be in, used only to work out
+ * sunset there. Sunset differs by under a minute across one county, so the
+ * seat stands for every place in it.
+ */
+export const COUNTY_CENTERS: Readonly<Record<string, CountyCenter>> = {
+  "San Francisco County": { latitude: 37.7749, longitude: -122.4194 },
+  "San Mateo County": { latitude: 37.4852, longitude: -122.2364 },
+  "Santa Clara County": { latitude: 37.3382, longitude: -121.8863 },
+  "Alameda County": { latitude: 37.8044, longitude: -122.2712 },
+  "Contra Costa County": { latitude: 38.0194, longitude: -122.1341 },
+  "Marin County": { latitude: 37.9735, longitude: -122.5311 },
+  "Santa Cruz County": { latitude: 36.9741, longitude: -122.0308 },
+  "Napa County": { latitude: 38.2975, longitude: -122.2869 },
+  "Sonoma County": { latitude: 38.4404, longitude: -122.7141 },
+  "Solano County": { latitude: 38.2494, longitude: -122.04 },
+  "Monterey County": { latitude: 36.6777, longitude: -121.6555 },
+};
+
 /** Counties a location can name outright ("somewhere in Marin County"). */
 export const COUNTY_NAMES: readonly string[] = [
   "San Francisco", "San Mateo", "Santa Clara", "Alameda", "Contra Costa", "Marin", "Santa Cruz", "Napa", "Sonoma", "Solano", "Monterey",

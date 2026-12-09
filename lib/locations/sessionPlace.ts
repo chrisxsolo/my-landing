@@ -19,6 +19,8 @@ export interface SessionCounty {
 export interface SessionPlace {
   /** Each location as "Name, City"; null when no location is known. */
   location: string | null;
+  /** The one city every location is in; null when there is none, or more than one. */
+  city: string | null;
   /** Why a city could not be added; null when every location carries one. */
   cityReason: string | null;
   county: SessionCounty;
@@ -125,13 +127,33 @@ function countyFor(located: { text: string; county: string | null }[]): SessionC
 /** The location line and county for a booking's shoot location, as resolved by the invoice draft. */
 export function resolveSessionPlace(location: string | null | undefined, places: readonly KnownPlace[] = KNOWN_PLACES): SessionPlace {
   const text = (location ?? "").replace(/\s+/g, " ").trim();
-  if (!text) return { location: null, cityReason: null, county: { name: null, status: "review", reason: NO_LOCATION_REASON } };
+  if (!text) return { location: null, city: null, cityReason: null, county: { name: null, status: "review", reason: NO_LOCATION_REASON } };
   const candidates = [...FIXED_CANDIDATES, ...placeCandidates(places)];
   const located = partsOf(text, places, candidates).map((part) => ({ text: part, ...locate(part, candidates) }));
   const missing = located.filter((part) => !part.city).map((part) => `"${part.text}"`);
+  const cities = [...new Set(located.map((part) => part.city))];
   return {
+    city: cities.length === 1 ? cities[0] : null,
     location: joinLocations(located.map((part) => withCity(part.text, part.city))),
     cityReason: missing.length ? `The city for ${missing.join(" and ")} is not known, so it is not added to the location. Add it by hand if it belongs there.` : null,
     county: countyFor(located),
   };
+}
+
+/** "inside" and "outside" are read off the tables; "unknown" is a place they do not list. */
+export type SanFranciscoVerdict = "inside" | "outside" | "unknown";
+
+/**
+ * Whether a shoot location is in San Francisco, from the same tables that
+ * write its city and county. Travel pricing asks this, so a place the
+ * documents call "Pier 7, San Francisco" is never billed as out of town.
+ * Several locations are "inside" only when every one of them is.
+ */
+export function sanFranciscoVerdict(location: string | null | undefined, places: readonly KnownPlace[] = KNOWN_PLACES): SanFranciscoVerdict {
+  const text = (location ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return "unknown";
+  const candidates = [...FIXED_CANDIDATES, ...placeCandidates(places)];
+  const counties = partsOf(text, places, candidates).map((part) => locate(part, candidates).county);
+  if (counties.some((county) => !county)) return "unknown";
+  return counties.every((county) => county === SAN_FRANCISCO.county) ? "inside" : "outside";
 }

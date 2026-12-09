@@ -176,6 +176,20 @@ export const PRICING_CATALOG = {
         minimumImages: 50,
       },
     },
+    // A 30-minute engagement session, booked by email. It sits beside
+    // `packages` on purpose: the public pages and guides list every entry in
+    // `packages`, and this one is not published there. No image minimum has
+    // been set for it, so none is promised: it is never borrowed from the
+    // 90-minute Engagement Session.
+    engagementMini: {
+      label: "Engagement Mini Session",
+      price: 350,
+      durationMinutes: 30,
+      durationLabel: "30 minute session",
+      locations: 1,
+      outfits: 1,
+      minimumImages: null as number | null,
+    },
     addOns: {
       extraLocation: { label: "Additional nearby location", shortLabel: "Extra location", price: 125 },
       extraOutfit: { label: "Additional outfit", shortLabel: "Extra outfit", price: 75 },

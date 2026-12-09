@@ -166,7 +166,9 @@ describe("the requested date (not yet accepted)", () => {
     expect(draft.session).toMatchObject({ location: VENUE, locationSource: "email" });
     expect(draft.pricing.travel).toEqual({ kind: "unknown", amountCents: null, place: VENUE });
     expect(draft.status).toBe("review");
-    expect(draft.reviewReasons.join(" ")).toMatch(/Harbor Practice Field .*no approved travel fee/);
+    // A field nobody has placed is not called out of town: the travel policy simply could not be applied.
+    expect(draft.reviewReasons.join(" ")).toMatch(/Harbor Practice Field is not a location on file .*travel policy could not be applied/);
+    expect(draft.reviewReasons.join(" ")).not.toMatch(/outside San Francisco and has no approved/);
   });
 
   it("describes what was promised: forty portraits and two group photos, not a graduation gallery", async () => {

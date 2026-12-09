@@ -150,8 +150,6 @@ function flatPrice(service: InvoiceServiceKey, text: string): { cents: number | 
       const pkg = /\bsignature\b/.test(text) ? COUPLES_PACKAGES.signature : /\bmini\b/.test(text) ? COUPLES_PACKAGES.mini : COUPLES_PACKAGES["1hr"];
       return { cents: dollars(pkg.price), description: pkg.durationLabel, minutes: pkg.durationMinutes, problem: null };
     }
-    case "engagement":
-      return { cents: dollars(COUPLES_PACKAGES.engagement.price), description: COUPLES_PACKAGES.engagement.durationLabel, minutes: COUPLES_PACKAGES.engagement.durationMinutes, problem: null };
     case "proposal":
       return { cents: dollars(COUPLES_PACKAGES.proposal.price), description: COUPLES_PACKAGES.proposal.durationLabel, minutes: null, problem: null };
     case "elopement":
@@ -209,12 +207,52 @@ export function resolveSession(
     return { ...graduation, problems: [...graduation.problems, ...graduationDoubts(inquiry.message, sessionTypeFromEmail, evidence, stated)] };
   }
   if (serviceKey === "senior-portraits") return resolveSeniorPortraits(people, packageFromEmail, evidence);
+  if (serviceKey === "engagement") return resolveEngagement(people, text, packageFromEmail);
   const flat = flatPrice(serviceKey, text);
   if (flat.problem) problems.push(flat.problem);
   const single = flat.cents === null ? [] : [{ label: flat.description, baseCents: flat.cents }];
   return {
     serviceKey, itemName, description: flat.description, people, baseCents: flat.cents, baseOptions: single,
     durationMinutes: flat.minutes, packageSource: "catalog", packageNote: null, problems,
+  };
+}
+
+const ENGAGEMENT_PACKAGES = [PRICING_CATALOG.couples.engagementMini, PRICING_CATALOG.couples.packages.engagement] as const;
+/** The mini named as a package or by its length; "our mini schnauzer" names nothing. */
+const ENGAGEMENT_MINI_NAMED = new RegExp(String.raw`\bmini[\s-]+(?:session|package|shoot)\b|\b${PRICING_CATALOG.couples.engagementMini.durationMinutes}[\s-]*min`, "i");
+
+const engagementOption = (pkg: (typeof ENGAGEMENT_PACKAGES)[number]): BaseOption => ({ label: `${pkg.label} (${pkg.durationMinutes} min)`, baseCents: pkg.price * 100 });
+
+/**
+ * An engagement session is the 30-minute mini or the 90-minute session. The
+ * length the thread last agreed decides; with none in the thread, a mini the
+ * client asked for on the inquiry does; with neither, the full session. A
+ * thread still weighing lengths, or one that agreed a length neither package
+ * has, is priced by a person. A proposal never reaches this: it is its own
+ * service at its own price, whatever length was asked for.
+ */
+function resolveEngagement(people: number, text: string, packageFromEmail: PackageEvidence): ResolvedSession {
+  const base = { serviceKey: "engagement" as const, people };
+  const open = (problem: string): ResolvedSession => ({
+    ...base, itemName: ITEM_NAMES.engagement, description: "", baseCents: null, baseOptions: ENGAGEMENT_PACKAGES.map(engagementOption), ...UNRESOLVED, problems: [problem],
+  });
+  if (packageFromEmail.status === "conflicting" || packageFromEmail.status === "unclear") {
+    return open("The email thread does not settle the engagement session length. Confirm which package was booked before filling.");
+  }
+  const agreed = packageFromEmail.status === "selected" ? packageFromEmail.minutes : null;
+  const fromInquiry = agreed === null && ENGAGEMENT_MINI_NAMED.test(text);
+  const pkg = agreed === null
+    ? ENGAGEMENT_PACKAGES[fromInquiry ? 0 : 1]
+    : ENGAGEMENT_PACKAGES.find((candidate) => candidate.durationMinutes === agreed);
+  if (!pkg) {
+    return open(`The email thread agrees a ${agreed}-minute engagement session, which the rate card does not sell (${ENGAGEMENT_PACKAGES.map((candidate) => candidate.durationMinutes).join(" or ")} minutes). Confirm the length and price by hand.`);
+  }
+  const option = engagementOption(pkg);
+  const packageSource: PackageSource = agreed !== null ? "email" : fromInquiry ? "inquiry" : "catalog";
+  return {
+    ...base, itemName: pkg.label, description: pkg.durationLabel, baseCents: option.baseCents, baseOptions: [option],
+    durationMinutes: pkg.durationMinutes, packageSource,
+    packageNote: packageSource === "catalog" ? null : `${SOURCE_WORDS[packageSource]}: ${option.label}`, problems: [],
   };
 }
 

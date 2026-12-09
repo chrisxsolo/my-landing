@@ -36,6 +36,7 @@ function normalizeResolved(raw) {
     location: text(session.location, 160) || null,
     county: normalizeCounty(session.county),
     totalCents: cents(pricing.totalCents),
+    depositCents: cents(pricing.depositCents),
     reviewReasons: messages(raw.reviewReasons),
     warnings: messages(raw.warnings),
   };
@@ -64,12 +65,13 @@ function resolvedService(resolved) {
   return resolved.serviceKey === "unknown" ? "other" : resolved.serviceKey;
 }
 
-// Contract money from the server's draft, split 50/50 like the invoice's
-// retainer. A total the server would not give stays empty, with its reasons:
+// Contract money from the server's draft, with the retainer the server
+// split off its own total (half when an older API sent no split). A total the server would not give stays empty, with its reasons:
 // the browser never substitutes a figure of its own for one the server refused.
 function priceFromResolved(resolved) {
   const subtotal = resolved.totalCents == null ? null : resolved.totalCents / 100;
-  const deposit = subtotal == null ? null : subtotal / 2;
+  const split = resolved.depositCents != null && resolved.totalCents != null && resolved.depositCents <= resolved.totalCents;
+  const deposit = subtotal == null ? null : split ? resolved.depositCents / 100 : subtotal / 2;
   const reasons = resolved.reviewReasons.join(" ");
   return {
     service: resolvedService(resolved), subtotal, deposit, remaining: subtotal == null ? null : subtotal - deposit,

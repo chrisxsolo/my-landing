@@ -10,10 +10,16 @@
 //   1. The shoot LOCATION decides when it names somewhere recognisable.
 //      A campus name → that campus's approved fee. An SF place → included.
 //      Elsewhere outside SF → a fee applies but is not in the rate card.
+//      Which city a place is in comes from the location tables
+//      (lib/locations/sessionPlace.ts), the same ones that write "Pier 7,
+//      San Francisco" on the documents; the word lists below only catch
+//      what those tables do not list.
 //   2. Otherwise, for a graduation, the SCHOOL's campus decides.
 //   3. Otherwise nothing is known.
 // Amounts only ever come from PRICING_CATALOG (lib/travelFee.ts underneath).
 
+import { KNOWN_PLACES, type KnownPlace } from "./locations/places";
+import { sanFranciscoVerdict } from "./locations/sessionPlace";
 import { PRICING_CATALOG } from "./pricingCatalog";
 
 type CampusKey = keyof typeof PRICING_CATALOG.graduation.travelFees;
@@ -71,10 +77,11 @@ function campusFee(key: CampusKey, place: string): TravelResolution {
 }
 
 /** Whether a location string names a place this module recognises. */
-export function namesAPlace(location: string | null | undefined): boolean {
+export function namesAPlace(location: string | null | undefined, places: readonly KnownPlace[] = KNOWN_PLACES): boolean {
   const text = lower(location);
   return Boolean(text) && (
     NAMED_CAMPUSES.some(([pattern]) => pattern.test(text))
+    || sanFranciscoVerdict(text, places) !== "unknown"
     || IN_SAN_FRANCISCO.test(text)
     || OUTSIDE_SAN_FRANCISCO.test(text)
   );
@@ -87,11 +94,14 @@ export function outOfCityPlaceIn(text: string | null | undefined): string {
 }
 
 /** Travel for a known shoot location, or null when the location says nothing either way. */
-export function travelForLocation(place: string): TravelResolution | null {
+export function travelForLocation(place: string, places: readonly KnownPlace[] = KNOWN_PLACES): TravelResolution | null {
   const normalized = lower(place);
   if (!normalized) return null;
   const campus = NAMED_CAMPUSES.find(([pattern]) => pattern.test(normalized));
   if (campus) return campusFee(campus[1], place);
+  const verdict = sanFranciscoVerdict(place, places);
+  if (verdict === "inside") return { kind: "included", place };
+  if (verdict === "outside") return { kind: "unknown", place };
   if (IN_SAN_FRANCISCO.test(normalized)) return { kind: "included", place };
   if (OUTSIDE_SAN_FRANCISCO.test(normalized)) return { kind: "unknown", place };
   return null;
@@ -117,6 +127,8 @@ export interface TravelInput {
    * every other service, where a school is just where someone studied.
    */
   schoolImpliesLocation?: boolean;
+  /** The verified places a location is matched against; defaults to the ones in code. */
+  places?: readonly KnownPlace[];
 }
 
 /**
@@ -135,8 +147,8 @@ export function resolveTravel(input: TravelInput): TravelResolution {
   const useSchool = input.schoolImpliesLocation !== false && Boolean(school);
   // The location field is not reliably a location (one inquiry carried
   // "September 28" in it), so it counts only when it names a place.
-  const place = namesAPlace(field) ? field : outOfCityPlaceIn(input.message) || (useSchool ? "" : field);
-  const byPlace = place ? travelForLocation(place) : null;
+  const place = namesAPlace(field, input.places) ? field : outOfCityPlaceIn(input.message) || (useSchool ? "" : field);
+  const byPlace = place ? travelForLocation(place, input.places) : null;
   if (byPlace) return byPlace;
   if (useSchool) return travelForSchool(school);
   return place ? { kind: "unknown", place } : { kind: "none" };

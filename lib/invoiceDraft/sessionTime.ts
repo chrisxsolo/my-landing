@@ -1,34 +1,38 @@
 // The invoice's session time and where it came from. An agreed clock time is
 // kept exactly; a generic golden-hour request becomes a concrete booking
-// window worked out from sunset; anything short of that stays unresolved
-// with a reason. This policy is the invoice's own: the email assistant's
+// window worked out from sunset where the shoot is, offered as a suggestion
+// for the photographer and never labelled as agreed; anything short of that
+// stays unresolved with a reason. This policy is the invoice's own: the email assistant's
 // recommendation (lib/ai/goldenHour.ts buildGoldenHourWindow) is separate.
 
 import { clockOf, formatClock, formatClockRange, isRealDate, localDateAndMinutes, localToInstant, zoneAbbreviation } from "./localTime";
-import { SF_LOCALITY, usableSunset, type SunsetResolution } from "./sunset";
+import { usableSunset, type SunsetLocality, type SunsetResolution } from "./sunset";
 import type { InvoiceDraft, InvoiceTimeDetail, TimeStatus } from "./types";
 
 const MINUTE_MS = 60_000;
 const QUARTER_MS = 15 * MINUTE_MS;
 /** Aim to start this long before sunset. */
-export const GOLDEN_START_BEFORE_SUNSET_MINUTES = 90;
+export const GOLDEN_START_BEFORE_SUNSET_MINUTES = 60;
 /** The session must be over at least this long before sunset. */
 export const GOLDEN_END_BUFFER_MINUTES = 15;
-/** Session lengths the golden-hour window is worked out for. */
-export const GOLDEN_SUPPORTED_MINUTES: readonly number[] = [30, 60, 90, 120];
+/** The longest session a golden-hour window is worked out for. */
+export const GOLDEN_MAX_MINUTES = 240;
 
+/** How a calculated window is labelled: a suggestion, never something the client agreed. */
+export const GOLDEN_HOUR_SUGGESTED_LABEL = "Suggested from sunset: the client asked for golden hour, not an exact time";
 export const GOLDEN_HOUR_HEADLINE = "Golden hour requested — time needs confirmation";
 
 /**
- * The booking window for a golden-hour session: start 90 minutes before
+ * The booking window for a golden-hour session: start 60 minutes before
  * sunset on the nearest quarter hour (an exact tie goes earlier), run the
- * full length, and finish at least 15 minutes before sunset. When that
- * finish is too late the start moves back to the latest quarter hour that
- * fits; the length is never shortened.
+ * full length, and finish at least 15 minutes before sunset. A 30-minute
+ * session fits as it stands; for a longer one the start moves back to the
+ * latest quarter hour that still finishes in time. The length is never
+ * shortened.
  */
 export function goldenHourWindow(sunset: Date, durationMinutes: number): { start: Date; end: Date } | null {
   const sunsetMs = sunset.getTime();
-  if (!Number.isFinite(sunsetMs) || !GOLDEN_SUPPORTED_MINUTES.includes(durationMinutes)) return null;
+  if (!Number.isFinite(sunsetMs) || !Number.isInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > GOLDEN_MAX_MINUTES) return null;
   const durationMs = durationMinutes * MINUTE_MS;
   const latestEnd = sunsetMs - GOLDEN_END_BUFFER_MINUTES * MINUTE_MS;
   const quarters = (sunsetMs - GOLDEN_START_BEFORE_SUNSET_MINUTES * MINUTE_MS) / QUARTER_MS;
@@ -99,11 +103,10 @@ export interface SessionTimeInput {
   timeStatus: TimeStatus | null;
   date: string | null;
   dateConfidence: InvoiceDraft["session"]["dateConfidence"];
-  location: string | null;
-  locationSource: InvoiceDraft["session"]["locationSource"];
-  travelKind: InvoiceDraft["pricing"]["travel"]["kind"];
   durationMinutes: number | null;
-  /** Sunset for `date` in San Francisco, looked up before the draft is built. */
+  /** Where sunset is worked out for this shoot (lib/invoiceDraft/sunset.ts sunsetLocalityFor). */
+  locality: SunsetLocality;
+  /** Sunset for `date` at `locality`, looked up before the draft is built. */
   sunset: SunsetResolution | null;
 }
 
@@ -138,15 +141,11 @@ function goldenHourBlocker(input: SessionTimeInput): string | null {
   if (input.timeStatus === "conflicting") return "the thread still has more than one time on the table.";
   if (!input.date) return "no session date is known.";
   if (!isRealDate(input.date)) return `${input.date} is not a real calendar date.`;
-  if (input.dateConfidence !== "confirmed") return "the session date is not confirmed in email.";
-  if (!input.location || input.locationSource === "unknown") return "the shoot location is not known.";
-  if (input.locationSource === "school") return "the shoot location is only assumed from the school.";
-  if (input.travelKind !== "included") return `sunset is only worked out for San Francisco shoots, and ${input.location} is not confirmed to be one.`;
   if (input.durationMinutes === null) return "the session length is not settled.";
-  if (!GOLDEN_SUPPORTED_MINUTES.includes(input.durationMinutes)) return `a ${input.durationMinutes}-minute session has no golden-hour window on file.`;
+  if (input.durationMinutes > GOLDEN_MAX_MINUTES) return `a ${input.durationMinutes}-minute session is too long for a golden-hour window.`;
   if (!input.sunset) return "the sunset lookup did not run. Reload the draft to retry, or set the time by hand.";
   if (input.sunset.status === "failed") return `${input.sunset.reason}. Reload the draft to retry, or set the time by hand.`;
-  if (!usableSunset(input.sunset, input.date)) return "the sunset lookup returned a time for a different date or place. Reload the draft to retry, or set the time by hand.";
+  if (!usableSunset(input.sunset, input.date, input.locality)) return "the sunset lookup returned a time for a different date or place. Reload the draft to retry, or set the time by hand.";
   return null;
 }
 
@@ -166,10 +165,11 @@ function resolveGoldenHour(phrase: string, input: SessionTimeInput): ResolvedSes
     detail: {
       status: "calculated", requested: phrase, start: clockOf(start.minutes), end: clockOf(end.minutes), endDerived: false,
       startUtc: window.start.toISOString(), endUtc: window.end.toISOString(), timeZone: zone,
-      zoneAbbreviation: zoneAbbreviation(window.start, zone), sourceLabel: "Calculated from sunset",
+      zoneAbbreviation: zoneAbbreviation(window.start, zone), sourceLabel: GOLDEN_HOUR_SUGGESTED_LABEL,
       sunset: sunsetDetail(sunset), unresolvedReason: null,
     },
-    reviewReasons: [], warnings: [],
+    reviewReasons: [],
+    warnings: input.dateConfidence === "confirmed" ? [] : ["The suggested golden-hour time is worked out for a session date that is not confirmed yet; it moves if the date does."],
   };
 }
 
@@ -177,7 +177,7 @@ const CLOCK_HEADLINE = "Session time needs confirmation";
 
 /** Warns when an agreed clock time runs past the golden-hour buffer; never moves it. */
 function sunsetMarginWarning(display: string, end: Date | null, input: SessionTimeInput): string | null {
-  if (!end || !input.date || input.travelKind !== "included" || !usableSunset(input.sunset, input.date)) return null;
+  if (!end || !input.date || !usableSunset(input.sunset, input.date, input.locality)) return null;
   const sunset = sunsetDetail(input.sunset);
   const margin = Math.round((new Date(sunset.utc).getTime() - end.getTime()) / MINUTE_MS);
   if (margin >= GOLDEN_END_BUFFER_MINUTES) return null;
@@ -191,7 +191,7 @@ function resolveClock(parsed: Extract<ParsedTime, { kind: "clock" }>, input: Ses
   const derived = parsed.endMinutes === null && input.durationMinutes !== null && parsed.startMinutes + input.durationMinutes < 1440;
   const endMinutes = parsed.endMinutes ?? (derived ? parsed.startMinutes + (input.durationMinutes as number) : null);
   const display = endMinutes === null ? formatClock(parsed.startMinutes) : formatClockRange(parsed.startMinutes, endMinutes);
-  const zone = input.date && isRealDate(input.date) && (input.travelKind === "included" || input.travelKind === "verified") ? SF_LOCALITY.timeZone : null;
+  const zone = input.date && isRealDate(input.date) ? input.locality.timeZone : null;
   const startAt = zone ? localToInstant(input.date as string, parsed.startMinutes, zone) : null;
   const endAt = zone && endMinutes !== null ? localToInstant(input.date as string, endMinutes, zone) : null;
   if ((startAt && startAt.status !== "ok") || (endAt && endAt.status !== "ok")) {

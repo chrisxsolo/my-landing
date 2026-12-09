@@ -30,6 +30,8 @@ export interface PackageTerms {
   expeditedOffered: boolean;
   /** Reasons that apply only while the package's own count is used. */
   defaultReasons: string[];
+  /** How the gallery is named when it is not the usual "an online gallery". */
+  gallery?: string;
 }
 
 export interface PackageResolution {
@@ -66,8 +68,27 @@ const STATIC_TERMS: Readonly<Record<string, PackageTerms>> = {
   "small-event": terms("small-event", "Small event photography coverage", events.smallEvent.minimumImages, { expeditedOffered: false }),
 };
 
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four"];
+const counted = (count: number, noun: string): string => `${NUMBER_WORDS[count] ?? count} ${noun}${count === 1 ? "" : "s"}`;
+
+/**
+ * The Engagement Mini's own terms. Its image minimum is whatever the catalog
+ * sets for it; while none is set the description promises edited images and
+ * no number. It never takes the 90-minute session's count.
+ */
+function engagementMiniTerms(): PackageTerms {
+  const mini = couples.engagementMini;
+  const title = `${mini.durationMinutes}-minute engagement photography session, including ${counted(mini.locations, "location")} and ${counted(mini.outfits, "outfit")}`;
+  return {
+    ...terms("engagement-mini", title, 0, { gallery: "a private online gallery" }),
+    minimumImages: mini.minimumImages,
+    deliverables: mini.minimumImages === null ? "Professionally edited images" : null,
+  };
+}
+
 /** The terms of a package named outright (for a caller that already knows which one applies). */
 export function packageTermsByKey(packageKey: string): PackageTerms | null {
+  if (packageKey === "engagement-mini") return engagementMiniTerms();
   return STATIC_TERMS[packageKey] ?? null;
 }
 
@@ -155,7 +176,9 @@ export function packageTermsFor(session: ResolvedSession, facts: SessionFacts, i
     case "senior-portraits":
       return seniorTerms(session, facts);
     default: {
-      const resolved = session.serviceKey === "couples" ? couplesTerms(session, facts, inquiryText) : { terms: STATIC_TERMS[session.serviceKey], reviewReasons: [] };
+      const engagementMini = session.serviceKey === "engagement" && session.durationMinutes === couples.engagementMini.durationMinutes;
+      const key = engagementMini ? "engagement-mini" : session.serviceKey;
+      const resolved = session.serviceKey === "couples" ? couplesTerms(session, facts, inquiryText) : { terms: packageTermsByKey(key), reviewReasons: [] };
       const disagreement = resolved.terms ? lengthDisagreement(session, facts, resolved.terms) : [];
       return { terms: resolved.terms, reviewReasons: [...resolved.reviewReasons, ...disagreement] };
     }
