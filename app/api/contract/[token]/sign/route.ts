@@ -7,7 +7,7 @@ import { ContractError } from "@/lib/contracts/errors";
 import { completedContractPdf } from "@/lib/contracts/finalPdf";
 import { signingEvidence } from "@/lib/contracts/http";
 import { loadBranding } from "@/lib/contracts/issue";
-import { contractLinkRoute, privateJson } from "@/lib/contracts/publicRoute";
+import { contractLinkRoute, privateJson, requireClient } from "@/lib/contracts/publicRoute";
 import { loadContractSettings } from "@/lib/contracts/settings";
 import { signAsClient } from "@/lib/contracts/signing";
 import { loadContractRecord } from "@/lib/contracts/store";
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   const body = clientSignSchema.safeParse(await req.json().catch(() => null));
   return contractLinkRoute(req, token, "sign", async ({ db, record, preview, today }) => {
     if (!body.success) throw new ContractError("contract_invalid_request", 400, body.error.issues[0]?.message ?? "The request was not understood.");
-    if (preview) throw new ContractError("contract_preview", 403, "You are signed in as the photographer. Open this link in a private window to sign as the client.");
+    requireClient({ preview, record });
     const [settings, business] = await Promise.all([loadContractSettings(db), loadBranding(db)]);
     const signed = await signAsClient({ db, today, businessName: business.name }, record, body.data, signingEvidence(req.headers));
     // The signature is recorded. Storing the PDF and the optional confirmation follow, and neither can undo it.

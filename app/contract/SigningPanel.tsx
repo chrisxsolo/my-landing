@@ -8,11 +8,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { G } from "@/lib/portalTheme";
 import { SignatureStep } from "./SignatureStep";
-import { failureMessage, signingApi } from "./signingApi";
+import { failureMessage, signingApi, type SigningLink } from "./signingApi";
 import { VerifyEmailStep } from "./VerifyEmailStep";
 
 interface Props {
-  token: string;
+  link: SigningLink;
   documentSha256: string;
   clientName: string;
   emailHint: string;
@@ -20,14 +20,14 @@ interface Props {
   intentText: string;
 }
 
-function Decline({ token, onDeclined }: { token: string; onDeclined: () => void }) {
+function Decline({ link, onDeclined }: { link: SigningLink; onDeclined: () => void }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const decline = () => {
     setBusy(true);
-    signingApi.decline(token, reason).then(onDeclined, (error: unknown) => { setProblem(failureMessage(error)); setBusy(false); });
+    signingApi.decline(link, reason).then(onDeclined, (error: unknown) => { setProblem(failureMessage(error)); setBusy(false); });
   };
   if (!open) {
     return <button type="button" className="text-xs underline" style={{ color: G.inkFaint }} onClick={() => setOpen(true)}>I do not want to sign this agreement</button>;
@@ -46,7 +46,7 @@ function Decline({ token, onDeclined }: { token: string; onDeclined: () => void 
   );
 }
 
-export function SigningPanel({ token, documentSha256, clientName, emailHint, consentText, intentText }: Props) {
+export function SigningPanel({ link, documentSha256, clientName, emailHint, consentText, intentText }: Props) {
   const router = useRouter();
   const [grant, setGrant] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,10 +57,10 @@ export function SigningPanel({ token, documentSha256, clientName, emailHint, con
     <div>
       {notice && <p role="alert" className="mb-4 text-sm" style={{ color: G.red }}>{notice}</p>}
       {grant === null
-        ? <VerifyEmailStep token={token} emailHint={emailHint} onVerified={(value) => { setNotice(null); setGrant(value); }} />
-        : <SignatureStep token={token} grant={grant} documentSha256={documentSha256} clientName={clientName} consentText={consentText} intentText={intentText}
+        ? <VerifyEmailStep link={link} emailHint={emailHint} onVerified={(value) => { setNotice(null); setGrant(value); }} />
+        : <SignatureStep link={link} grant={grant} documentSha256={documentSha256} clientName={clientName} consentText={consentText} intentText={intentText}
             onSigned={reload} onGrantLost={(message) => { setGrant(null); setNotice(message); }} />}
-      <div className="mt-8"><Decline token={token} onDeclined={reload} /></div>
+      <div className="mt-8"><Decline link={link} onDeclined={reload} /></div>
     </div>
   );
 }

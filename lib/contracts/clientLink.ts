@@ -10,10 +10,30 @@ import type { ContractRecord, ContractRow } from "./types";
 
 const SITE_URL = "https://www.soloxsnaps.com";
 
+/**
+ * Who is asking for a contract. `rehearse` is what the link asked for, never
+ * permission: see resolveContractLink for the only case it is honoured in.
+ */
+export interface ContractViewer {
+  /** The request carries the photographer's admin session. */
+  photographer: boolean;
+  /** The request asked to practise as the client. */
+  rehearse: boolean;
+}
+
 export type ContractLinkResult =
-  | { access: "granted"; record: ContractRecord; preview: boolean }
+  | {
+      access: "granted";
+      record: ContractRecord;
+      /** The photographer looking: nothing is counted, and no client step is allowed. */
+      preview: boolean;
+      /** The photographer practising as the client of a practice contract. */
+      rehearsal: boolean;
+      /** The photographer could practise as the client of this contract. */
+      canRehearse: boolean;
+    }
   /** A genuine link that no longer opens: say so plainly, with nothing about the contract. */
-  | { access: "expired" }
+  | { access: "expired"; rehearsal: boolean }
   | { access: "denied" };
 
 export function contractLinkPath(contract: Pick<ContractRow, "id" | "link_version">): string {
@@ -31,14 +51,25 @@ export function contractLinkUrl(contract: Pick<ContractRow, "id" | "link_version
  * same as a contract that does not exist. A draft opens only for the
  * signed-in photographer, as a preview. A void, declined or superseded
  * contract still opens, and says what it is.
+ *
+ * The signed-in photographer sees an issued contract as a preview and can
+ * take no client step on it. The one exception is a practice contract, which
+ * the database marks and nothing in a request can: there, asking to rehearse
+ * makes them its client for that request, link expiry included.
  */
-export async function resolveContractLink(db: SupabaseClient, token: string, isAdmin: boolean, now: Date = new Date()): Promise<ContractLinkResult> {
+export async function resolveContractLink(db: SupabaseClient, token: string, viewer: ContractViewer, now: Date = new Date()): Promise<ContractLinkResult> {
   const id = documentIdFromToken(token);
   if (!id) return { access: "denied" };
   const record = await loadContractRecord(db, id);
   if (!record || !verifyDocumentToken("contract", token, record.contract.id, record.contract.link_version)) return { access: "denied" };
-  if (record.contract.status === "draft") return isAdmin ? { access: "granted", record, preview: true } : { access: "denied" };
-  const expiry = record.contract.link_expires_at;
-  if (!isAdmin && expiry && new Date(expiry).getTime() < now.getTime()) return { access: "expired" };
-  return { access: "granted", record, preview: isAdmin };
+  const { contract } = record;
+  if (contract.status === "draft") {
+    return viewer.photographer ? { access: "granted", record, preview: true, rehearsal: false, canRehearse: false } : { access: "denied" };
+  }
+  const canRehearse = viewer.photographer && contract.is_practice === true;
+  const rehearsal = canRehearse && viewer.rehearse;
+  const preview = viewer.photographer && !rehearsal;
+  const expiry = contract.link_expires_at;
+  if (!preview && expiry && new Date(expiry).getTime() < now.getTime()) return { access: "expired", rehearsal };
+  return { access: "granted", record, preview, rehearsal, canRehearse };
 }

@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { T } from "@/app/admin/adminTheme";
-import type { ContractEmailKind } from "@/lib/contracts/constants";
+import { rehearsalQuery, type ContractEmailKind } from "@/lib/contracts/constants";
 import { Button, Dialog, TextField } from "../invoices/ui";
 import type { ContractDetailResponse } from "./contractsApi";
 import { ConfirmDialog, linkButtonClass, linkButtonStyle } from "./ui";
@@ -107,11 +107,21 @@ function EmailButtons({ detail, busy, on }: Pick<Props, "detail" | "busy" | "on"
   );
 }
 
+const PRACTICE_AS_CLIENT_HINT = "Opens this practice contract as its client, so you can enter the emailed code and sign it while signed in here.";
+
+/** Only a practice contract the client has not signed: the one place the photographer can stand in for the client. */
+function PracticeAsClient({ detail }: Pick<Props, "detail">) {
+  const { status } = detail.summary;
+  if (!detail.contract.is_practice || (status !== "sent" && status !== "viewed")) return null;
+  return <a href={`${detail.linkPath}${rehearsalQuery(true)}`} target="_blank" rel="noreferrer" title={PRACTICE_AS_CLIENT_HINT} className={linkButtonClass} style={linkButtonStyle}>Practice as client<span className="sr-only"> (opens in a new tab)</span></a>;
+}
+
 function IssuedBar(props: BarProps) {
   const { detail, busy, pdfUrl, on } = props;
   return (
     <>
       {detail.summary.needs_countersignature && <Button kind="primary" disabled={busy} onClick={on.countersign}>Sign as photographer…</Button>}
+      <PracticeAsClient detail={detail} />
       <Button onClick={on.copyLink}>Copy client link</Button>
       <a href={pdfUrl} target="_blank" rel="noreferrer" className={linkButtonClass} style={linkButtonStyle}>Download PDF</a>
       <EmailButtons detail={detail} busy={busy} on={on} />

@@ -3,7 +3,7 @@
 // rules of the database, and are tested here. Synthetic clients only.
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { STUDIO, TODAY, VARIABLES, clientSigns, draft, failure, fields, issued, load } from "./contractFixtures";
+import { CLIENT, PHOTOGRAPHER, STUDIO, TODAY, VARIABLES, clientSigns, draft, failure, fields, issued, load } from "./contractFixtures";
 import { anon, resetDb, service } from "./helpers";
 import { contractLinkPath, resolveContractLink } from "@/lib/contracts/clientLink";
 import { CONTRACTS_TABLE, CONTRACT_EVENTS_TABLE, CONTRACT_PDF_BUCKET, CONTRACT_SIGNATURES_TABLE, CONTRACT_VERIFICATIONS_TABLE } from "@/lib/contracts/constants";
@@ -61,8 +61,8 @@ describe("drafts", () => {
   it("open only for the signed-in photographer", async () => {
     const record = await draft();
     const token = contractLinkPath(record.contract).split("/").pop() as string;
-    expect((await resolveContractLink(service, token, false)).access).toBe("denied");
-    expect(await resolveContractLink(service, token, true)).toMatchObject({ access: "granted", preview: true });
+    expect((await resolveContractLink(service, token, CLIENT)).access).toBe("denied");
+    expect(await resolveContractLink(service, token, PHOTOGRAPHER)).toMatchObject({ access: "granted", preview: true });
   });
 });
 
@@ -159,18 +159,18 @@ describe("links", () => {
   it("open one contract only, and stop working when replaced", async () => {
     const [first, second] = [await issued(), await issued()];
     const token = contractLinkPath(first.contract).split("/").pop() as string;
-    const opened = await resolveContractLink(service, token, false);
+    const opened = await resolveContractLink(service, token, CLIENT);
     expect(opened.access === "granted" && opened.record.contract.id).toBe(first.contract.id);
     // The same signature moved onto another contract's id opens nothing.
     const secondToken = contractLinkPath(second.contract).split("/").pop() as string;
     const forged = `${secondToken.slice(0, secondToken.length - 20)}${token.slice(-20)}`;
-    expect((await resolveContractLink(service, forged, false)).access).toBe("denied");
+    expect((await resolveContractLink(service, forged, CLIENT)).access).toBe("denied");
 
     await rotateContractLink(service, first.contract.id);
-    expect((await resolveContractLink(service, token, false)).access).toBe("denied");
+    expect((await resolveContractLink(service, token, CLIENT)).access).toBe("denied");
     const fresh = contractLinkPath((await load(first.contract.id)).contract).split("/").pop() as string;
-    expect((await resolveContractLink(service, fresh, false)).access).toBe("granted");
-    expect((await resolveContractLink(service, fresh, false, new Date("2099-01-01"))).access).toBe("expired");
+    expect((await resolveContractLink(service, fresh, CLIENT)).access).toBe("granted");
+    expect((await resolveContractLink(service, fresh, CLIENT, new Date("2099-01-01"))).access).toBe("expired");
   });
 });
 

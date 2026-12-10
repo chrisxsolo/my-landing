@@ -134,6 +134,12 @@ export function PracticeDialog({ kind, onClose, onOpen, onChanged, showToast }: 
           Rehearse the whole {kind} from draft to {kind === "invoice" ? "receipt" : "signature"} without touching a real client. A practice {kind} is marked Practice everywhere,
           is left out of your totals, and can only be emailed to your own inbox.
         </p>
+        {kind === "contract" && (
+          <p className="text-sm" style={{ color: T.inkSoft }}>
+            To sign a practice contract as the client, send it, then choose <strong style={{ color: T.ink }}>Practice as client</strong> on the contract or at the top of its client page.
+            Without that, the link shows you a preview with no signing steps, because you are signed in. Opening the link in a private window works too.
+          </p>
+        )}
         {!overview && !error && <p className="text-sm" style={{ color: T.inkSoft }}>Loading the practice client…</p>}
         {overview && <Inbox overview={overview} />}
         {overview && <Documents kind={kind} rows={rows} onOpen={onOpen} />}

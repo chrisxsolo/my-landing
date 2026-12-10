@@ -7,10 +7,10 @@ import { useCallback, useState } from "react";
 import { G } from "@/lib/portalTheme";
 import type { SignatureMethod } from "@/lib/contracts/constants";
 import { SignaturePad } from "./SignaturePad";
-import { failureMessage, signingApi } from "./signingApi";
+import { failureMessage, signingApi, type SigningLink } from "./signingApi";
 
 interface Props {
-  token: string;
+  link: SigningLink;
   grant: string;
   documentSha256: string;
   clientName: string;
@@ -32,7 +32,7 @@ function Check({ checked, onChange, children }: { checked: boolean; onChange: (v
   );
 }
 
-export function SignatureStep({ token, grant, documentSha256, clientName, consentText, intentText, onSigned, onGrantLost }: Props) {
+export function SignatureStep({ link, grant, documentSha256, clientName, consentText, intentText, onSigned, onGrantLost }: Props) {
   const [name, setName] = useState(clientName);
   const [method, setMethod] = useState<SignatureMethod>("typed");
   const [typed, setTyped] = useState("");
@@ -50,7 +50,7 @@ export function SignatureStep({ token, grant, documentSha256, clientName, consen
   const submit = () => {
     setBusy(true);
     setProblem(null);
-    signingApi.sign(token, {
+    signingApi.sign(link, {
       grant, signer_name: name.trim(), method, signature_text: method === "typed" ? typed.trim() : "", signature_png: method === "drawn" ? drawn : null,
       document_sha256: documentSha256, consent: true, intent: true,
     }).then(onSigned, (error: unknown) => {

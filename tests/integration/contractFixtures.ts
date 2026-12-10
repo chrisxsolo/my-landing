@@ -3,6 +3,7 @@
 
 import { service } from "./helpers";
 import { todayInClientSessionTimeZone } from "@/lib/clientSessions";
+import type { ContractViewer } from "@/lib/contracts/clientLink";
 import { CONTRACT_VERIFICATIONS_TABLE } from "@/lib/contracts/constants";
 import { ContractError } from "@/lib/contracts/errors";
 import { signingCodeHash } from "@/lib/contracts/integrity";
@@ -15,6 +16,9 @@ import { confirmVerification } from "@/lib/contracts/verification";
 
 export const TODAY = todayInClientSessionTimeZone();
 export const BUSINESS = "SoloXSnaps";
+/** Someone holding only the link, and the signed-in photographer looking at it. */
+export const CLIENT: ContractViewer = { photographer: false, rehearse: false };
+export const PHOTOGRAPHER: ContractViewer = { photographer: true, rehearse: false };
 export const EVIDENCE = { ip: "203.0.113.7", userAgent: "IntegrationTest/1.0" };
 export const STUDIO: ContractSettings = { photographer_name: "Synthetic Photographer", photographer_email: "studio@example.com", confirmation_emails_enabled: false, reminders_enabled: false, sign_within_days: 0 };
 export const VARIABLES = {

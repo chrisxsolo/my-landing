@@ -6,16 +6,16 @@
 import { useState } from "react";
 import { G } from "@/lib/portalTheme";
 import { CODE_DIGITS, CODE_MINUTES } from "@/lib/contracts/constants";
-import { failureMessage, signingApi } from "./signingApi";
+import { failureMessage, signingApi, type SigningLink } from "./signingApi";
 
 interface Props {
-  token: string;
+  link: SigningLink;
   /** "j•••@gmail.com": where the code will go. */
   emailHint: string;
   onVerified: (grant: string) => void;
 }
 
-export function VerifyEmailStep({ token, emailHint, onVerified }: Props) {
+export function VerifyEmailStep({ link, emailHint, onVerified }: Props) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   // Someone who asked for a code, then came back to this page, can enter it without asking again.
   const [haveCode, setHaveCode] = useState(false);
@@ -28,8 +28,8 @@ export function VerifyEmailStep({ token, emailHint, onVerified }: Props) {
     setProblem(null);
     work().catch((error: unknown) => setProblem(failureMessage(error))).finally(() => setBusy(false));
   };
-  const sendCode = () => run(async () => { setSentTo((await signingApi.sendCode(token)).sentTo); setCode(""); });
-  const confirm = () => run(async () => onVerified((await signingApi.confirmCode(token, code)).grant));
+  const sendCode = () => run(async () => { setSentTo((await signingApi.sendCode(link)).sentTo); setCode(""); });
+  const confirm = () => run(async () => onVerified((await signingApi.confirmCode(link, code)).grant));
 
   return (
     <div>

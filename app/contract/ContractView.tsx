@@ -136,13 +136,13 @@ function Signatures({ doc }: { doc: ContractDocument }) {
 interface Props {
   doc: ContractDocument;
   pdfHref: string;
-  /** Shown only to the signed-in photographer. */
-  previewNote: string | null;
+  /** The strip shown only to the signed-in photographer. */
+  photographerNote: React.ReactNode;
   /** The signing steps, when the client can still sign. */
   children?: React.ReactNode;
 }
 
-export function ContractView({ doc, pdfHref, previewNote, children }: Props) {
+export function ContractView({ doc, pdfHref, photographerNote, children }: Props) {
   const { title, body } = standing(doc);
   const tone = doc.status === "completed" ? G.green : G.ink;
   return (
@@ -150,7 +150,7 @@ export function ContractView({ doc, pdfHref, previewNote, children }: Props) {
       <PortalStyleTag />
       <style>{PAGE_STYLES}</style>
       {doc.practice && <PracticeBanner />}
-      {previewNote && <p role="status" className="sxs-no-print px-4 py-2 text-center text-xs font-semibold" style={{ background: G.dark, color: G.paperText }}>{previewNote}</p>}
+      {photographerNote}
       <main className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
         <Masthead doc={doc} />
         <article className="gp-panel sxs-rise sxs-rise-2 mt-8 overflow-hidden">
@@ -199,10 +199,12 @@ export function ContractView({ doc, pdfHref, previewNote, children }: Props) {
   );
 }
 
-export function ContractLinkExpired() {
+/** `photographerNote` is there only while the photographer is practising as the client of an expired link. */
+export function ContractLinkExpired({ photographerNote = null }: { photographerNote?: React.ReactNode }) {
   return (
     <div className="gp-root">
       <PortalStyleTag />
+      {photographerNote}
       <main className="mx-auto max-w-md px-4 py-24 text-center">
         <p className="gp-mono" style={{ color: G.accent }}>SoloXSnaps</p>
         <h1 className="gp-display mt-3 text-3xl">This link has expired</h1>

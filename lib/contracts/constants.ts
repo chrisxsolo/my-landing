@@ -61,6 +61,23 @@ export const GRANT_MINUTES = 30;
 export const CLIENT_CONTRACT_PATH = "/contract";
 
 /**
+ * "Practice as client": what the signed-in photographer adds to a practice
+ * contract's link to rehearse signing it. It is only a request. The server
+ * honours it for a practice contract and an admin session, and for nothing else.
+ */
+export const CLIENT_REHEARSAL_PARAM = "practice";
+export const CLIENT_REHEARSAL_VALUE = "client";
+
+/** The query a page or request carries while rehearsing, or nothing. */
+export const rehearsalQuery = (rehearsing: boolean): string => (rehearsing ? `?${CLIENT_REHEARSAL_PARAM}=${CLIENT_REHEARSAL_VALUE}` : "");
+
+/** True only for the one exact value, given once: a repeated or misspelt parameter asks for nothing. */
+export function asksToRehearse(value: string | string[] | null | undefined): boolean {
+  const given = value == null ? [] : [value].flat();
+  return given.length === 1 && given[0] === CLIENT_REHEARSAL_VALUE;
+}
+
+/**
  * The electronic-records disclosure a signer agrees to. Each signature
  * stores the exact text it was shown and this version, so a later change of
  * wording never rewrites what an earlier signer agreed to. Not legal advice:
