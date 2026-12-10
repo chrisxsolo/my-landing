@@ -1,0 +1,52 @@
+// The invoice functions in Postgres raise short codes ("invoice_conflict").
+// This turns one into the sentence a person reads and the HTTP status a
+// route answers with, in a single table.
+
+const MESSAGES: Readonly<Record<string, { status: number; message: string }>> = {
+  invoice_not_found: { status: 404, message: "Invoice not found." },
+  invoice_conflict: { status: 409, message: "This invoice was changed somewhere else. Reload it before saving again." },
+  invoice_void: { status: 409, message: "A void invoice cannot be changed." },
+  invoice_discount_exceeds_subtotal: { status: 400, message: "The discounts are larger than the items they apply to." },
+  invoice_total_too_large: { status: 400, message: "The invoice total is too large." },
+  invoice_schedule_mismatch: { status: 400, message: "The payment schedule must add up to the invoice total." },
+  invoice_total_below_paid: { status: 400, message: "The total cannot be less than what has already been paid." },
+  invoice_missing_client_name: { status: 400, message: "The invoice has no client name." },
+  invoice_missing_client_email: { status: 400, message: "The invoice has no usable client email address." },
+  invoice_no_items: { status: 400, message: "The invoice has no items." },
+  invoice_item_missing_name: { status: 400, message: "Every line needs an item name." },
+  invoice_no_total: { status: 400, message: "The invoice has no total." },
+  invoice_needs_review: { status: 400, message: "Resolve the items marked for review before sending." },
+  invoice_not_issued: { status: 409, message: "Issue the invoice before recording a payment on it." },
+  invoice_overpayment: { status: 409, message: "That is more than the outstanding balance." },
+  invoice_payment_invalid_amount: { status: 400, message: "Enter a payment amount greater than zero." },
+  invoice_payment_missing_key: { status: 400, message: "The payment request was incomplete. Try again." },
+  invoice_payment_not_found: { status: 404, message: "That payment is not on this invoice." },
+  invoice_payment_not_active: { status: 409, message: "That payment was already reversed." },
+  invoice_payment_already_attached: { status: 409, message: "That payment already belongs to an invoice." },
+  invoice_payment_other_booking: { status: 409, message: "That payment belongs to a different booking." },
+  invoice_reversal_needs_reason: { status: 400, message: "Say why the payment is being reversed." },
+  invoice_has_payments: { status: 409, message: "Reverse the payments recorded on this invoice before voiding it." },
+  invoice_void_needs_reason: { status: 400, message: "Say why the invoice is being voided." },
+  invoice_issued_cannot_be_deleted: { status: 409, message: "An invoice that was sent cannot be deleted. Void it instead." },
+};
+
+export class InvoiceError extends Error {
+  constructor(readonly code: string, readonly status: number, message: string) {
+    super(message);
+    this.name = "InvoiceError";
+  }
+}
+
+/** The InvoiceError for a database error, or null when the error is not one of the invoice codes. */
+export function invoiceErrorFrom(error: { message?: string } | null | undefined): InvoiceError | null {
+  const code = Object.keys(MESSAGES).find((key) => (error?.message ?? "").includes(key));
+  return code ? new InvoiceError(code, MESSAGES[code].status, MESSAGES[code].message) : null;
+}
+
+/** Throws the readable error for a failed invoice call; anything unrecognised is logged and reported plainly. */
+export function throwInvoiceError(context: string, error: { message?: string }): never {
+  const known = invoiceErrorFrom(error);
+  if (known) throw known;
+  console.error(`[invoices] ${context} failed:`, error);
+  throw new InvoiceError("invoice_failed", 500, "The invoice could not be saved. Nothing was changed.");
+}

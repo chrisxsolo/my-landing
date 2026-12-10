@@ -14,7 +14,7 @@ export const RUSH_PREVIEW_ADD_ON_KEY = "rushPreview";
 
 const { graduation, couples, families, maternity, elopement } = PRICING_CATALOG;
 
-const ADD_ONS_BY_SERVICE: Readonly<Record<InvoiceServiceKey, Readonly<Record<string, object>>>> = {
+export const ADD_ONS_BY_SERVICE: Readonly<Record<InvoiceServiceKey, Readonly<Record<string, object>>>> = {
   graduation: graduation.addOns,
   "senior-portraits": {},
   family: families.addOns,

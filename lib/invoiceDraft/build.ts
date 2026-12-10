@@ -26,7 +26,7 @@ import {
 
 type DateFacts = Pick<InvoiceDraft["session"], "date" | "dateConfidence" | "dateStatus"> & { warning: string | null };
 
-const DUE_DATE_UNCHANGED = "Pixieset's due date is left unchanged.";
+export const DUE_DATE_UNCHANGED = "Pixieset's due date is left unchanged.";
 
 /**
  * The session date and how it stands. Only a date both sides settled in

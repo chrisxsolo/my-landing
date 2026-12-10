@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { requireAdmin } from "@/lib/requireAdmin";
+import { revertBookingWithoutPayments } from "@/lib/paymentVoid";
 
 export const dynamic = "force-dynamic";
 
@@ -55,25 +56,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: updateErr.message }, { status: 500 });
   }
 
-  // If linked to an inquiry, check whether any active payments remain
-  if (payment.inquiry_id) {
-    const { data: remaining } = await supabase
-      .from("payments")
-      .select("id")
-      .eq("inquiry_id", payment.inquiry_id)
-      .eq("status", "active");
-
-    if (!remaining || remaining.length === 0) {
-      // No active payments left — revert inquiry payment_status
-      await supabase.from("inquiries").update({
-        payment_status: "unpaid",
-        payment_note: null,
-        payment_detected_at: null,
-        booking_confirmed: false,
-        deposit_paid_at: null,
-      }).eq("id", payment.inquiry_id);
-    }
-  }
+  // If linked to an inquiry with no active payments left, revert it to unpaid.
+  if (payment.inquiry_id) await revertBookingWithoutPayments(supabase, payment.inquiry_id);
 
   return NextResponse.json({ ok: true, status: newStatus });
 }

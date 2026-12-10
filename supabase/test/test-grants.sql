@@ -24,3 +24,8 @@ insert into public.portfolio_categories (name, slug)
 values ('Graduation', 'graduation'), ('Family', 'family'),
        ('Couples', 'couples'), ('Portraits', 'portraits')
 on conflict (slug) do nothing;
+
+-- The ledger and the calendar are written by invoice payments (record, void,
+-- booking projection); the baseline carries no grants for them either.
+grant all on public.payments to service_role;
+grant all on public.availability to service_role;

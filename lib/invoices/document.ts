@@ -1,0 +1,114 @@
+// The invoice as a client sees it. The web page, the PDF and the email are
+// all rendered from this one object, so they cannot show different numbers.
+// It carries nothing internal: no notes to self, no review reasons, no
+// resolver output, no ledger ids.
+
+import { CLIENT_STATUS_LABELS, type ClientInvoiceStatus } from "./constants";
+import { lineAmountCents } from "./money";
+import type { InstallmentStatus } from "./schedule";
+import { paymentInstructionsFor, type PaymentInstructions } from "./settings";
+import { invoiceStanding } from "./status";
+import type { InvoiceRecord, InvoiceSettings } from "./types";
+
+export interface InvoiceDocumentLine {
+  name: string;
+  description: string;
+  quantity: number;
+  unitCents: number;
+  amountCents: number;
+  discount: boolean;
+}
+
+export interface InvoiceDocumentPayment {
+  label: string;
+  amountCents: number;
+  remainingCents: number;
+  dueDate: string | null;
+  status: InstallmentStatus;
+  statusLabel: string;
+  receivedOn: string | null;
+}
+
+export interface InvoiceDocument {
+  number: number;
+  status: ClientInvoiceStatus;
+  statusLabel: string;
+  /** True for a draft the photographer is previewing; a client is never shown one. */
+  preview: boolean;
+  business: { name: string; contactEmail: string; contactPhone: string; bannerImageUrl: string };
+  client: { name: string; firstName: string };
+  issueDate: string;
+  dueDate: string | null;
+  session: { service: string; date: string | null; time: string; location: string };
+  lines: InvoiceDocumentLine[];
+  subtotalCents: number;
+  discountCents: number;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  outstandingCents: number;
+  payments: InvoiceDocumentPayment[];
+  /** The payment to make next; null once nothing is owed. */
+  next: { label: string; amountCents: number; dueDate: string | null } | null;
+  notes: string;
+  instructions: PaymentInstructions;
+}
+
+const INSTALLMENT_LABELS: Record<InstallmentStatus, string> = {
+  paid: "Paid", partially_paid: "Partially paid", unpaid: "Unpaid", overdue: "Overdue",
+};
+
+/** "2026-12-17" → "December 17, 2026". */
+export function formatLongDate(isoDate: string | null): string {
+  if (!isoDate) return "";
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${isoDate.slice(0, 10)}T12:00:00Z`));
+}
+
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? "";
+}
+
+function locationLine(location: string, city: string): string {
+  const place = location.trim();
+  return !city.trim() || place.toLowerCase().includes(city.trim().toLowerCase()) ? place : [place, city.trim()].filter(Boolean).join(", ");
+}
+
+/** `today` is the studio's calendar date, YYYY-MM-DD. */
+export function buildInvoiceDocument(record: InvoiceRecord, settings: InvoiceSettings, today: string): InvoiceDocument {
+  const { invoice } = record;
+  const active = record.payments.filter((payment) => payment.status === "active");
+  const standing = invoiceStanding(invoice, record.schedule, active, today);
+  return {
+    number: invoice.invoice_number,
+    status: standing.client,
+    statusLabel: CLIENT_STATUS_LABELS[standing.client],
+    preview: invoice.status === "draft",
+    business: {
+      name: settings.business_name, contactEmail: settings.contact_email, contactPhone: settings.contact_phone, bannerImageUrl: settings.banner_image_url,
+    },
+    client: { name: invoice.client_name, firstName: firstName(invoice.client_name) },
+    issueDate: invoice.issue_date,
+    dueDate: invoice.due_date,
+    session: {
+      service: invoice.service_label, date: invoice.session_date, time: invoice.session_time, location: locationLine(invoice.location, invoice.city),
+    },
+    lines: record.items.map((item) => ({
+      name: item.name, description: item.description, quantity: item.quantity, unitCents: item.unit_cents,
+      amountCents: lineAmountCents(item), discount: item.kind === "discount",
+    })),
+    subtotalCents: invoice.subtotal_cents,
+    discountCents: invoice.discount_cents,
+    taxCents: invoice.tax_cents,
+    totalCents: invoice.total_cents,
+    paidCents: standing.paidCents,
+    outstandingCents: standing.outstandingCents,
+    payments: standing.installments.map((line) => ({
+      label: line.label, amountCents: line.amount_cents, remainingCents: line.remainingCents, dueDate: line.due_date,
+      status: line.status, statusLabel: INSTALLMENT_LABELS[line.status], receivedOn: line.receivedOn,
+    })),
+    next: invoice.status === "void" || !standing.next ? null
+      : { label: standing.next.label, amountCents: standing.next.remainingCents, dueDate: standing.next.due_date },
+    notes: invoice.notes,
+    instructions: paymentInstructionsFor(settings, invoice.invoice_number),
+  };
+}
