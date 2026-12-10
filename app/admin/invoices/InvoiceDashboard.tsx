@@ -1,0 +1,140 @@
+"use client";
+// The Invoices dashboard: what is owed, what is late, and every invoice with
+// search, status filters and sorting.
+
+import { useMemo, useState } from "react";
+import { T } from "@/app/admin/adminTheme";
+import type { InvoiceMetrics, InvoiceSummary } from "@/lib/invoices/adminView";
+import { formatLongDate } from "@/lib/invoices/document";
+import { formatCents } from "@/lib/invoices/money";
+import { DASHBOARD_FILTERS, filterCounts, visibleInvoices, type DashboardFilter, type DashboardSort } from "./editorState";
+import { Button, inputClass, inputStyle, Panel, StatusChip } from "./ui";
+
+const SORTS: readonly { key: DashboardSort; label: string }[] = [
+  { key: "newest", label: "Newest first" }, { key: "due", label: "Due soonest" },
+  { key: "outstanding", label: "Most outstanding" }, { key: "client", label: "Client A–Z" },
+];
+
+const shortDate = (iso: string | null) => (iso ? formatLongDate(iso).replace(/^(\w{3})\w*/, "$1") : "—");
+
+function Metric({ label, value, detail, color = T.ink }: { label: string; value: string; detail: string; color?: string }) {
+  return (
+    <div className="rounded-2xl p-4" style={{ background: T.panel, border: `1px solid ${T.border}` }}>
+      <p className="text-[10px] font-black uppercase tracking-[0.16em]" style={{ color: T.inkFaint }}>{label}</p>
+      <p className="mt-2 text-2xl tabular-nums" style={{ color, fontFamily: T.display }}>{value}</p>
+      <p className="mt-1 text-xs" style={{ color: T.inkSoft }}>{detail}</p>
+    </div>
+  );
+}
+
+function Metrics({ metrics }: { metrics: InvoiceMetrics }) {
+  const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Metric label="Outstanding" value={formatCents(metrics.outstandingCents)} detail={`${plural(metrics.awaitingPayment, "invoice")} awaiting payment`} />
+      <Metric label="Overdue" value={formatCents(metrics.overdueCents)} detail={plural(metrics.overdue, "invoice")} color={metrics.overdueCents > 0 ? T.red : T.ink} />
+      <Metric label="Received this month" value={formatCents(metrics.receivedThisMonthCents)} detail="Recorded on invoices" color={T.green} />
+      <Metric label="Drafts" value={String(metrics.drafts)} detail="Not sent to anyone" />
+    </div>
+  );
+}
+
+function Row({ row, onOpen }: { row: InvoiceSummary; onOpen: (id: string) => void }) {
+  const money = (cents: number, color: string = T.ink) => <span className="tabular-nums" style={{ fontFamily: T.mono, color }}>{formatCents(cents)}</span>;
+  return (
+    <li>
+      <button type="button" onClick={() => onOpen(row.id)}
+        className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] md:grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem]"
+        style={{ borderTop: `1px solid ${T.rowBorder}` }}>
+        <span className="text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.number}</span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold" style={{ color: T.ink }}>{row.clientName || "No client yet"}</span>
+          <span className="block truncate text-xs" style={{ color: T.inkSoft }}>
+            {[row.serviceLabel, row.sessionDate && `Session ${shortDate(row.sessionDate)}`].filter(Boolean).join(" · ") || "No session details"}
+            {row.blocked && <span style={{ color: T.amber }}> · needs attention</span>}
+          </span>
+        </span>
+        <span className="hidden text-xs md:block" style={{ color: T.inkSoft }}>
+          <span className="block">Issued {shortDate(row.issueDate)}</span>
+          <span className="block">Due {shortDate(row.dueDate)}</span>
+        </span>
+        <span className="hidden text-right text-sm md:block">{money(row.totalCents)}</span>
+        <span className="hidden text-right text-sm md:block">{money(row.paidCents, row.paidCents > 0 ? T.green : T.inkFaint)}</span>
+        <span className="hidden text-right text-sm md:block">{money(row.outstandingCents, row.overdueCents > 0 ? T.red : T.ink)}</span>
+        <span className="justify-self-end"><StatusChip status={row.status} /></span>
+        <span className="col-span-3 flex justify-between text-xs md:hidden" style={{ color: T.inkSoft }}>
+          <span>Total {money(row.totalCents)}</span><span>Paid {money(row.paidCents)}</span><span>Owed {money(row.outstandingCents, row.overdueCents > 0 ? T.red : T.ink)}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function ListHeader() {
+  const cell = "text-[10px] font-black uppercase tracking-[0.14em]";
+  return (
+    <div className="hidden grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem] gap-x-4 px-4 pb-2 md:grid" style={{ color: T.inkFaint }}>
+      <span className={cell}>Invoice</span><span className={cell}>Client</span><span className={cell}>Dates</span>
+      <span className={`${cell} text-right`}>Total</span><span className={`${cell} text-right`}>Paid</span><span className={`${cell} text-right`}>Outstanding</span>
+      <span className={`${cell} text-right`}>Status</span>
+    </div>
+  );
+}
+
+export interface InvoiceDashboardProps {
+  invoices: InvoiceSummary[];
+  metrics: InvoiceMetrics;
+  onOpen: (id: string) => void;
+  onNew: () => void;
+  onSettings: () => void;
+  exportUrl: string;
+}
+
+export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings, exportUrl }: InvoiceDashboardProps) {
+  const [filter, setFilter] = useState<DashboardFilter>("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<DashboardSort>("newest");
+  const counts = useMemo(() => filterCounts(invoices), [invoices]);
+  const rows = useMemo(() => visibleInvoices(invoices, filter, query, sort), [invoices, filter, query, sort]);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.2em]" style={{ color: T.amber }}>Client work</p>
+          <h2 className="text-3xl" style={{ color: T.ink, fontFamily: T.display }}>Invoices</h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={onSettings}>Payment settings</Button>
+          <a href={exportUrl} className="rounded-full px-4 py-2 text-sm font-semibold" style={{ background: T.inset, color: T.ink, border: `1px solid ${T.borderStrong}` }}>Export CSV</a>
+          <Button kind="primary" onClick={onNew}>New invoice</Button>
+        </div>
+      </div>
+      <Metrics metrics={metrics} />
+      <Panel className="!p-0">
+        <div className="flex flex-wrap items-center gap-2 p-4">
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search number, client or email" aria-label="Search invoices"
+            className={`${inputClass} md:max-w-xs`} style={inputStyle} />
+          <select value={sort} onChange={(event) => setSort(event.target.value as DashboardSort)} aria-label="Sort invoices" className={`${inputClass} !w-auto`} style={{ ...inputStyle, colorScheme: "dark" }}>
+            {SORTS.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+          </select>
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto px-4 pb-4" role="tablist" aria-label="Filter by status">
+          {DASHBOARD_FILTERS.map(({ key, label }) => (
+            <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
+              className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"
+              style={filter === key ? { background: T.action, color: T.actionText } : { background: T.inset, color: T.inkSoft }}>
+              {label} <span className="opacity-70">{counts[key]}</span>
+            </button>
+          ))}
+        </div>
+        <ListHeader />
+        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} row={row} onOpen={onOpen} />)}</ul> : (
+          <p className="px-4 py-10 text-center text-sm" style={{ color: T.inkSoft, borderTop: `1px solid ${T.rowBorder}` }}>
+            {invoices.length ? "No invoices match." : "No invoices yet. Start one from a booking, or a blank one."}
+          </p>
+        )}
+      </Panel>
+    </div>
+  );
+}

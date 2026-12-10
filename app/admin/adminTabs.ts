@@ -6,7 +6,7 @@
 import { WEBSITE_NAV_GROUPS, type WebsiteTab } from "@/app/admin/AdminWebsiteNavigation";
 
 export const HOME_TAB = "home";
-export const BUSINESS_TABS = ["inquiries", "clients", "testimonials", "analytics", "payments", "funnel", "attribution"] as const;
+export const BUSINESS_TABS = ["inquiries", "clients", "invoices", "testimonials", "analytics", "payments", "funnel", "attribution"] as const;
 export const TOOL_TABS = ["ai", "chat", "format", "vault", "accounts"] as const;
 
 export type Tab = typeof HOME_TAB | WebsiteTab | (typeof BUSINESS_TABS)[number] | (typeof TOOL_TABS)[number];
@@ -20,7 +20,7 @@ export const TAB_LABELS: Record<Tab, string> = {
   pagePhotos: "🧩 Page Photos", caseStudies: "📖 Case Studies", categories: "🏷️ Categories", blog: "✍️ Blog",
   library: "🗄️ Image Library", navigation: "🧭 Navigation", aboutPage: "🙋 About Page",
   analytics: "📊 Analytics", payments: "💵 Revenue", funnel: "📈 Funnel", attribution: "🎯 Attribution",
-  inquiries: "📬 Inquiries", clients: "👥 Clients", testimonials: "💬 Testimonials",
+  inquiries: "📬 Inquiries", clients: "👥 Clients", invoices: "🧾 Invoices", testimonials: "💬 Testimonials",
   vault: "📓 Vault", ai: "🤖 AI Training", chat: "💬 AI Chat", format: "✨ Quick Format", accounts: "👤 Accounts",
 };
 

@@ -1,0 +1,172 @@
+"use client";
+// Small Darkroom-themed building blocks for the Invoices screens: buttons,
+// labelled inputs, a money input that only ever hands back whole cents, a
+// status chip and a dialog.
+
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { T } from "@/app/admin/adminTheme";
+import { INVOICE_STATUS_LABELS, type InvoiceDisplayStatus } from "@/lib/invoices/constants";
+import { parseMoneyToCents } from "@/lib/invoices/money";
+
+type Tone = "green" | "red" | "amber" | "blue" | "violet" | "neutral";
+
+export const TONES: Record<Tone, { color: string; bg: string; border: string }> = {
+  green: { color: T.green, bg: T.greenBg, border: T.greenBorder },
+  red: { color: T.red, bg: T.redBg, border: T.redBorder },
+  amber: { color: T.amber, bg: T.amberBg, border: T.amberBorder },
+  blue: { color: T.blue, bg: T.blueBg, border: T.blueBorder },
+  violet: { color: T.violet, bg: T.violetBg, border: T.violetBorder },
+  neutral: { color: T.inkSoft, bg: T.neutralBg, border: T.border },
+};
+
+const STATUS_TONES: Record<InvoiceDisplayStatus, Tone> = {
+  draft: "neutral", sent: "blue", viewed: "violet", partially_paid: "amber", paid: "green", overdue: "red", void: "neutral",
+};
+
+export function StatusChip({ status }: { status: InvoiceDisplayStatus }) {
+  const tone = TONES[STATUS_TONES[status]];
+  return (
+    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] whitespace-nowrap"
+      style={{ color: tone.color, background: tone.bg, border: `1px solid ${tone.border}`, textDecoration: status === "void" ? "line-through" : undefined }}>
+      {INVOICE_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+type ButtonKind = "primary" | "ghost" | "danger" | "quiet";
+
+const BUTTON_STYLES: Record<ButtonKind, React.CSSProperties> = {
+  primary: { background: T.action, color: T.actionText, boxShadow: T.glow, border: "1px solid transparent" },
+  ghost: { background: T.inset, color: T.ink, border: `1px solid ${T.borderStrong}` },
+  danger: { background: T.redBg, color: T.red, border: `1px solid ${T.redBorder}` },
+  quiet: { background: "transparent", color: T.inkSoft, border: "1px solid transparent" },
+};
+
+export function Button({ kind = "ghost", small = false, className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: ButtonKind; small?: boolean }) {
+  return (
+    <button type="button" {...props}
+      className={`rounded-full font-semibold transition-opacity disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 ${small ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm"} ${className}`}
+      style={{ ...BUTTON_STYLES[kind], ...props.style }} />
+  );
+}
+
+export function Panel({ children, className = "", tone }: { children: ReactNode; className?: string; tone?: Tone }) {
+  return (
+    <section className={`rounded-2xl p-4 md:p-5 ${className}`}
+      style={{ background: T.panel, border: `1px solid ${tone ? TONES[tone].border : T.border}`, boxShadow: T.shadow }}>
+      {children}
+    </section>
+  );
+}
+
+export function PanelTitle({ kicker, title, right }: { kicker?: string; title: string; right?: ReactNode }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        {kicker && <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em]" style={{ color: T.amber }}>{kicker}</p>}
+        <h3 className="text-lg leading-tight" style={{ color: T.ink, fontFamily: T.display }}>{title}</h3>
+      </div>
+      {right}
+    </div>
+  );
+}
+
+export const inputStyle: React.CSSProperties = { background: T.inset, border: `1px solid ${T.border}`, color: T.ink };
+export const inputClass = "w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-amber-500/60 placeholder:opacity-40";
+
+export function Field({ label, hint, children, className = "" }: { label: string; hint?: string; children: (id: string) => ReactNode; className?: string }) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em]" style={{ color: T.inkFaint }}>{label}</label>
+      {children(id)}
+      {hint && <p className="mt-1 text-xs" style={{ color: T.inkFaint }}>{hint}</p>}
+    </div>
+  );
+}
+
+export function TextField({ label, value, onChange, hint, className, type = "text", placeholder }: {
+  label: string; value: string; onChange: (value: string) => void; hint?: string; className?: string; type?: string; placeholder?: string;
+}) {
+  return (
+    <Field label={label} hint={hint} className={className}>
+      {(id) => <input id={id} type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={inputClass} style={inputStyle} />}
+    </Field>
+  );
+}
+
+/** A date input that reads and writes YYYY-MM-DD, or null when cleared. */
+export function DateField({ label, value, onChange, hint, className }: {
+  label: string; value: string | null; onChange: (value: string | null) => void; hint?: string; className?: string;
+}) {
+  return (
+    <Field label={label} hint={hint} className={className}>
+      {(id) => <input id={id} type="date" value={value ?? ""} onChange={(event) => onChange(event.target.value || null)} className={inputClass} style={{ ...inputStyle, colorScheme: "dark" }} />}
+    </Field>
+  );
+}
+
+const centsToText = (cents: number) => (cents === 0 ? "" : (cents / 100).toFixed(2));
+
+/**
+ * Money as a person types it, handed back as whole cents. What was typed is
+ * kept until the field is left; an amount that cannot be read is outlined
+ * and never passed on.
+ */
+export function MoneyInput({ cents, onChange, ariaLabel, id, className = "" }: {
+  cents: number; onChange: (cents: number) => void; ariaLabel?: string; id?: string; className?: string;
+}) {
+  const [text, setText] = useState(centsToText(cents));
+  const [seen, setSeen] = useState(cents);
+  if (cents !== seen) {
+    setSeen(cents);
+    setText(centsToText(cents));
+  }
+  const parsed = text.trim() === "" ? 0 : parseMoneyToCents(text);
+  const commit = () => {
+    if (parsed === null) return;
+    setText(centsToText(parsed));
+    if (parsed !== cents) onChange(parsed);
+  };
+  return (
+    <div className={`relative ${className}`}>
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{ color: T.inkFaint }}>$</span>
+      <input id={id} aria-label={ariaLabel} inputMode="decimal" value={text} placeholder="0.00" aria-invalid={parsed === null}
+        onChange={(event) => setText(event.target.value)} onBlur={commit}
+        onKeyDown={(event) => { if (event.key === "Enter") commit(); }}
+        className={`${inputClass} pl-6 text-right tabular-nums`}
+        style={{ ...inputStyle, fontFamily: T.mono, borderColor: parsed === null ? T.red : T.border }} />
+    </div>
+  );
+}
+
+export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  // On the body, not in place: the admin's animated content area keeps a
+  // transform, which would pin a fixed overlay to the page instead of the screen.
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-4" style={{ background: T.scrim, color: T.ink }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId}
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl p-5 sm:rounded-2xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
+        style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h2 id={titleId} className="text-xl leading-tight" style={{ color: T.ink, fontFamily: T.display }}>{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full px-2 text-lg leading-none" style={{ color: T.inkSoft }}>×</button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+export function Notice({ tone, children }: { tone: Tone; children: ReactNode }) {
+  const colors = TONES[tone];
+  return <div className="rounded-xl px-3 py-2 text-sm" style={{ background: colors.bg, border: `1px solid ${colors.border}`, color: T.ink }}>{children}</div>;
+}

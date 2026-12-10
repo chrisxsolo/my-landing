@@ -69,6 +69,7 @@ import { requestPaymentCheck } from "@/lib/checkPaymentClient";
 import { EMPTY_REVIEW_QUEUE, indexReviewQueue, resolveBookingPaymentState, type ReviewQueueIndex } from "@/lib/bookingPaymentState";
 import InquiryAnalyticsTab from "@/app/admin/InquiryAnalyticsTab";
 import AttributionTab from "@/app/admin/AttributionTab";
+import InvoicesTab from "@/app/admin/invoices/InvoicesTab";
 import VaultTab from "@/app/admin/VaultTab";
 import AiTab from "@/app/admin/AiTab";
 import ChatTab from "@/app/admin/ChatTab";
@@ -3026,6 +3027,8 @@ function AdminDashboard() {
         {tab==="attribution"&&(
           <AttributionTab/>
         )}
+
+        {tab==="invoices"&&<InvoicesTab showToast={showToast}/>}
 
         {/* ── INQUIRIES ── */}
         {tab==="inquiries"&&(
