@@ -207,9 +207,11 @@ async function loadInvoiceDraft(inquiryId, { restored = false } = {}) {
   setView("loading");
   document.getElementById("sxs-loading").textContent = "🔍 Pricing the invoice from the inquiry and Gmail…";
   try {
-    const { draft } = await apiFetch("/api/extension/invoice-draft", { method: "POST", body: JSON.stringify({ inquiry_id: inquiryId }) });
+    const { draft, facts } = await apiFetch("/api/extension/invoice-draft", { method: "POST", body: JSON.stringify({ inquiry_id: inquiryId }) });
     await rememberDraftTotal(inquiryId, draft);
-    if (isCurrentView(view)) renderInvoiceDraft(draft, restored);
+    if (!isCurrentView(view)) return;
+    beginInvoiceSession(inquiryId, facts);
+    renderInvoiceDraft(draft, restored ? "Restored the client you picked on the previous page." : "");
   } catch (err) {
     if (isCurrentView(view)) showError(`Could not build the invoice draft: ${err.message}`);
   } finally {
@@ -217,9 +219,8 @@ async function loadInvoiceDraft(inquiryId, { restored = false } = {}) {
   }
 }
 
-function renderInvoiceDraft(draft, restored) {
-  const status = restored ? "Restored the client you picked on the previous page." : "";
-  const detail = renderDetailShell(`${esc(draft.client.name)} · invoice`, status, "Fill invoice", false);
+function renderInvoiceDraft(draft, status) {
+  const detail = renderDetailShell(`${esc(draft.client.name)} · invoice`, esc(status), "Fill invoice", false);
   document.getElementById("sxs-preview-rows").innerHTML = buildInvoicePreview(draft);
   wireInvoicePreview(detail, draft);
   const fillBtn = detail.querySelector("#sxs-fill");
@@ -228,23 +229,30 @@ function renderInvoiceDraft(draft, restored) {
   detail.querySelector("#sxs-review-confirm")?.addEventListener("change", syncButton);
   detail.querySelector("#sxs-time-retry")?.addEventListener("click", () => loadInvoiceDraft(draft.client.inquiryId));
   // Manual acceptance: the reviewer, not the thread, says the client agreed to the requested date.
-  detail.querySelector("#sxs-accept-date")?.addEventListener("click", () => acceptSessionDateAsDue(draft, detail));
+  const canRecalculate = Array.isArray(draft.session.overridden) && invoiceSession;
+  detail.querySelector("#sxs-accept-date")?.addEventListener("click", () => (canRecalculate ? recalculateInvoiceDraft("date", draft.session.date) : acceptSessionDateAsDue(draft, detail)));
+  if (canRecalculate) wireInvoiceOverrides(detail, draft, invoiceSession, recalculateInvoiceDraft);
+  // The validation section sits right under the Fill button, so a failed check cannot be missed.
+  fillBtn.insertAdjacentHTML("afterend", `<div id="${VALIDATION_SECTION_ID}"></div>`);
+  beginInvoiceValidation(() => readInvoicePreview(draft));
   fillBtn.addEventListener("click", () => runInvoiceFill(draft));
 }
 
 async function runInvoiceFill(draft) {
   if (!invoiceFillAllowed(draft)) return;
-  const reviewed = readInvoicePreview(draft);
-  const total = document.getElementById("sxs-invoice-total");
-  if (total) total.textContent = reviewed.pricing.totalCents === null ? "—" : fmtCents(reviewed.pricing.totalCents);
   const view = currentView;
-  const { filled, skipped } = await fillInvoiceFromDraft(reviewed);
-  if (filled > 0) await clearInvoiceSelection();
+  const fillBtn = document.getElementById("sxs-fill");
+  if (fillBtn) fillBtn.disabled = true;
+  const outcome = await fillAndValidateInvoice();
+  if (fillBtn) fillBtn.disabled = !invoiceFillAllowed(draft);
+  if (!outcome) return;
+  if (outcome.run.filled > 0) await clearInvoiceSelection();
   if (!isCurrentView(view)) return; // the panel shows something else now: its status line is not this fill's
-  showFillStatus(filled);
   const statusEl = document.getElementById("sxs-fill-status");
-  if (statusEl && skipped.length) statusEl.textContent += ` Not filled: ${skipped.join(", ")}.`;
-  if (statusEl) statusEl.textContent += invoiceTimeSummary(reviewed);
+  if (!statusEl) return;
+  const skipped = outcome.run.skipped.length ? ` Not filled: ${outcome.run.skipped.join(", ")}.` : "";
+  statusEl.textContent = `${invoiceCompletionStatus(outcome.result)}${skipped}${invoiceTimeSummary(readInvoicePreview(draft))}`;
+  statusEl.style.color = outcome.result.state === "verified" ? "#26a69a" : "#e67e22";
 }
 
 // ── CONTRACTS ────────────────────────────────────────────────────────────────

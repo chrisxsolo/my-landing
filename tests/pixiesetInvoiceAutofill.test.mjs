@@ -204,7 +204,7 @@ test("the preview shows the length, retainer and balance, and they follow the pr
   };
   fixture.context.draft = mini;
   const html = vm.runInContext("buildInvoicePreview(draft)", fixture.context);
-  assert.match(html, /Duration<\/span><span class="sxs-field-val">30 minutes</);
+  assert.match(html, /Duration \(min\)<\/span><input [^>]*data-override-key="durationMinutes" value="30"/);
   assert.match(html, /id="sxs-invoice-total">\$350.00</);
   assert.match(html, /id="sxs-invoice-deposit">\$175.00</);
   assert.match(html, /id="sxs-invoice-remaining">\$175.00</);
@@ -220,7 +220,9 @@ test("the preview shows the length, retainer and balance, and they follow the pr
   base.listeners.input.forEach(fn => fn());
   assert.deepEqual([total.textContent, deposit.textContent, remaining.textContent], ["$425.00", "$212.50", "$212.50"]);
   const reviewed = vm.runInContext("readInvoicePreview(draft, document)", fixture.context);
-  assert.deepEqual(plain(reviewed.pricing), { ...mini.pricing, baseCents: 42500, totalCents: 42500, depositCents: 21250, remainingCents: 21250 });
+  assert.deepEqual(plain(reviewed.pricing), {
+    ...mini.pricing, baseCents: 42500, packageCents: 42500, addOns: [], addOnCents: 0, totalCents: 42500, retainerPercent: 50, depositCents: 21250, remainingCents: 21250,
+  });
   base.value = "";
   base.listeners.input.forEach(fn => fn());
   assert.equal(total.textContent, "$350.00");
@@ -243,8 +245,10 @@ test("fills Anthony's invoice: item, description, quantity, price, note, due dat
   assert.equal(result.filled, 6);
   assert.deepEqual(plain(result.skipped), []);
   for (const el of [name, description, qty, price]) {
-    assert.deepEqual(el.events, ["input", "change"], `${el.placeholder} got input + change`);
+    assert.deepEqual(el.events.slice(0, 2), ["input", "change"], `${el.placeholder} got input + change`);
   }
+  // Leaving the field is what commits a currency input: the price is written, then blurred.
+  assert.deepEqual(price.events, ["input", "change", "blur", "focusout"]);
 });
 
 test("adds a Travel Fee row through Add Item for an approved $75 SJSU fee", async () => {
@@ -258,7 +262,7 @@ test("adds a Travel Fee row through Add Item for an approved $75 SJSU fee", asyn
   assert.equal(description.value, "Travel to SJSU campus");
   assert.equal(qty.value, "1");
   assert.equal(price.value, "75.00");
-  assert.deepEqual(price.events, ["input", "change"]);
+  assert.deepEqual(price.events, ["input", "change", "blur", "focusout"]);
   assert.equal(result.filled, 10);
 });
 
@@ -348,13 +352,13 @@ test("the inquiry GET omits Content-Type so its CORS preflight remains valid", a
 
 test("the manifest loads every invoice module and was bumped", () => {
   const scripts = manifest.content_scripts[0].js;
-  for (const file of ["contractServices.js", "invoiceSelection.js", "invoicePreview.js", "invoiceFill.js", "domHelpers.js", "content.js"]) {
+  for (const file of ["contractServices.js", "invoiceSelection.js", "invoiceCharges.js", "invoiceReactive.js", "invoicePreview.js", "invoiceFill.js", "invoiceValidation.js", "invoiceValidationPanel.js", "domHelpers.js", "content.js"]) {
     assert.ok(scripts.includes(file), `${file} is loaded`);
   }
-  assert.equal(manifest.version, "1.5.0");
+  assert.equal(manifest.version, "1.6.0");
 });
 
-// ── Rush preview: one line item whose price already carries the add-on ───────
+// ── Rush preview: its own line item, never merged into the package's price ───
 
 const proposalRushDraft = {
   status: "ready", reviewReasons: [], warnings: ["Includes the $75 Rush preview add-on the client asked for in email."],
@@ -363,17 +367,23 @@ const proposalRushDraft = {
     serviceKey: "proposal", itemName: "Proposal Session", description: "Proposal coverage and portraits + Rush preview", quantity: 1, people: 2,
     school: null, location: "Palace of Fine Arts", locationSource: "email", date: "2026-11-20", dateConfidence: "confirmed", time: "5:30 PM",
   },
-  pricing: { currency: "USD", baseCents: 82500, travel: { kind: "included", amountCents: 0, place: "Palace of Fine Arts" }, agreedTotalCents: 75000, totalCents: 82500 },
+  pricing: {
+    currency: "USD", baseCents: 82500, travel: { kind: "included", amountCents: 0, place: "Palace of Fine Arts" }, agreedTotalCents: 75000, totalCents: 82500,
+    addOnCents: 7500, addOns: [{ key: "rushPreview", label: "Rush preview", quantity: 1, unitCents: 7500 }],
+    addOnOptions: [{ key: "extraLocation", label: "Additional nearby location", unitCents: 12500 }, { key: "rushPreview", label: "Rush preview", unitCents: 7500 }],
+  },
   note: "Thank you for booking, Example! A 50% non-refundable retainer reserves your session, and the remaining balance is due on or before the session date.",
   dueDate: "2026-11-20",
 };
 
-test("a proposal with Rush preview previews at $825 with the add-on explained, and fills 825.00 on one line", async () => {
+test("a proposal with Rush preview previews at $825 with the add-on on its own row, and fills $750 and $75 as two line items", async () => {
   const doc = buildInvoicePage();
   const fixture = loadExtension(doc);
   fixture.context.draft = proposalRushDraft;
   const html = vm.runInContext("buildInvoicePreview(draft)", fixture.context);
-  assert.match(html, /data-invoice-key="baseCents" value="\$825.00"/);
+  assert.match(html, /data-invoice-key="baseCents" value="\$750.00"/);
+  assert.match(html, /data-addon-key="rushPreview" data-addon-cents="7500" data-addon-label="Rush preview" value="1"/);
+  assert.match(html, /data-addon-key="extraLocation" data-addon-cents="12500" data-addon-label="Additional nearby location" value="0"/);
   assert.match(html, /id="sxs-invoice-total">\$825.00</);
   assert.match(html, /Includes the \$75 Rush preview add-on/);
   assert.match(html, /\+ Rush preview/);
@@ -382,9 +392,13 @@ test("a proposal with Rush preview previews at $825 with the add-on explained, a
   const [name, description, , price] = inputs(doc);
   assert.equal(name.value, "Proposal Session");
   assert.equal(description.value, "Proposal coverage and portraits + Rush preview");
-  assert.equal(price.value, "825.00");
-  assert.equal(doc.querySelectorAll("tr").length, 1, "the add-on is inside the session line, not a second row");
-  assert.equal(result.filled, 6);
+  assert.equal(price.value, "750.00");
+  const rows = doc.querySelectorAll("tr");
+  assert.equal(rows.length, 2, "the add-on is its own line item");
+  const [addOnName, , addOnQty, addOnPrice] = rows[1].querySelectorAll("input");
+  assert.deepEqual([addOnName.value, addOnQty.value, addOnPrice.value], ["Rush preview", "1", "75.00"]);
+  assert.equal(result.filled, 9);
+  assert.deepEqual(plain(result.skipped), []);
 });
 
 test("the $825 survives a preview round-trip without doubling or losing the add-on, and an edited base still wins", () => {
@@ -396,8 +410,10 @@ test("the $825 survives a preview round-trip without doubling or losing the add-
   assert.equal(untouched.pricing.totalCents, 82500);
   doc.append("input", { "data-invoice-key": "baseCents", value: "$900" });
   const edited = vm.runInContext("readInvoicePreview(draft, document)", fixture.context);
-  assert.equal(edited.pricing.baseCents, 90000);
-  assert.equal(edited.pricing.totalCents, 90000);
+  // The typed figure is the package's own price; the add-on stays on its own line.
+  assert.equal(edited.pricing.packageCents, 90000);
+  assert.equal(edited.pricing.addOnCents, 7500);
+  assert.equal(edited.pricing.totalCents, 97500);
 });
 
 // ── default package and golden-hour time (synthetic client) ──────────────────
@@ -445,10 +461,12 @@ test("the default package previews ready at $425 with its source, the calculated
   assert.match(html, /Package source<\/span><span class="sxs-field-val">Default: 60-minute Graduation Session/);
   assert.match(html, /value="\$425\.00"/);
   assert.match(html, /Total<\/span><span class="sxs-field-val" id="sxs-invoice-total">\$425\.00/);
-  assert.match(html, /6:30–7:30 pm<span class="sxs-field-sub">PDT · America\/Los_Angeles<\/span><span class="sxs-field-sub">Calculated from sunset/);
+  assert.match(html, /Start time<\/span><span class="sxs-field-val"><input [^>]*data-override-key="startTime" value="18:30"/);
+  assert.match(html, /Suggested — not confirmed by the client: 6:30–7:30 pm<\/span><span class="sxs-field-sub">PDT · America\/Los_Angeles<\/span><span class="sxs-field-sub">Calculated from sunset/);
+  assert.match(html, /id="sxs-approve-time"/);
   assert.match(html, /Sunset<\/span><span class="sxs-field-val">7:54 pm<span class="sxs-field-sub">user-supplied test sunset/);
   assert.doesNotMatch(html, />golden hour</);
-  assert.match(html, /April 24th, 2027<span class="sxs-field-sub">confirmed in email/);
+  assert.match(html, /data-override-key="date" value="2027-04-24"[^>]*><span class="sxs-field-sub">April 24th, 2027<\/span><span class="sxs-field-sub">confirmed in email/);
   assert.match(html, /Included \(San Francisco\) · Palace of Fine Arts/);
   assert.match(html, /California State University, East Bay/);
   assert.equal(vm.runInContext("invoiceFillAllowed(draft, document)", fixture.context), true);
@@ -472,7 +490,7 @@ test("the default package fills one $425.00 line, no travel row, the due date, a
   assert.ok(price.events.includes("input") && price.events.includes("change"));
   assert.equal(doc.descendants().every(el => el.clicks === 0), true);
   fixture.context.draft = averyDraft;
-  assert.equal(vm.runInContext("invoiceTimeSummary(draft)", fixture.context), " Pixieset's invoice has no session-time field, so 6:30–7:30 pm was not written to it.");
+  assert.equal(vm.runInContext("invoiceTimeSummary(draft)", fixture.context), " The time 6:30–7:30 pm is not confirmed, so it was not written. Approve it in the panel to add it to the description.");
 });
 
 test("an unresolved golden hour shows why, offers a retry, and the acknowledgment never sets a time", () => {
@@ -481,7 +499,8 @@ test("an unresolved golden hour shows why, offers a retry, and the acknowledgmen
   fixture.context.draft = unresolvedDraft;
   const html = vm.runInContext("buildInvoicePreview(draft)", fixture.context);
   assert.match(html, /Needs review/);
-  assert.match(html, /Not set<span class="sxs-field-sub">Golden hour requested — time needs confirmation<\/span><span class="sxs-field-sub">the session date is not confirmed in email\./);
+  assert.match(html, /data-override-key="startTime" value=""[^>]*><span class="sxs-field-sub">Not set<\/span><span class="sxs-field-sub">Golden hour requested — time needs confirmation<\/span><span class="sxs-field-sub">the session date is not confirmed in email\./);
+  assert.doesNotMatch(html, /sxs-approve-time/);
   assert.match(html, /<button type="button" id="sxs-time-retry"/);
   assert.match(html, /The session time stays unset and will not be filled\./);
   assert.match(html, /id="sxs-invoice-total">\$425\.00/);
@@ -599,7 +618,7 @@ test("a requested session date is shown with its standing and can be accepted by
   const fixture = loadExtension(buildInvoicePage());
   fixture.context.draft = seniorDraft;
   const html = vm.runInContext("buildInvoicePreview(draft)", fixture.context);
-  assert.match(html, /November 29th, 2026<span class="sxs-field-sub">requested in email, not yet confirmed/);
+  assert.match(html, /November 29th, 2026<\/span><span class="sxs-field-sub">requested in email, not yet confirmed/);
   assert.match(html, /id="sxs-accept-date"/);
   assert.match(html, /data-invoice-key="dueDate" value=""/);
 
@@ -612,7 +631,7 @@ test("a requested session date is shown with its standing and can be accepted by
 
   fixture.context.draft = { ...seniorDraft, dueDate: "2026-11-29", session: { ...seniorDraft.session, dateStatus: "confirmed", dateConfidence: "confirmed" } };
   const confirmed = vm.runInContext("buildInvoicePreview(draft)", fixture.context);
-  assert.match(confirmed, /November 29th, 2026<span class="sxs-field-sub">confirmed in email/);
+  assert.match(confirmed, /November 29th, 2026<\/span><span class="sxs-field-sub">confirmed in email/);
   assert.doesNotMatch(confirmed, /sxs-accept-date/);
 });
 

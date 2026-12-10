@@ -207,8 +207,16 @@ test("an answer for a screen the user has left is recognised as stale", () => {
 test("flagged items must be ticked before a contract fill; a clean, confirmed one needs no tick", () => {
   const fixture = loadContract(TEMPLATE);
   assert.match(open(fixture, { ...flat, resolved: draft() }).preview(), /id="sxs-contract-confirm"/);
-  const clean = draft({ session: { dateStatus: "confirmed", location: "Golden Gate Park" }, top: { status: "ready", reviewReasons: [], warnings: [] } });
-  assert.doesNotMatch(open(fixture, { ...flat, resolved: clean }).preview(), /sxs-contract-confirm/);
+  const settled = { status: "ready", reviewReasons: [], warnings: [] };
+  const clean = draft({ session: { dateStatus: "confirmed", timeDetail: { status: "confirmed" }, location: "Golden Gate Park" }, top: settled });
+  assert.doesNotMatch(open(fixture, { ...flat, resolved: clean }).preview(), /sxs-contract-confirm|sxs-time-note/);
+  // A time that is only suggested or requested is never written as agreed without the photographer's tick.
+  for (const status of ["calculated", "proposed"]) {
+    const suggested = draft({ session: { dateStatus: "confirmed", timeDetail: { status }, location: "Golden Gate Park" }, top: settled });
+    const html = open(fixture, { ...flat, resolved: suggested }).preview();
+    assert.match(html, /sxs-time-note">Session time 3:00–4:00 pm (is suggested from sunset|was requested in email)/, status);
+    assert.match(html, /id="sxs-contract-confirm"/, status);
+  }
   // An older API's browser-priced preview keeps its old, ungated behaviour.
   assert.doesNotMatch(open(fixture, { ...flat, session_type: "family" }).preview(), /sxs-contract-confirm/);
 });
@@ -255,7 +263,7 @@ test("the contract body is the editable box that holds the placeholders; with no
 const COUNTY_TEMPLATE = [
   "Location: [SESSION_LOCATION]. Venue shall be the courts of [COUN", "TY] County, California; again: [COUNTY].",
 ];
-const ready = over => draft({ session: { dateStatus: "confirmed", ...over }, top: { status: "ready", reviewReasons: [], warnings: [] } });
+const ready = over => draft({ session: { dateStatus: "confirmed", timeDetail: { status: "confirmed" }, ...over }, top: { status: "ready", reviewReasons: [], warnings: [] } });
 
 test("the resolved county fills [COUNTY] once, with no doubled word, even when the placeholder is split across nodes", () => {
   const fixture = loadContract(COUNTY_TEMPLATE);

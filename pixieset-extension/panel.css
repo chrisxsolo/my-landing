@@ -267,3 +267,26 @@
 .sxs-services .sxs-confirm-row { padding: 4px 0; }
 .sxs-services [hidden] { display: none; }
 #sxs-version { font-weight: 500; font-size: 10px; opacity: 0.85; margin-left: 4px; }
+
+/* Invoice validation: expected against actual, with the state in words and colour. */
+.sxs-val { margin-top: 10px; padding: 8px 10px; border: 1px solid #ddd; border-left-width: 4px; border-radius: 6px; font-size: 11px; }
+.sxs-val-title { font-weight: 700; margin-bottom: 4px; }
+.sxs-val-state-none { border-left-color: #9e9e9e; }
+.sxs-val-state-none .sxs-val-title { color: #616161; }
+.sxs-val-state-verified { border-left-color: #2e7d32; }
+.sxs-val-state-verified .sxs-val-title { color: #2e7d32; }
+.sxs-val-state-partial { border-left-color: #f9a825; }
+.sxs-val-state-partial .sxs-val-title { color: #8d6e00; }
+.sxs-val-state-failed { border-left-color: #c62828; background: #fff5f5; }
+.sxs-val-state-failed .sxs-val-title { color: #c62828; }
+.sxs-val-warning { color: #c62828; font-weight: 700; margin-bottom: 6px; }
+.sxs-val-table { width: 100%; border-collapse: collapse; margin: 4px 0; }
+.sxs-val-table th, .sxs-val-table td { padding: 2px 4px; border-bottom: 1px solid #eee; text-align: right; font-weight: 400; }
+.sxs-val-table th:first-child { text-align: left; }
+.sxs-val-table thead th { font-weight: 700; }
+.sxs-val-table tr.sxs-val-bad th, .sxs-val-table tr.sxs-val-bad td { color: #c62828; font-weight: 700; }
+.sxs-val-fields { list-style: none; margin: 4px 0; padding: 0; }
+.sxs-val-fields .sxs-val-failed { color: #c62828; font-weight: 700; }
+.sxs-val-fields .sxs-val-unverified { color: #8d6e00; }
+.sxs-val-status { margin-top: 4px; }
+.sxs-val-controls { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }

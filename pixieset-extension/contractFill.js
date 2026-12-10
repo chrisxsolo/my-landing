@@ -32,12 +32,14 @@ function buildContractPreview(inq, price) {
   // A date that is requested, undecided or only on the form is filled in for review and says so.
   const dateText = contractDateNote(inq);
   const dateNote = dateText ? `<div class="sxs-field-row sxs-warning sxs-date-note">${esc(dateText)}</div>` : "";
+  const timeText = contractTimeNote(inq);
+  const timeNote = timeText ? `<div class="sxs-field-row sxs-warning sxs-time-note">${esc(timeText)}</div>` : "";
   const countyText = contractCountyNote(inq);
   const countyNote = countyText ? `<div class="sxs-field-row sxs-warning sxs-county-note">${esc(countyText)}</div>` : "";
   const confirm = contractNeedsConfirmation(inq, price)
     ? `<label class="sxs-confirm-row"><input type="checkbox" id="sxs-contract-confirm" /> I've checked the flagged items</label>`
     : "";
-  return hint + note + dateNote + countyNote + rows.map(([k, v]) => `
+  return hint + note + dateNote + timeNote + countyNote + rows.map(([k, v]) => `
     <div class="sxs-field-row">
       <span class="sxs-field-label">[${k}]</span>
       <input class="sxs-field-input" data-key="${k}" value="${esc(v)}" spellcheck="false" />

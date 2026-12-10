@@ -103,7 +103,7 @@ function incompatibleContractView(inq, d) {
 // Whether the preview has something flagged that must be ticked off before a
 // fill: a reason from the server, or a session date that is not confirmed.
 function contractNeedsConfirmation(inq, price) {
-  return Boolean(price.fromServer && (price.reviewHint || contractDateNote(inq) || contractCountyNote(inq)));
+  return Boolean(price.fromServer && (price.reviewHint || contractDateNote(inq) || contractTimeNote(inq) || contractCountyNote(inq)));
 }
 
 // The inquiry with what the server resolved. Each value keeps its standing:
@@ -142,6 +142,19 @@ function contractDateNote(inq) {
   if (!status || status === "confirmed") return "";
   if (status === "unknown") return "No session date is known yet. [SESSION_DATE] and [FINAL_DATE] stay TBD until you enter one.";
   return `Session date ${DATE_STATUS_LABELS[status]}. [FINAL_DATE] (balance due) uses the same date: check both before sending.`;
+}
+
+const UNCONFIRMED_TIME_NOTES = {
+  calculated: "is suggested from sunset and has not been confirmed by the client",
+  proposed: "was requested in email and has not been confirmed",
+};
+
+// What to say beside [SESSION_TIME] when the time is not an agreed one, or "".
+// Ticking the confirmation box is the photographer approving it for this contract.
+function contractTimeNote(inq) {
+  const standing = UNCONFIRMED_TIME_NOTES[inq._timeStatus];
+  if (!standing || !inq._sessionTime || inq._sessionTime === "TBD") return "";
+  return `Session time ${inq._sessionTime} ${standing}. Ticking the box below approves it for this contract; change [SESSION_TIME] if another time was agreed.`;
 }
 
 // What to say beside [COUNTY], or "" when the server resolved it.

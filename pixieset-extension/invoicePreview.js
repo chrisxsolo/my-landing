@@ -38,22 +38,24 @@ function previewTotal(draft) {
   return draft.pricing.totalCents === null ? "— (confirm the flagged items)" : fmtCents(draft.pricing.totalCents);
 }
 
-// The retainer and the balance for a total, split the way the server split
-// its own total (the booking policy's share); half when an older API sent no
-// split. A total that is not settled has neither.
-function previewSplit(totalCents, pricing) {
-  if (totalCents === null) return { depositCents: null, remainingCents: null };
+// The retainer share for this invoice: the booking policy's, as the server
+// sent it (worked back from its split for an older API, half with neither).
+function draftRetainerPercent(pricing) {
+  if (Number.isFinite(pricing.retainerPercent)) return pricing.retainerPercent;
   const known = Number.isInteger(pricing.depositCents) && pricing.totalCents > 0;
-  const depositCents = Math.round(totalCents * (known ? pricing.depositCents / pricing.totalCents : 0.5));
+  return known ? Math.round((pricing.depositCents / pricing.totalCents) * 10000) / 100 : 50;
+}
+
+// The retainer and the balance for a total at a retainer share. A total that
+// is not settled has neither.
+function previewSplit(totalCents, percent) {
+  if (totalCents === null) return { depositCents: null, remainingCents: null };
+  const depositCents = Math.round((totalCents * percent) / 100);
   return { depositCents, remainingCents: totalCents - depositCents };
 }
 
 function previewMoney(cents) {
   return cents === null ? "—" : fmtCents(cents);
-}
-
-function previewDuration(session) {
-  return Number.isInteger(session.durationMinutes) ? `${session.durationMinutes} minutes` : "—";
 }
 
 function previewTravelAmount(travel) {
@@ -85,24 +87,45 @@ function previewSub(text) {
   return text ? `<span class="sxs-field-sub">${esc(text)}</span>` : "";
 }
 
-// The session time with where it came from. A calculated golden-hour range
-// is labelled as calculated and shows its sunset; an unresolved one shows why
-// and offers a retry. An older API response has no timeDetail and shows the
-// bare time.
+// The session time with how it stands. The start is a field: typing one, or
+// approving a suggested one, makes it the photographer's time and puts it in
+// the description. A suggested or requested time is labelled as not
+// confirmed and stays out of the description until then. An unresolved one
+// shows why and offers a retry. An older API response has no timeDetail and
+// shows the bare time.
 function previewTimeRows(session) {
   const detail = session.timeDetail;
   if (!detail) return previewRow("Session time", previewValue(session.time ?? "—"));
-  if (detail.status === "unresolved") {
-    const body = `Not set${previewSub(detail.sourceLabel)}${previewSub(detail.unresolvedReason)}`
-      + `<button type="button" id="sxs-time-retry" class="sxs-link-btn">Retry the lookup</button>`;
-    return previewRow("Session time", `<span class="sxs-field-val sxs-time-unresolved">${body}</span>`);
-  }
-  const zone = [detail.zoneAbbreviation, detail.timeZone].filter(Boolean).join(" · ");
-  const source = detail.status === "none" ? "" : detail.sourceLabel;
-  const time = previewRow("Session time", `<span class="sxs-field-val">${esc(session.time ?? "—")}${previewSub(zone)}${previewSub(source)}</span>`);
+  const start = `<input class="sxs-field-input" type="time" step="900" data-override-key="startTime" value="${esc(detail.start ?? "")}" aria-label="Session start time" />`;
+  const standing = previewSub(session.time ? `${TIME_STATUS_LABELS[detail.status] ?? detail.status}: ${session.time}` : TIME_STATUS_LABELS[detail.status] ?? "");
+  const zone = previewSub([detail.zoneAbbreviation, detail.timeZone].filter(Boolean).join(" · "));
+  const source = detail.status === "none" ? "" : previewSub(detail.sourceLabel);
+  const why = detail.status === "unresolved"
+    ? `${previewSub(detail.unresolvedReason)}<button type="button" id="sxs-time-retry" class="sxs-link-btn">Retry the lookup</button>` : "";
+  const approve = timeNeedsApproval(detail)
+    ? `<button type="button" id="sxs-approve-time" class="sxs-link-btn">Approve this time: add it to the description as confirmed</button>` : "";
+  const cls = detail.status === "unresolved" ? "sxs-field-val sxs-time-unresolved" : "sxs-field-val";
+  const time = previewRow("Start time", `<span class="${cls}">${start}${standing}${zone}${source}${why}${approve}</span>`);
   if (!detail.sunset) return time;
   const sunset = `<span class="sxs-field-val">${esc(detail.sunset.local)}${previewSub(detail.sunset.source)}${previewSub(detail.sunset.locality)}</span>`;
   return time + previewRow("Sunset", sunset);
+}
+
+// The package as a choice of the lengths the server offers for this service,
+// and the length itself. Changing either re-resolves the booking.
+function previewPackageChoiceRow(session) {
+  const choices = Array.isArray(session.packageChoices) ? session.packageChoices : [];
+  if (!choices.length) return "";
+  const listed = choices.some(c => c.durationMinutes === session.durationMinutes);
+  const options = choices.map(c => `<option value="${c.durationMinutes}"${c.durationMinutes === session.durationMinutes ? " selected" : ""}>${esc(c.label)}</option>`).join("");
+  const other = listed ? "" : `<option value="" selected>${session.durationMinutes ? "Another length" : "Not chosen"}</option>`;
+  return previewRow("Package", `<select class="sxs-field-input" data-override-key="durationMinutes" aria-label="Package">${other}${options}</select>`);
+}
+
+function previewDurationRow(session) {
+  const value = Number.isInteger(session.durationMinutes) ? String(session.durationMinutes) : "";
+  const input = `<input class="sxs-field-input" type="number" min="15" step="15" data-override-key="durationMinutes" value="${value}" placeholder="minutes" aria-label="Session length in minutes" />`;
+  return previewRow("Duration (min)", input);
 }
 
 function previewPackageRow(session) {
@@ -110,11 +133,14 @@ function previewPackageRow(session) {
 }
 
 // What the fill did about the session time. Pixieset's invoice editor has no
-// session-time field, so a time is never reported as written.
+// session-time field: a confirmed time travels in the description, and one
+// that is only suggested or requested is not written at all.
 function invoiceTimeSummary(draft) {
   if (timeUnresolved(draft)) return " Session time is still unresolved and was not filled.";
-  if (draft.session.time) return ` Pixieset's invoice has no session-time field, so ${draft.session.time} was not written to it.`;
-  return "";
+  if (!draft.session.time) return "";
+  if (/^Time: /m.test(draft.session.description)) return " The session time is in the description.";
+  if (!draft.session.timeDetail) return ` Pixieset's invoice has no session-time field, so ${draft.session.time} was not written to it.`;
+  return ` The time ${draft.session.time} is not confirmed, so it was not written. Approve it in the panel to add it to the description.`;
 }
 
 // A price the server would not confirm is not offered for filling. The field
@@ -125,29 +151,63 @@ function basePriceUnconfirmed(pricing) {
   return pricing.baseConfirmed === false;
 }
 
+// The add-ons the server folded into the session line; 0 for an older API.
+function draftAddOnCents(pricing) {
+  return Number.isInteger(pricing.addOnCents) && pricing.addOnCents <= pricing.baseCents ? pricing.addOnCents : 0;
+}
+
+// One quantity field per add-on the rate card sells for this service, at the
+// catalog's price; each one with a quantity becomes its own line item. An
+// add-on already on the draft that the list does not carry keeps its own row.
+function previewAddOnRows(pricing) {
+  const chosen = draftAddOns(pricing);
+  const options = Array.isArray(pricing.addOnOptions) ? pricing.addOnOptions : [];
+  const listed = [...options, ...chosen.filter(line => !options.some(option => option.key === line.key))];
+  return listed.map(option => {
+    const quantity = chosen.find(line => line.key === option.key)?.quantity ?? 0;
+    const input = `<input class="sxs-field-input" type="number" min="0" step="1" data-addon-key="${esc(option.key)}" data-addon-cents="${Number(option.unitCents)}" data-addon-label="${esc(option.label)}" value="${quantity}" aria-label="Quantity of ${esc(option.label)}" />`;
+    return previewRow("Add-on", `<span class="sxs-field-val">${input}${previewSub(`${option.label} · ${fmtCents(option.unitCents)} each`)}</span>`);
+  }).join("");
+}
+
+// The add-on lines as the panel has them now; the draft's own for an older API that sent no list.
+function reviewedAddOns(pricing, root) {
+  const fields = typeof root.querySelectorAll === "function" ? [...root.querySelectorAll("[data-addon-key]")] : [];
+  if (!fields.length) return draftAddOns(pricing);
+  return fields.map(el => ({ key: el.dataset.addonKey, label: el.dataset.addonLabel, quantity: Math.floor(Number(el.value)), unitCents: Number(el.dataset.addonCents) }))
+    .filter(line => Number.isInteger(line.quantity) && line.quantity > 0 && Number.isInteger(line.unitCents) && line.unitCents > 0);
+}
+
+// The package price on its own: the session line without its add-ons, which have their own field.
 function previewBaseRow(pricing) {
-  if (!basePriceUnconfirmed(pricing)) return previewRow("Base price", previewInput("baseCents", fmtCents(pricing.baseCents)));
-  const rateCard = pricing.baseCents > 0 ? previewSub(`Rate card: ${fmtCents(pricing.baseCents)}`) : "";
+  const packageCents = pricing.baseCents - draftAddOnCents(pricing);
+  if (!basePriceUnconfirmed(pricing)) return previewRow("Base price", previewInput("baseCents", fmtCents(packageCents)));
+  const rateCard = packageCents > 0 ? previewSub(`Rate card: ${fmtCents(packageCents)}`) : "";
   const thread = Number.isInteger(pricing.agreedTotalCents) ? previewSub(`Mentioned in email: ${fmtCents(pricing.agreedTotalCents)}`) : "";
   const input = previewInput("baseCents", "", 'placeholder="enter the agreed price" aria-label="Base price, not confirmed"');
   return previewRow("Base price", `<span class="sxs-field-val">${input}${previewSub("Not confirmed: nothing is filled until you enter it")}${rateCard}${thread}</span>`);
 }
 
-// The session date with how it stands. A date the client asked for is shown,
-// not hidden, and can be accepted by hand as the due date; the label never
-// calls a request confirmed. An older API sends no dateStatus.
+// The session date with how it stands. It is a field: a date the
+// photographer enters or accepts is theirs, becomes the due date and goes in
+// the description. A date the client only asked for is shown, never hidden,
+// and the label never calls a request confirmed. An older API sends no
+// dateStatus.
 function previewDateRow(session, dueDate) {
-  const label = DATE_STATUS_LABELS[session.dateStatus] ?? DATE_LABELS[session.dateConfidence] ?? "status not known";
-  const shown = session.date ? `${formatSessionDate(session.date) || session.date}` : "—";
+  const byHand = Array.isArray(session.overridden) && session.overridden.includes("date");
+  const label = byHand ? "set by you" : DATE_STATUS_LABELS[session.dateStatus] ?? DATE_LABELS[session.dateConfidence] ?? "status not known";
+  const input = `<input class="sxs-field-input" type="date" data-override-key="date" value="${esc(session.date ?? "")}" aria-label="Session date" />`;
+  const shown = session.date ? previewSub(formatSessionDate(session.date) || session.date) : "";
   const canAccept = session.date && session.dateStatus && session.dateStatus !== "confirmed" && !dueDate;
   const accept = canAccept
     ? `<button type="button" id="sxs-accept-date" class="sxs-link-btn">The client agreed to this date: use it as the due date</button>`
     : "";
-  return previewRow("Session date", `<span class="sxs-field-val">${esc(shown)}${previewSub(label)}${accept}</span>`);
+  return previewRow("Session date", `<span class="sxs-field-val">${input}${shown}${previewSub(label)}${accept}</span>`);
 }
 
-// Manual acceptance of a requested date: the reviewer puts it in the due-date
-// field, which stays editable. Nothing is sent anywhere.
+// Manual acceptance of a requested date against an API that cannot
+// recalculate: the reviewer puts it in the due-date field, which stays
+// editable. Nothing is sent anywhere.
 function acceptSessionDateAsDue(draft, root = document) {
   const input = root.querySelector('[data-invoice-key="dueDate"]');
   if (!input || !draft.session.date) return;
@@ -169,16 +229,19 @@ function buildInvoicePreview(draft) {
     previewRow("Description", previewTextarea("description", session.description, 5)),
     previewRow("Quantity", previewValue(String(session.quantity))),
     previewBaseRow(pricing),
+    previewPackageChoiceRow(session),
     previewPackageRow(session),
-    previewRow("Duration", previewValue(previewDuration(session))),
+    previewDurationRow(session),
+    previewAddOnRows(pricing),
     previewRow("Location", previewInput("location", session.location ?? "")),
     previewRow("Location source", previewValue(LOCATION_SOURCE_LABELS[session.locationSource] ?? session.locationSource)),
     previewRow("School", previewValue(session.school ?? "—")),
     previewRow("Travel", previewValue(travelSource)),
     previewRow("Travel fee", previewInput("travelCents", previewTravelAmount(pricing.travel), 'placeholder="enter a fee"')),
     previewRow("Total", `<span class="sxs-field-val" id="sxs-invoice-total">${esc(previewTotal(draft))}</span>`),
-    previewRow("Retainer", `<span class="sxs-field-val" id="sxs-invoice-deposit">${esc(previewMoney(previewSplit(pricing.totalCents, pricing).depositCents))}</span>`),
-    previewRow("Remaining", `<span class="sxs-field-val" id="sxs-invoice-remaining">${esc(previewMoney(previewSplit(pricing.totalCents, pricing).remainingCents))}</span>`),
+    previewRow("Retainer %", previewInput("retainerPercent", String(draftRetainerPercent(pricing)), 'inputmode="decimal" aria-label="Retainer percentage"')),
+    previewRow("Retainer", `<span class="sxs-field-val" id="sxs-invoice-deposit">${esc(previewMoney(previewSplit(pricing.totalCents, draftRetainerPercent(pricing)).depositCents))}</span>`),
+    previewRow("Remaining", `<span class="sxs-field-val" id="sxs-invoice-remaining">${esc(previewMoney(previewSplit(pricing.totalCents, draftRetainerPercent(pricing)).remainingCents))}</span>`),
     previewDateRow(session, draft.dueDate),
     previewTimeRows(session),
     previewRow("Due date", previewInput("dueDate", draft.dueDate ?? "", 'placeholder="left unchanged"')),
@@ -191,8 +254,8 @@ const LOCATION_LINE_RE = /^Location: .*$/m;
 
 // The description's own "Location:" line follows the Location field, so an
 // edited place is not written one way on the line item and another above it.
-// The total, retainer and balance follow the price and travel fields as they
-// are typed, so the panel never shows a total its own fields no longer add up to.
+// The total, retainer and balance follow the price, add-on, travel and
+// retainer-share fields as they are typed, so the panel never shows a total its own fields no longer add up to.
 function refreshInvoiceTotals(draft, root = document) {
   const { pricing } = readInvoicePreview(draft, root);
   const show = (id, text) => { const el = root.querySelector(id); if (el) el.textContent = text; };
@@ -211,9 +274,10 @@ function wireInvoicePreview(root = document, draft = null) {
     });
   }
   if (!draft) return;
-  for (const key of ["baseCents", "travelCents", "location"]) {
+  for (const key of ["baseCents", "travelCents", "retainerPercent", "location"]) {
     root.querySelector(`[data-invoice-key="${key}"]`)?.addEventListener("input", () => refreshInvoiceTotals(draft, root));
   }
+  for (const el of root.querySelectorAll("[data-addon-key]")) el.addEventListener("input", () => refreshInvoiceTotals(draft, root));
 }
 
 function parseCents(raw) {
@@ -259,12 +323,22 @@ function reviewedTime(session, location) {
   };
 }
 
+/** The retainer share typed in the panel; anything that is not 0 to 100 keeps the draft's own. */
+function reviewedRetainerPercent(raw, pricing) {
+  const typed = Number(String(raw ?? "").replace(/[^0-9.]/g, ""));
+  return String(raw ?? "").trim() && Number.isFinite(typed) && typed <= 100 ? typed : draftRetainerPercent(pricing);
+}
+
 /** The draft as edited in the panel. */
 function readInvoicePreview(draft, root = document) {
   const text = key => readPreviewField(root, key) ?? "";
   // A typed price always wins. With none typed, a confirmed base stands; an
   // unconfirmed one is no price at all (null), and the fill leaves it alone.
-  const baseCents = parseCents(text("baseCents")) ?? (basePriceUnconfirmed(draft.pricing) ? null : draft.pricing.baseCents);
+  // The session line is the package price plus the add-ons field.
+  const addOns = reviewedAddOns(draft.pricing, root);
+  const addOnCents = addOnsTotalCents(addOns);
+  const packageCents = parseCents(text("baseCents")) ?? (basePriceUnconfirmed(draft.pricing) ? null : draft.pricing.baseCents - draftAddOnCents(draft.pricing));
+  const baseCents = packageCents === null ? null : packageCents + addOnCents;
   const travel = reviewedTravel(draft.pricing.travel, parseCents(text("travelCents")), text("location"));
   const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(text("dueDate")) ? text("dueDate") : null;
   const totalCents = baseCents === null || travel.kind === "unknown" ? null : baseCents + (travel.amountCents ?? 0);
@@ -277,9 +351,13 @@ function readInvoicePreview(draft, root = document) {
     pricing: {
       ...draft.pricing,
       baseCents,
+      packageCents,
+      addOns,
+      addOnCents,
       travel,
       totalCents,
-      ...previewSplit(totalCents, draft.pricing),
+      retainerPercent: reviewedRetainerPercent(text("retainerPercent"), draft.pricing),
+      ...previewSplit(totalCents, reviewedRetainerPercent(text("retainerPercent"), draft.pricing)),
     },
     note: text("note") || draft.note,
     dueDate,
