@@ -23,8 +23,8 @@ const DRAFT_PREP_TIPS: PrepTip[] = [
 
 const categories = [
   { label: "Preparation", ids: [1, 2, 3] },
-  { label: "Clothing", ids: [4, 5, 6] },
-  { label: "Hair & Makeup", ids: [7, 8, 9] },
+  { label: "Clothing", ids: [4, 5, 6, 7] },
+  { label: "Hair & Makeup", ids: [8, 9] },
   { label: "Accessories & Props", ids: [10, 11, 12] },
   { label: "Day Of", ids: [13, 14] },
 ];
