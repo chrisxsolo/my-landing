@@ -14,6 +14,7 @@ export default function UploadQueue() {
     uploadStore.getServerSnapshot,
   );
   const [open, setOpen] = useState(true);
+  const [finishedOpen, setFinishedOpen] = useState(false);
   useEffect(() => {
     if (authed) uploadStore.initialize();
     uploadStore.setAuthenticated(authed);
@@ -22,6 +23,9 @@ export default function UploadQueue() {
   const active = rows.filter(
     (row) => !["ready", "failed", "canceled"].includes(row.state),
   ).length;
+  const failed = rows.filter((row) => row.state === "failed").length;
+  const needsAttention = active > 0 || failed > 0;
+  const expanded = needsAttention ? open : finishedOpen;
   return (
     <aside
       className={details.queue}
@@ -30,17 +34,42 @@ export default function UploadQueue() {
     >
       <div className={s.actions} style={{ justifyContent: "space-between" }}>
         <strong>
-          {active ? `${active} uploads in progress` : "Uploads complete"}
+          {active
+            ? `${active} uploads in progress`
+            : failed
+              ? "Uploads need attention"
+              : "Uploads complete"}
         </strong>
-        <button onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? "Minimize" : "Expand"}
-        </button>
+        <div className={s.actions}>
+          <button
+            onClick={() =>
+              needsAttention ? setOpen(!open) : setFinishedOpen(!finishedOpen)
+            }
+            aria-expanded={expanded}
+          >
+            {expanded ? "Minimize" : "Details"}
+          </button>
+          {!active && (
+            <button
+              className={details.queueDismiss}
+              onClick={() => uploadStore.clear()}
+              aria-label="Dismiss upload notification"
+              title="Dismiss upload notification"
+            >
+              ×
+            </button>
+          )}
+        </div>
       </div>
-      {open && (
+      {expanded && (
         <>
-          <p className={`${s.muted} ${s.small}`} style={{ margin: "10px 0" }}>
-            Keep this browser open until every photograph is ready. Your browser prepares the previews. After a refresh, reselect the same originals to resume.
-          </p>
+          {active > 0 && (
+            <p className={`${s.muted} ${s.small}`} style={{ margin: "10px 0" }}>
+              Keep this browser open until every photograph is ready. Your
+              browser prepares the previews. After a refresh, reselect the same
+              originals to resume.
+            </p>
+          )}
           <div className={s.actions}>
             <label className={s.small}>
               Simultaneous uploads{" "}
@@ -104,9 +133,13 @@ export default function UploadQueue() {
                     )}
                   </div>
                 )}
-                {["queued", "hashing", "uploading", "preparing", "reselect"].includes(
-                  row.state,
-                ) && (
+                {[
+                  "queued",
+                  "hashing",
+                  "uploading",
+                  "preparing",
+                  "reselect",
+                ].includes(row.state) && (
                   <button onClick={() => void uploadStore.cancel(row.id)}>
                     Cancel
                   </button>

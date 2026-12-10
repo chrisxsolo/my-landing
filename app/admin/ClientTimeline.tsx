@@ -98,7 +98,7 @@ export default function ClientTimeline({ inq, onUpdate }: Props) {
 
   return (
     <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${T.rowBorder}` }}>
-      <Link href={`/admin/galleries?inquiry=${inq.id}`} className="inline-block mb-3 text-xs underline">Client galleries for this inquiry →</Link>
+      <Link href={`/admin/galleries?inquiry=${inq.id}`} className="inline-block mb-3 text-xs underline" style={{ color: T.blue }}>Client galleries for this inquiry →</Link>
       {/* Progress bar */}
       <div className="flex items-center gap-2 mb-3">
         <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: T.inset }}>

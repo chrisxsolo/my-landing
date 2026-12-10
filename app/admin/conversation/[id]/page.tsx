@@ -1351,6 +1351,8 @@ export default function ConversationPage() {
         <div className="lg:sticky lg:top-[65px] space-y-4 conv-rise" style={{ animationDelay: "80ms" }}>
 
           <ContactCard
+            showToast={showToast}
+            refreshKey={refreshKey}
             inquiry={inquiry}
             status={status}
             copiedField={copiedField}

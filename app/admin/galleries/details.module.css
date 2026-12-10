@@ -3,20 +3,35 @@
   bottom: 18px;
   right: 18px;
   z-index: 90;
-  width: min(430px, calc(100vw - 36px));
-  background: var(--g-panel);
+  width: min(340px, calc(100vw - 36px));
+  background: color-mix(in srgb, var(--g-panel) 78%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: var(--g-ink);
   border: 1px solid var(--g-border);
   box-shadow: var(--g-shadow);
-  padding: 18px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.queueDismiss {
+  width: 28px;
+  height: 28px;
+  font-size: 22px;
+  line-height: 1;
+  border-radius: 6px;
+}
+.queueDismiss:hover,
+.queueDismiss:focus-visible {
+  background: var(--g-inset);
 }
 .queueRows {
-  max-height: 245px;
+  max-height: min(180px, 35vh);
   overflow: auto;
 }
 .queueRow {
   border-top: 1px solid var(--g-border);
-  padding: 12px 0;
+  padding: 8px 0;
   font-size: 11px;
 }
 .queue progress {

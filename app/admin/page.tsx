@@ -63,6 +63,7 @@ import BayAreaLocationsManager from "@/app/admin/BayAreaLocationsManager";
 import AnalyticsTab from "@/app/admin/AnalyticsTab";
 import QuickFormatTool from "@/app/admin/QuickFormatTool";
 import PaymentAnalyticsTab from "@/app/admin/PaymentAnalyticsTab";
+import ClientResources from "@/app/admin/ClientResources";
 import ClientTimeline from "@/app/admin/ClientTimeline";
 import BookingPaymentBadge from "@/app/admin/BookingPaymentBadge";
 import { requestPaymentCheck } from "@/lib/checkPaymentClient";
@@ -4149,6 +4150,7 @@ function AdminDashboard() {
                                     </div>
                                   )}
                                 </div>
+                                <ClientResources inquiryId={s.id} showToast={showToast} />
                                 <ClientTimeline
                                   inq={s}
                                   onUpdate={patch=>setInquiries(prev=>prev.map(x=>x.id===s.id?{...x,...patch}:x))}
