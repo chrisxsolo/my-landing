@@ -122,7 +122,7 @@ export const data: SchoolLandingData = {
   bestTime:
     "Sunrise and golden hour before sunset are my favorites. San Francisco's cloudy days are a real advantage, though: overcast skies soften the light, so morning, midday, and afternoon sessions can all work. When it's cloudy I lean toward starting earlier.",
   whatToWear:
-    "SF State's mix of architecture and greenery lets both neutral and saturated colors work, so bring the outfit you love. Pack a layer too: the west side of the city often runs cooler and breezier than downtown, especially if we add a waterfront location.",
+    "SF State graduates in my journal wore a white dress under the purple and gold gown, a navy blue dress with the gold stole, and a purple lace kebaya, so bring the outfit you love. Pack a layer too: the west side of the city often runs cooler and breezier than downtown, especially if we add a waterfront location.",
   faqs: [
     { q: "Is there a travel fee at SF State?", a: "No. SF State and the San Francisco locations in my guide are inside San Francisco city limits, where travel is included. Adding a location is a separate add-on." },
     { q: "Which SF State spot should I prioritize?", a: "The entrance sign at 19th and Holloway. It's the one I almost always include, and my SFSU photo location guide covers the other campus spots and my favorite San Francisco locations." },

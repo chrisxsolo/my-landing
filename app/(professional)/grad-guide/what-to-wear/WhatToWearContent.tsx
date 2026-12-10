@@ -6,13 +6,15 @@ import type { GradOutfitTip as OutfitTip } from "@/lib/gradGuideData";
 
 const DRAFT_OUTFITS: OutfitTip[] = [
   { id: 1, title: "Keep it simple — you're the focus", tip: "Your outfit should complement you, not compete with you. Solid colors, clean lines, and minimal patterns are always the right call. The more simple your outfit, the more timeless your photos will look.", icon: "✨", order: 1 },
-  { id: 2, title: "Go lighter to contrast your stole and gown", tip: "Graduation gowns and stoles tend to be dark and color-heavy. Wearing something lighter underneath — ivory, cream, soft white, blush, or light neutrals — creates a natural contrast that makes the whole look more balanced in photos.", icon: "🎨", order: 2 },
+  { id: 2, title: "Go lighter to contrast your stole and gown", tip: "Graduation gowns and stoles tend to be dark and color-heavy. Wearing something lighter underneath — ivory, cream, soft white, blush, or light neutrals — creates a natural contrast that makes the whole look more balanced in photos. Most of the graduates in my portfolio wore a white or cream dress under the stole for exactly this reason.", icon: "🎨", order: 2 },
   { id: 3, title: "Avoid busy prints entirely", tip: "Stripes, plaid, polka dots, florals, and anything with text or logos will fight for attention in your photos. The camera always finds the busiest thing in the frame — make sure that's you.", icon: "🚫", order: 3 },
   { id: 4, title: "Steam and hang everything the night before", tip: "Your gown will have fold lines from the package — take it out at least the night before. Hang it in the bathroom while you shower to let the steam work out the creases.", icon: "👔", order: 4 },
   { id: 5, title: "Try your full look together before the day", tip: "Put on your outfit, stole, gown, and shoes together at least once before your session. Make sure everything works as a complete look and nothing clashes.", icon: "🪞", order: 5 },
+  { id: 15, title: "Wear what tells your story", tip: "Graduates have worn a kebaya, a serape stole, doctoral regalia, and nursing scrubs with a stethoscope for part of their session. If something represents your culture, your degree, or the job you're headed to, bring it and we'll make time for it.", icon: "🧵", order: 6 },
   { id: 6, title: "Bring comfortable shoes for walking", tip: "We'll cover a lot of ground during the session. If you're wearing heels, bring a pair of flip-flops or flats as backup. Heels that sink into grass affect your posture and energy.", icon: "👠", order: 6 },
   { id: 7, title: "Exaggerate your makeup slightly for camera", tip: "Outdoor light and camera sensors flatten features more than you'd expect. Add more definition to your brows, a bit more contour, and go with matte over glossy finishes.", icon: "💄", order: 7 },
   { id: 8, title: "Go with a hairstyle you already know", tip: "This isn't the day to experiment with something new. Pick a style you've worn before and feel confident in. If you're booking a blowout, schedule it for the morning of your session.", icon: "💇", order: 8 },
+  { id: 14, title: "A dark suit works with any stole", tip: "A navy suit with brown leather oxfords and a paisley tie, and a black suit with a navy and gold stole, both photographed sharply in my sessions. Keep the shirt simple so the stole stays the focus.", icon: "🤵", order: 9 },
   { id: 10, title: "Get your haircut a few days before — not day of", tip: "A lot of guys don't love how they look immediately after a fresh cut. Get it done 2-3 days before your session so it has time to settle into its natural shape.", icon: "✂️", order: 10 },
   { id: 11, title: "Groom your facial hair before the shoot", tip: "If your beard or mustache is part of your look, keep it — just make sure it's clean and shaped. Trim it up a few days before.", icon: "🪒", order: 11 },
   { id: 12, title: "Jewelry works — smartwatches don't", tip: "Earrings, necklaces, rings, and bracelets all add to your look and photograph well. Leave the Apple Watch or Fitbit at home.", icon: "💍", order: 12 },
@@ -20,9 +22,9 @@ const DRAFT_OUTFITS: OutfitTip[] = [
 ];
 
 const categories = [
-  { label: "General", ids: [1, 2, 3, 4, 5] },
-  { label: "For Her", ids: [6, 7, 8, 9] },
-  { label: "For Him", ids: [10, 11] },
+  { label: "General", ids: [1, 2, 3, 4, 5, 15] },
+  { label: "For Her", ids: [6, 7, 8] },
+  { label: "For Him", ids: [14, 10, 11] },
   { label: "Accessories", ids: [12, 13] },
 ];
 

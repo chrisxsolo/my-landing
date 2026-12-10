@@ -1,5 +1,8 @@
 import type { SchoolLandingData } from "@/app/components/SchoolLandingTemplate";
 
+// Spots, timing, and outfits come from Chris's Santa Clara portfolio photos,
+// all taken around the Mission. Other parts of campus are offered as requests,
+// never described as spots he shoots.
 export const data: SchoolLandingData = {
   school: "Santa Clara University",
   schoolShort: "Santa Clara",
@@ -7,48 +10,37 @@ export const data: SchoolLandingData = {
   city: "Santa Clara, CA",
   metaTitle: "Santa Clara University Graduation Photographer",
   metaDescription:
-    "Graduation portraits at Santa Clara University by Chris Solorzano. Mission Santa Clara, the Rose Garden, palm-lined walkways — clean direction, fast communication, private gallery delivery.",
+    "Graduation portraits at Santa Clara University by Chris Solorzano. Golden hour sessions at the Mission, its fountain, and the rose-lined garden path, with guided posing and a private gallery.",
   canonicalPath: "/grads/santa-clara",
   heroTagline:
-    "Clean, directed graduation portraits around Santa Clara's most beautiful campus spots — Mission Santa Clara, the Rose Garden, and the palm-lined walkways. I guide every session so you always know what to do and the photos feel natural.",
+    "Graduation portraits at Santa Clara University around the Mission: the fountain out front and the rose-lined path beside it, at golden hour. I guide every session so you always know what to do and the photos feel natural.",
   bodyIntro:
-    "Santa Clara University is one of the most photogenic campuses in the South Bay — the historic Mission, manicured gardens, and Spanish-revival architecture give grad portraits a warm, timeless feel that very few Bay Area campuses can match. I've shot grad sessions across the South Bay and know which SCU spots hold the best light through the afternoon, which areas stay quiet on busy ceremony days, and how to route a session so you get real variety without ever feeling rushed.",
+    "At Santa Clara, my sessions have centered on the Mission. The cream walls, tile roofs, palm trees, and rose beds give SCU portraits a warm look that suits golden hour, and the spots sit close together, so the time goes to photos instead of walking. If there's another part of campus you want in your gallery, tell me when you inquire and we'll plan the route around it.",
   spots: [
     {
-      name: "Mission Santa Clara de Asís",
+      name: "Mission Fountain",
       description:
-        "The signature SCU landmark. The adobe facade and bell wall make a warm, instantly recognizable backdrop. Best in late afternoon when the light turns golden against the stucco.",
-      bestTime: "Late afternoon",
+        "The tiered fountain in front of the Mission, with the church soft in the background. It's where I've photographed the champagne spray at golden hour.",
+      bestTime: "Golden hour",
     },
     {
-      name: "Mission Gardens & Rose Garden",
+      name: "Rose-Lined Mission Path",
       description:
-        "Lush, manicured beds and mature roses just steps from the Mission. Soft, even light and plenty of color — ideal for close, editorial compositions.",
-      bestTime: "Morning to midday",
-    },
-    {
-      name: "Palm-Lined Walkway (The Alameda entrance)",
-      description:
-        "Tall palms and clean symmetry frame portraits beautifully down the central walkway. Strong depth and a polished, collegiate feel.",
-      bestTime: "Afternoon",
-    },
-    {
-      name: "Abby Sobrato Mall",
-      description:
-        "The open central lawn with mature trees and room to move. Works especially well for wide shots, group photos, and the classic cap-toss.",
-      bestTime: "Late afternoon",
+        "A paved path between rose beds that leads to an arched gateway with a cross above it. The roses add color on both sides, and it works well for a cap raise with a little movement.",
+      bestTime: "Golden hour",
     },
   ],
   sessionNote:
-    "Spring graduation season (June) books quickly — inquire early if you have a specific date in mind.",
+    "Santa Clara's commencement is in June, and dates near it book first. Send an inquiry early if you have a specific date in mind.",
   bestTime:
-    "Mission Santa Clara is at its best in late afternoon, when the light turns golden against the adobe and stucco. The Mission Gardens and Rose Garden hold soft, even light a little earlier, so we can start in the gardens and finish at the Mission as it glows.",
+    "Golden hour is when I've photographed Santa Clara graduates. Late in the day the low sun warms the Mission's cream walls and throws long shadows down the rose path, and the fountain sits in soft light for the champagne spray.",
   whatToWear:
-    "SCU's warm Spanish-revival architecture and lush gardens suit earth tones, cream, and soft jewel colors; the greenery and roses already give plenty of color, so a simpler outfit keeps the focus on you. The campus is flat and walkable, so most footwear works fine.",
+    "The Santa Clara graduates in my portfolio wore white dresses with the red SCU stole, which stands out against the Mission's cream walls and the roses. The paths around the Mission are paved, so heels are workable.",
   faqs: [
-    { q: "What are the best photo spots at Santa Clara University?", a: "Mission Santa Clara de Asís is the signature backdrop, along with the Mission Gardens and Rose Garden, the palm-lined Alameda walkway, and the open Abby Sobrato Mall." },
-    { q: "When's the best light at the Mission?", a: "Late afternoon — the golden light on the adobe facade is the sweet spot, while the gardens nearby stay soft and even a little earlier in the day." },
+    { q: "Where do you take graduation photos at Santa Clara University?", a: "Around the Mission. I've photographed graduates at the fountain in front of it and on the rose-lined path beside it. If you want other parts of campus in your photos, tell me when you inquire and we'll plan the route around them." },
+    { q: "When's the best light at the Mission?", a: "Golden hour. The low sun warms the cream walls and adds long shadows on the rose path, and the fountain sits in soft light." },
+    { q: "Can I pop champagne at my session?", a: "Yes, if you'd like that shot. I've photographed it beside the Mission fountain at golden hour. Bring the bottle, and I'll show you how to hold it and where to aim." },
     { q: "Can we shoot during SCU graduation season?", a: "Yes. June commencement is the busiest time, so reach out early if you'd like a session close to your ceremony date." },
-    { q: "Can family and friends join the session?", a: "Of course — group and family frames are part of most grad sessions, and I keep them quick and well-organized." },
+    { q: "Can family and friends join the session?", a: "Of course. Group and family frames are part of most grad sessions, and I keep them quick and well-organized." },
   ],
 };

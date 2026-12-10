@@ -1,5 +1,8 @@
 import type { SchoolLandingData } from "@/app/components/SchoolLandingTemplate";
 
+// Spots and outfits come from Chris's CSU East Bay portfolio photos and his
+// own East Bay Sign note on /grad-guide/campus-spots. No view, wind, or
+// commencement-date claims: none of them are backed by a session.
 export const data: SchoolLandingData = {
   school: "CSU East Bay",
   schoolShort: "CSUEB",
@@ -7,48 +10,44 @@ export const data: SchoolLandingData = {
   city: "Hayward, CA",
   metaTitle: "CSU East Bay Graduation Photographer | CSUEB",
   metaDescription:
-    "Graduation portraits at CSU East Bay by Chris Solorzano. Meiklejohn Hall, the Pioneer Heights, Main Street — guided sessions, fast turnaround, private gallery delivery.",
+    "Graduation portraits at CSU East Bay by Chris Solorzano. The East Bay sign, the Braddock Center, Meiklejohn Hall, and tree-lined campus paths, with guided posing and a private gallery.",
   canonicalPath: "/grads/csueb",
   heroTagline:
     "Graduation portraits at CSU East Bay with clear direction and a smooth, efficient session. I plan the campus route around light and timing so you're never standing around wondering what happens next.",
   bodyIntro:
-    "CSU East Bay's Hayward Hills campus has a mix of architectural variety and natural surroundings that photograph well year-round. The hillside setting creates some unique elevation and skyline framing opportunities not available on flat urban campuses. I know the spots that photograph best and how to route the session so we cover variety without wasting time.",
+    "At CSU East Bay, the East Bay letters sign is the one spot that says where you graduated at a glance. I've also photographed graduates outside the Braddock Center for Science and Innovation, on the concrete steps leading up to Meiklejohn Hall, and along the tree-lined paths between buildings, so one session can mix the sign, modern architecture, and greenery.",
   spots: [
     {
-      name: "Meiklejohn Hall",
+      name: "East Bay Sign",
       description:
-        "The main academic building with recognizable architecture. Steps, columns, and the surrounding plaza offer classic graduation portrait options.",
-      bestTime: "Afternoon",
+        "The large East Bay letters are the cleanest, most recognizable graduation photo spot on campus. It's simple and bold, and it tells people where you graduated right away. I use it for a few strong, intentional shots instead of a long sequence.",
     },
     {
-      name: "Student Union Area",
+      name: "Braddock Center for Science and Innovation",
       description:
-        "Central hub with open space and mixed shade. Works well for group shots and candid movement frames.",
-      bestTime: "Midday",
+        "A modern building with dark panels and glass. I photographed a graduate here in her gown and stole, holding a bouquet of red roses, with low sun across the walkway.",
     },
     {
-      name: "Pioneer Heights Overlook",
+      name: "Steps to Meiklejohn Hall",
       description:
-        "Elevated campus areas with views of the Bay. Adds geographic context and a different visual dimension to the gallery.",
-      bestTime: "Golden hour",
+        "Concrete steps that lead up toward Alexander Meiklejohn Hall. They work for walking shots, like climbing the steps with your gown over your shoulder.",
     },
     {
-      name: "Campus Greens",
+      name: "Tree-Lined Paths",
       description:
-        "Landscaped open areas with mature trees. Good for relaxed individual portraits away from the main architectural backdrops.",
-      bestTime: "Late afternoon",
+        "Paths under tall trees give a softer background than the buildings. I use them for back shots that show off your stole and for quieter portraits.",
     },
   ],
   sessionNote:
-    "Spring commencement at CSUEB typically falls in late May. Send an inquiry early if you need a specific date.",
+    "Dates near commencement book first. Send an inquiry early if you need a specific date.",
   bestTime:
-    "The Hayward Hills campus is built for golden hour — the elevation opens up Bay and skyline views that glow late in the day. Meiklejohn Hall and the central plazas photograph well in the afternoon, then we finish at the Pioneer Heights overlook as the sun drops for the wide, editorial frames.",
+    "I plan CSU East Bay sessions for the last couple of hours before sunset, the same as most of my campus sessions. The low sun is softer on your face than midday light, and it adds long shadows and warm highlights around the buildings. Actual light always depends on the season, the weather, and shade.",
   whatToWear:
-    "With big sky and Bay views behind you, mid-tone and warmer colors stand out against the blue backdrop. The hilltop gets breezy in the late afternoon, so structured fabrics and a light layer hold up better than anything that catches the wind.",
+    "The CSUEB graduates in my portfolio wore black: a black dress with a serape stole, and the black gown with an orange and green stole. A dark outfit lets the stole colors stand out, so bring every stole and cord you've earned. Block heels or flats are the easier choice for the paths and steps.",
   faqs: [
-    { q: "What makes CSU East Bay good for grad photos?", a: "The hilltop setting — few Bay Area campuses offer the elevation and skyline views you get from Pioneer Heights. It adds a sense of place you can't get on a flat urban campus." },
-    { q: "When's the best time of day to shoot at CSUEB?", a: "Golden hour, hands down. The late-afternoon light on the hills and the Bay views behind you are hard to beat for wide, editorial portraits." },
-    { q: "What are the main photo spots on campus?", a: "Meiklejohn Hall, the Student Union area, the Campus Greens, and the Pioneer Heights overlook for the skyline shots." },
-    { q: "When should I book for CSUEB commencement?", a: "Spring commencement is usually late May, so send an inquiry early if you need a specific date during that window." },
+    { q: "What are the main photo spots at CSU East Bay?", a: "The East Bay letters sign, the Braddock Center for Science and Innovation, the steps leading up to Meiklejohn Hall, and the tree-lined paths between buildings." },
+    { q: "Which CSUEB spot should I prioritize?", a: "The East Bay sign. It's the clearest photo of where you graduated. It gives less variety than the buildings do, so I take a few strong frames there and spend the rest of the session at the other spots." },
+    { q: "What should I bring to a CSUEB session?", a: "Every stole and cord you've earned. Graduates I've photographed here wore a serape stole, a First Generation stole, and an orange and green stole, and one brought a bouquet of red roses." },
+    { q: "When should I book for CSUEB commencement?", a: "Dates near commencement book first, so send an inquiry early if you need a specific date during that window." },
   ],
 };

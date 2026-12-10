@@ -103,11 +103,11 @@ export const data: SchoolLandingData = {
     },
   ],
   sessionNote:
-    "Graduation week is the busiest stretch on campus, and the landmarks get crowded. If your schedule is flexible, a date before the celebrations makes it easier to get clean backgrounds. If you need a date near your ceremony, send an inquiry early.",
+    "Graduation week is the busiest stretch on campus, and the landmarks get crowded. If your schedule is flexible, a date before the celebrations makes it easier to get clean backgrounds. If you need a date near your ceremony, send an inquiry early. A fall-semester session I photographed was noticeably calmer than peak spring season, which made moving between spots easier.",
   bestTime:
     "My favorite times at SJSU are golden hour, shortly before sunset, and sunrise. The lower sun gives softer, warmer, more flattering light. I avoid midday when possible because direct overhead sun creates harsh shadows on the face. Actual light always depends on the season, the weather, and shade.",
   whatToWear:
-    "SJSU's red-brick architecture and green quad pair well with neutral and jewel tones — very bright reds can compete with the brick, so cooler colors tend to stand out more. A clean, structured outfit under the gown reads sharp for the formal Tower Hall shots.",
+    "SJSU graduates in my journal wore a fitted white dress with white platforms, a white midi dress with an embroidered sash, and a navy suit with brown oxfords and a paisley tie. White and navy both stand out against the red brick and the blue SJSU sign, and the blue and gold stole reads clearly over either. If you have a second stole from a club, fraternity, or sorority, bring it and we'll switch partway through.",
   faqs: [
     { q: "What are the must-have photo spots at SJSU?", a: "The SJSU sign, Tower Hall Lawn, and the front of the Student Union on 7th Street. My SJSU photo location guide covers all five spots I recommend, plus the best time of day and a one-hour route." },
     { q: "Can we shoot during SJSU graduation week?", a: "Yes, but I recommend avoiding the busiest days when you can, because the popular landmarks get crowded. If you need a date near your ceremony, send an inquiry early." },
