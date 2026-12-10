@@ -9,7 +9,7 @@ import { sanitizeHeader } from "@/lib/gmailMime";
 import { C } from "@/lib/colors";
 import { INVOICE_SETTINGS_TABLE } from "@/lib/invoices/constants";
 import { checked } from "./http";
-import { requirePhoto } from "./store";
+import { galleryCover } from "./media";
 import { getGalleryStorage } from "./storage";
 import type { Gallery } from "./types";
 import type { DeliveryDraft } from "./delivery";
@@ -36,8 +36,9 @@ export async function readDeliveryCover(
   gallery: Gallery,
   include: boolean,
 ): Promise<CoverAttachment | null> {
-  if (!include || !gallery.cover_photo_id) return null;
-  const photo = await requirePhoto(db, gallery.id, gallery.cover_photo_id);
+  if (!include) return null;
+  const photo = await galleryCover(db, gallery);
+  if (!photo) return null;
   const item = photo.derivatives.preview;
   if (
     photo.status !== "ready" ||
@@ -105,7 +106,7 @@ export function renderDelivery(
 }
 export function deliveryMime(
   from: string,
-  draft: DeliveryDraft,
+  draft: Pick<DeliveryDraft, "recipient" | "subject">,
   content: { text: string; html: string },
   cover: CoverAttachment | null,
 ) {

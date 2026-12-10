@@ -95,17 +95,15 @@ async function sessionCookie(
 ): Promise<NextResponse> {
   const token = randomBytes(32).toString("base64url");
   checked(
-    await db
-      .from(T.access)
-      .insert({
-        token_hash: tokenHash(token),
-        gallery_id: gallery.id,
-        access_version: gallery.access_version,
-        kind: "session",
-        email,
-        verified_client: verified,
-        expires_at: new Date(Date.now() + 24 * 3600_000).toISOString(),
-      }),
+    await db.from(T.access).insert({
+      token_hash: tokenHash(token),
+      gallery_id: gallery.id,
+      access_version: gallery.access_version,
+      kind: "session",
+      email,
+      verified_client: verified,
+      expires_at: new Date(Date.now() + 24 * 3600_000).toISOString(),
+    }),
   );
   const response = galleryJson({ ok: true });
   response.cookies.set(GALLERY_COOKIE + gallery.id, token, {
@@ -127,6 +125,17 @@ export async function openGallery(
   if (!canOpenGallery(gallery))
     throw new GalleryError("Gallery unavailable.", 404);
   const attemptKey = await rateLimit(db, req, gallery, "access");
+  if (gallery.privacy === "password") {
+    if (!input.password && input.token)
+      throw new GalleryError(
+        "Enter the collection password from your email.",
+        401,
+      );
+    if (!(await verifySecret(input.password ?? "", gallery.password_hash)))
+      throw new GalleryError("The collection password is not valid.", 403);
+    await clearAttempts(db, attemptKey);
+    return sessionCookie(db, gallery, "", false);
+  }
   if (input.token) {
     const invite = checked(
       await db
@@ -150,13 +159,6 @@ export async function openGallery(
     });
     return sessionCookie(db, gallery, invite.email, invite.verified_client);
   }
-  if (
-    gallery.privacy === "password" &&
-    (await verifySecret(input.password ?? "", gallery.password_hash))
-  ) {
-    await clearAttempts(db, attemptKey);
-    return sessionCookie(db, gallery, "", false);
-  }
   throw new GalleryError("The password or private link is not valid.", 403);
 }
 export async function createInvite(db: SupabaseClient, gallery: Gallery) {
@@ -165,19 +167,19 @@ export async function createInvite(db: SupabaseClient, gallery: Gallery) {
       "Publish the gallery before creating a client access link.",
       409,
     );
+  if (gallery.privacy === "password")
+    return { path: `/gallery/${gallery.slug}`, expires_in_days: 14 };
   const token = randomBytes(32).toString("base64url");
   checked(
-    await db
-      .from(T.access)
-      .insert({
-        token_hash: tokenHash(token),
-        gallery_id: gallery.id,
-        access_version: gallery.access_version,
-        kind: "invite",
-        email: gallery.client_email,
-        verified_client: false,
-        expires_at: new Date(Date.now() + 14 * 86400_000).toISOString(),
-      }),
+    await db.from(T.access).insert({
+      token_hash: tokenHash(token),
+      gallery_id: gallery.id,
+      access_version: gallery.access_version,
+      kind: "invite",
+      email: gallery.client_email,
+      verified_client: false,
+      expires_at: new Date(Date.now() + 14 * 86400_000).toISOString(),
+    }),
   );
   await activity(db, gallery.id, "access_link_created");
   // A possession link identifies the intended recipient but is never called email-verified.

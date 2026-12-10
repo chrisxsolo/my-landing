@@ -52,7 +52,7 @@ export async function publicGallery(
     require_download_email: gallery.require_download_email,
   };
 }
-async function galleryCover(db: SupabaseClient, gallery: Gallery) {
+export async function galleryCover(db: SupabaseClient, gallery: Gallery) {
   if (gallery.cover_photo_id) {
     const selected = checked(
       await db

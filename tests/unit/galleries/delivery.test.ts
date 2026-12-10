@@ -40,6 +40,7 @@ vi.mock("@/lib/galleries/store", () => ({
   activity: mocks.activity,
   requirePhoto: mocks.photo,
 }));
+vi.mock("@/lib/galleries/media", () => ({ galleryCover: mocks.photo }));
 vi.mock("@/lib/galleries/storage", () => ({
   getGalleryStorage: () => ({ get: mocks.get }),
 }));

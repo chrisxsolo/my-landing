@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { AdminGallery, GallerySet } from "@/lib/galleries/types";
 import { galleryApi, errorMessage } from "@/lib/galleries/client/api";
 import { uploadStore } from "@/lib/galleries/client/uploadStore";
+import GalleryShareDialog from "./GalleryShareDialog";
 import PurgeProgress from "./PurgeProgress";
 import EditorTabs from "./EditorTabs";
 import { Shell, Modal, s } from "./ui";
@@ -30,7 +31,8 @@ export default function GalleryEditor({ id }: { id: string }) {
   }, []);
   const load = useCallback(async () => {
     const result = await galleryApi<EditorData>(`/api/admin/galleries/${id}`);
-    if (["deleted", "archived"].includes(result.gallery.status)) uploadStore.cancelGallery(id);
+    if (["deleted", "archived"].includes(result.gallery.status))
+      uploadStore.cancelGallery(id);
     setData(result);
   }, [id]);
   useEffect(() => {
@@ -70,16 +72,6 @@ export default function GalleryEditor({ id }: { id: string }) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
-    }
-  }
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(share);
-      setToast("Secure link copied");
-    } catch (e) {
-      setError(
-        `Copy failed. Select and copy the link below. ${errorMessage(e)}`,
-      );
     }
   }
   if (!data)
@@ -318,28 +310,13 @@ export default function GalleryEditor({ id }: { id: string }) {
         </Modal>
       )}
       {share && (
-        <Modal title="Share this gallery" close={() => setShare("")}>
-          <p className={s.muted}>
-            This secure invitation is valid for 14 days. Anyone you give it to
-            can open the gallery. No email has been sent.
-          </p>
-          <label className={s.field} style={{ marginTop: 20 }}>
-            Secure gallery link
-            <input
-              readOnly
-              className={s.input}
-              value={share}
-              onFocus={(e) => e.target.select()}
-            />
-          </label>
-          <button
-            className={`${s.button} ${s.primary}`}
-            style={{ marginTop: 20 }}
-            onClick={() => void copy()}
-          >
-            Copy secure link
-          </button>
-        </Modal>
+        <GalleryShareDialog
+          gallery={gallery}
+          link={share}
+          close={() => setShare("")}
+          showToast={showToast}
+          reload={load}
+        />
       )}
     </Shell>
   );
