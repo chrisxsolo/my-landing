@@ -199,6 +199,14 @@ describe("couples packages", () => {
     )).toMatchObject({ status: "ok", total: price });
   });
 
+  it("prices an engaged couple's mini session as the engagement mini, not the 90-minute session", () => {
+    const message = "My fiancée and I recently got engaged! We're interested in your mini session around sunset.";
+    expect(catalogSessionTotalCents({ session_type: "Couples Session", message, school: null, location: "Pier 7" }))
+      .toBe(couples.engagementMini.price * 100);
+    expect(catalogSessionTotalCents({ session_type: "Engagement", message: "our mini schnauzer is coming along", school: null, location: null }))
+      .toBe(couples.packages.engagement.price * 100);
+  });
+
   it("matches the extension's flat rates", () => {
     expect(pixieset.flatRates.couples).toBe(couples.packages["1hr"].price);
     expect(pixieset.flatRates.engagement).toBe(couples.packages.engagement.price);
