@@ -63,6 +63,15 @@ export const SECURITY_HEADERS = [
   { key: CSP_HEADER_NAME, value: buildContentSecurityPolicy({ dev: process.env.NODE_ENV === "development" }) },
 ];
 
+// Pages and files a client opens with a private signed link. The address is
+// the access, so it is never cached, never indexed, and never sent anywhere
+// as a referrer (fonts, the Venmo link, a QR image).
+export const PRIVATE_DOCUMENT_HEADERS = [
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+  { key: "Cache-Control", value: "private, no-store" },
+];
+
 const nextConfig: NextConfig = {
   // Keep local development output away from the default `.next` folder,
   // which has been getting into a corrupted state on this machine.
@@ -91,6 +100,8 @@ const nextConfig: NextConfig = {
       { source: "/(.*)", headers: SECURITY_HEADERS },
       // Later rules override earlier ones for the same header key on a matching path.
       { source: "/admin/:path*", headers: [{ key: "Permissions-Policy", value: ADMIN_PERMISSIONS_POLICY }] },
+      { source: "/invoice/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
+      { source: "/api/invoice/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
     ];
   },
   async redirects() {

@@ -23,12 +23,24 @@ describe("security headers", () => {
   // other device API off and public pages keep the microphone off too.
   it("allow the microphone only for the admin's own origin", async () => {
     const rules = await nextConfig.headers!();
-    expect(rules).toHaveLength(2);
+    expect(rules.filter((rule) => rule.headers.some((header) => header.key === "Permissions-Policy"))).toHaveLength(2);
     const policy = (rule: (typeof rules)[number]) => rule.headers.find((header) => header.key === "Permissions-Policy")?.value ?? "";
     expect(policy(rules[0])).toBe("camera=(), microphone=(), geolocation=()");
     expect(rules[1].source).toBe("/admin/:path*");
     expect(rules[1].headers).toHaveLength(1);
     expect(policy(rules[1])).toBe("camera=(), microphone=(self), geolocation=()");
+  });
+
+  // A client's invoice link is its own access: the address must not reach a
+  // font host, a payment app or a search index.
+  it("keep private client documents out of referrers, caches and search", async () => {
+    const rules = await nextConfig.headers!();
+    for (const source of ["/invoice/:path*", "/api/invoice/:path*"]) {
+      const headers = Object.fromEntries((rules.find((rule) => rule.source === source)?.headers ?? []).map((header) => [header.key, header.value]));
+      expect(headers, source).toEqual({ "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "private, no-store" });
+    }
+    // They come after the catch-all, so their Referrer-Policy is the one that applies.
+    expect(rules.findIndex((rule) => rule.source === "/invoice/:path*")).toBeGreaterThan(0);
   });
 
   it("the policy allows what the site loads and nothing broader", () => {

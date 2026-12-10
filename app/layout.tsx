@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DEFAULT_SOCIAL_IMAGE, SITE_NAME } from "@/lib/seo/siteMetadata";
 import { DM_Sans } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
+import { SiteAnalytics } from "./SiteAnalytics";
 import { preconnect, prefetchDNS } from "react-dom";
 import "./globals.css";
 
@@ -52,7 +52,7 @@ export default function RootLayout({
     <html lang="en" className="scroll-smooth" data-scroll-behavior="smooth">
       <body className={`${dmSans.variable} font-sans antialiased`}>
         {children}
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );
