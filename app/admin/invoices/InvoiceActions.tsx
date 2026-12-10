@@ -28,10 +28,10 @@ interface Props {
   remindersEnabled: boolean;
   pdfUrl: string;
   on: InvoiceActionHandlers;
+  onDone: () => void;
+  onDesign: () => void;
 }
 
-const linkStyle = { borderRadius: "var(--invoice-input-radius, 9999px)", background: T.inset, color: T.ink, border: `1px solid ${T.borderStrong}` } as const;
-const linkClass = "rounded-full px-4 py-2 text-sm font-semibold";
 
 function VoidDialog({ number, onClose, onConfirm }: { number: number; onClose: () => void; onConfirm: (reason: string) => void }) {
   const [reason, setReason] = useState("");
@@ -49,13 +49,21 @@ function VoidDialog({ number, onClose, onConfirm }: { number: number; onClose: (
   );
 }
 
-function MoreMenu({ detail, busy, dirty, on, onVoid }: Pick<Props, "detail" | "busy" | "dirty" | "on"> & { onVoid: () => void }) {
+function MoreMenu({ detail, busy, dirty, ready, remindersEnabled, pdfUrl, on, onVoid }: Omit<Props, "onDone" | "onDesign"> & { onVoid: () => void }) {
   const { invoice } = detail.record;
   const draft = invoice.status === "draft";
   return (
     <details className="relative">
-      <summary className={`${linkClass} cursor-pointer list-none`} style={linkStyle}>Actions ▾</summary>
-      <div className="absolute right-0 z-20 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
+      <summary className="cursor-pointer list-none px-2 py-3 text-base" style={{ color: T.inkSoft }}>Actions ▾</summary>
+      <div className="absolute left-0 md:left-auto md:right-0 z-20 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
+        {dirty && <Button small kind="quiet" className="text-left" onClick={on.discard} disabled={busy}>Discard changes</Button>}
+        {draft && <Button small kind="quiet" className="text-left" disabled={dirty || busy || !ready} onClick={() => on.email("invoice")}>Review &amp; send…</Button>}
+        {draft && <Button small kind="quiet" className="text-left" disabled={dirty || busy || !ready} onClick={on.issue}>Issue without emailing</Button>}
+        {invoice.status === "sent" && <Button small kind="quiet" className="text-left" disabled={dirty || busy} onClick={on.copyLink}>Copy client link</Button>}
+        {invoice.status === "sent" && <Button small kind="quiet" className="text-left" disabled={dirty || busy} onClick={() => on.email("invoice")}>Email invoice…</Button>}
+        {invoice.status === "sent" && detail.standing.paidCents > 0 && <Button small kind="quiet" className="text-left" disabled={dirty || busy} onClick={() => on.email("receipt")}>Email receipt…</Button>}
+        {remindersEnabled && invoice.status === "sent" && detail.standing.outstandingCents > 0 && <Button small kind="quiet" className="text-left" disabled={dirty || busy} onClick={() => on.email("reminder")}>Draft reminder…</Button>}
+        {!dirty && <a href={pdfUrl} target="_blank" rel="noreferrer" className="px-3 py-1 text-xs" style={{ color: T.inkSoft }}>Download PDF</a>}
         {draft && invoice.inquiry_id !== null && <Button small kind="quiet" className="text-left" disabled={busy || dirty} onClick={on.recalculate}>Recalculate from the booking</Button>}
         {invoice.status === "sent" && <Button small kind="quiet" className="text-left" disabled={busy} onClick={on.rotateLink}>Replace the client link</Button>}
         <Button small kind="quiet" className="text-left" disabled={busy || dirty} title={dirty ? "Save or discard your changes first" : undefined} onClick={on.duplicate}>Duplicate as a new draft</Button>
@@ -67,33 +75,17 @@ function MoreMenu({ detail, busy, dirty, on, onVoid }: Pick<Props, "detail" | "b
   );
 }
 
-export function InvoiceActions({ detail, dirty, busy, ready, remindersEnabled, pdfUrl, on }: Props) {
+export function InvoiceActions(props: Props) {
   const [voiding, setVoiding] = useState(false);
-  const { record, standing, linkPath } = detail;
-  const { status } = record.invoice;
-  const sendable = !dirty && !busy && ready;
+  const { detail, dirty, busy, on, onDone, onDesign } = props;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {dirty && <Button kind="primary" disabled={busy} onClick={on.save}>{busy ? "Saving…" : "Done · save changes"}</Button>}
-      {dirty && <Button kind="quiet" disabled={busy} onClick={on.discard}>Discard</Button>}
-      {status === "draft" && !dirty && (
-        <>
-          <Button kind="primary" disabled={!sendable} onClick={() => on.email("invoice")} title={ready ? undefined : "Fix what is listed under “Not ready to send” first"}>Review &amp; send…</Button>
-          <Button disabled={!sendable} onClick={on.issue}>Issue without emailing</Button>
-        </>
-      )}
-      {status === "sent" && !dirty && (
-        <>
-          <Button onClick={on.copyLink}>Copy client link</Button>
-          <Button disabled={busy} onClick={() => on.email("invoice")}>Email invoice…</Button>
-          {standing.paidCents > 0 && <Button disabled={busy} onClick={() => on.email("receipt")}>Email receipt…</Button>}
-          {remindersEnabled && standing.outstandingCents > 0 && <Button disabled={busy} onClick={() => on.email("reminder")}>Draft reminder…</Button>}
-        </>
-      )}
-      {linkPath && !dirty && <a href={linkPath} target="_blank" rel="noreferrer" className={linkClass} style={linkStyle}>{status === "draft" ? "Preview client page" : "Open client page"}</a>}
-      {!dirty && <a href={pdfUrl} target="_blank" rel="noreferrer" className={linkClass} style={linkStyle}>PDF</a>}
-      <MoreMenu detail={detail} busy={busy} dirty={dirty} on={on} onVoid={() => setVoiding(true)} />
-      {voiding && <VoidDialog number={record.invoice.invoice_number} onClose={() => setVoiding(false)} onConfirm={(reason) => { setVoiding(false); on.voidInvoice(reason); }} />}
+    <div className="flex flex-wrap items-center gap-5 md:gap-10">
+      <MoreMenu {...props} onVoid={() => setVoiding(true)} />
+      <button type="button" onClick={onDesign} className="py-3 text-base" style={{ color: T.inkSoft }}>Edit Design</button>
+      {detail.linkPath && !dirty ? <a href={detail.linkPath} target="_blank" rel="noreferrer" className="py-3 text-base" style={{ color: T.inkSoft }}>Preview</a>
+        : <button type="button" disabled className="py-3 text-base opacity-50" title="Save changes before previewing">Preview</button>}
+      <button type="button" disabled={busy} onClick={onDone} className="min-w-28 px-8 py-3 text-base font-semibold disabled:opacity-50" style={{ background: T.action, color: T.actionText }}>{busy ? "Saving…" : "Done"}</button>
+      {voiding && <VoidDialog number={detail.record.invoice.invoice_number} onClose={() => setVoiding(false)} onConfirm={reason => { setVoiding(false); on.voidInvoice(reason); }} />}
     </div>
   );
 }

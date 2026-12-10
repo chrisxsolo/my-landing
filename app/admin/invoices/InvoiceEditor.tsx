@@ -2,7 +2,10 @@
 // A paper-style invoice workspace with payment history below the editable form.
 
 import { useRef, useState } from "react";
-import { T, editorPaperStyle } from "./editorTheme";
+import { T } from "./editorTheme";
+import { InvoiceWorkspace } from "./InvoiceWorkspace";
+import { useInvoiceToast } from "./useInvoiceToast";
+import styles from "./invoiceWorkspace.module.css";
 import { InvoiceFormSections, InvoiceAdvancedOptions } from "./InvoiceFormSections";
 import { formatCents } from "@/lib/invoices/money";
 import { InvoiceActions, type InvoiceActionHandlers } from "./InvoiceActions";
@@ -113,34 +116,38 @@ function MoneyColumn({ id, detail, editor, onRecord }: { id: string; detail: Inv
 }
 
 export function InvoiceEditor(props: Props) {
-  const { id, showToast, onBack, onChanged, onOpenSettings } = props;
+  const { id, onBack, onChanged, onOpenSettings } = props;
+  const { showToast, notice } = useInvoiceToast(props.showToast);
   const editor = useInvoiceEditor(id, showToast, onChanged);
   const [emailKind, setEmailKind] = useState<EmailKind | null>(null);
   const [recording, setRecording] = useState<{ report: InvoicePaymentReportRow | null } | null>(null);
-  const handlers = useHandlers(editor, props, setEmailKind);
+  const handlers = useHandlers(editor, { ...props, showToast }, setEmailKind);
   const { detail, form, check } = editor;
-  if (!detail || !form || !check) return <p className="py-10 text-center text-sm" style={{ color: T.inkSoft }}>Loading invoice…</p>;
+  if (!detail || !form || !check) return <InvoiceWorkspace><button type="button" onClick={onBack} className="m-6 p-2">← Back to invoices</button><p className="py-20 text-center" style={{ color: T.inkSoft }}>Loading invoice…</p>{notice}</InvoiceWorkspace>;
 
   const { invoice } = detail.record;
   const isVoid = invoice.status === "void";
   const ready = check.blockers.length === 0 && detail.settingsProblems.length === 0;
   const back = () => { if (!editor.dirty || window.confirm("Leave without saving your changes?")) onBack(); };
   return (
-    <div className="px-4 py-6 md:px-8 md:py-8" style={editorPaperStyle}>
-      <div className="mb-10 flex flex-wrap items-center justify-between gap-5 border-b pb-6" style={{ borderColor: T.border }}>
-        <div>
-          <button type="button" onClick={back} className="text-xs font-semibold" style={{ color: T.inkSoft }}>← Invoices</button>
-          <h2 className="flex flex-wrap items-center gap-3 text-3xl" style={{ color: T.ink, fontFamily: T.display }}>
+    <InvoiceWorkspace>
+      {notice}
+      <header className={styles.header}>
+        <div className="flex items-center gap-5">
+          <button type="button" aria-label="Back to invoices" onClick={back} className="p-2 text-2xl" style={{ color: T.inkFaint }}>←</button>
+          <div><h2 className="flex flex-wrap items-center gap-4 text-[22px] font-medium" style={{ color: T.inkSoft }}>
             Invoice #{invoice.invoice_number} <StatusChip status={detail.standing.display} />{invoice.is_practice && <PracticeBadge />}
-          </h2>
-          <p className="text-sm" style={{ color: T.inkSoft }}>{invoice.client_name || "No client yet"}{editor.dirty ? " · unsaved changes" : ""}</p>
+          </h2><p className="mt-1 text-base" style={{ color: T.inkFaint }}>{invoice.service_label || "No project"}{editor.dirty ? " · Unsaved changes" : ""}</p></div>
         </div>
-        <InvoiceActions detail={detail} dirty={editor.dirty} busy={editor.busy} ready={ready} remindersEnabled={detail.remindersEnabled} pdfUrl={invoicesApi.pdfUrl(id)} on={handlers} />
-      </div>
-      <EditorNotices detail={detail} dirty={editor.dirty} />
-      <div className="mx-auto max-w-5xl space-y-12 py-6 md:py-10">
+        <InvoiceActions detail={detail} dirty={editor.dirty} busy={editor.busy} ready={ready} remindersEnabled={detail.remindersEnabled} pdfUrl={invoicesApi.pdfUrl(id)} on={handlers}
+          onDone={() => { if (editor.dirty) void editor.save().then(saved => { if (saved) onBack(); }); else onBack(); }}
+          onDesign={() => { if (!editor.dirty || window.confirm("Leave without saving your changes?")) onOpenSettings(); }} />
+      </header>
+
+      <div className={styles.content}>
+        <EditorNotices detail={detail} dirty={editor.dirty} />
         <fieldset disabled={isVoid || editor.busy} className="min-w-0 space-y-10">
-          {!isVoid && (
+          {!isVoid && (check.blockers.length > 0 || check.warnings.length > 0 || detail.settingsProblems.length > 0 || (invoice.status === "draft" && (invoice.pricing_snapshot?.warnings.length ?? 0) > 0)) && (
             <InvoiceChecks check={check} settingsProblems={detail.settingsProblems} onOpenSettings={onOpenSettings} issued={invoice.status === "sent"}
               resolverWarnings={invoice.status === "draft" ? invoice.pricing_snapshot?.warnings ?? [] : []}
               onResolve={(reason) => editor.setFields({ review_reasons: form.fields.review_reasons.filter((entry) => entry !== reason) })} />
@@ -148,7 +155,7 @@ export function InvoiceEditor(props: Props) {
           <InvoiceFormSections editor={editor} form={form} practice={invoice.is_practice === true} />
           <div className="pt-10"><InvoiceAdvancedOptions editor={editor} form={form} onOpenSettings={() => { if (!editor.dirty || window.confirm("Leave without saving your changes?")) onOpenSettings(); }} /></div>
         </fieldset>
-        <details className="border-t pt-6" style={{ borderColor: T.border }}><summary className="cursor-pointer text-lg font-semibold">Payments &amp; history</summary><div className="pt-6" style={{ ...editorPaperStyle }}><MoneyColumn id={id} detail={detail} editor={editor} onRecord={(report) => setRecording({ report })} /></div></details>
+        <details className="border-t pt-6" style={{ borderColor: T.border }}><summary className="cursor-pointer text-lg font-semibold">Payments &amp; history</summary><div className="pt-6"><MoneyColumn id={id} detail={detail} editor={editor} onRecord={(report) => setRecording({ report })} /></div></details>
       </div>
       {emailKind && (
         <InvoiceEmailDialog invoiceId={id} kind={emailKind} issues={invoice.status === "draft"} onClose={() => { setEmailKind(null); void editor.reload(); }}
@@ -165,6 +172,6 @@ export function InvoiceEditor(props: Props) {
             void editor.reload();
           }} />
       )}
-    </div>
+    </InvoiceWorkspace>
   );
 }

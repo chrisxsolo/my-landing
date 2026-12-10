@@ -4,7 +4,7 @@
 // sent until Send is pressed, and one key per dialog means it sends once.
 
 import { useEffect, useState } from "react";
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import { errorMessage, invoicesApi, type EmailKind, type EmailPreviewResponse } from "./invoicesApi";
 import { Button, Dialog, Field, inputClass, inputStyle, Notice, TextField } from "./ui";
 

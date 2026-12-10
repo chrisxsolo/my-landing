@@ -1,6 +1,6 @@
 // The mark a practice invoice or contract carries everywhere in the admin.
 
-import { T } from "@/app/admin/adminTheme";
+import { T } from "../invoices/editorTheme";
 import { PRACTICE_BADGE, PRACTICE_NOTICE } from "@/lib/practice/constants";
 import { Notice } from "../invoices/ui";
 

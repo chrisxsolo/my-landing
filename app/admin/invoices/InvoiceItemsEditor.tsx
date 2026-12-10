@@ -2,7 +2,7 @@
 // The invoice's lines: add, edit, remove and reorder. Prices are whole cents;
 // add-ons can be dropped in at their rate-card price.
 
-import { C } from "@/lib/colors";
+import styles from "./invoiceWorkspace.module.css";
 import { T } from "./editorTheme";
 import { INVOICE_ITEM_KINDS, MAX_ITEM_QUANTITY, type InvoiceItemKind } from "@/lib/invoices/constants";
 import { formatCents, lineAmountCents } from "@/lib/invoices/money";
@@ -30,13 +30,13 @@ function LineRow({ item, index, count, onEdit, onMove, onRemove }: {
   const label = `Line ${index + 1}`;
   const discount = item.kind === "discount";
   return (
-    <li className="p-4 md:p-6" style={{ background: C.document.inset }}>
-      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_5rem_8rem_7rem]">
-        <div className="min-w-0">
+    <li className={styles.itemRow}>
+      <div className={styles.itemGrid}>
+        <div className={styles.itemDetails}>
           <input aria-label={`${label} item name`} value={item.name} placeholder="Item name (required)" onChange={(event) => onEdit({ name: event.target.value })}
-            className={`${inputClass} font-medium`} style={inputStyle} />
-          <textarea aria-label={`${label} description`} rows={item.description ? 5 : 2} value={item.description} placeholder="Item description"
-            onChange={(event) => onEdit({ description: event.target.value })} className={`${inputClass} mt-1 leading-relaxed`} style={inputStyle} />
+            className={inputClass} style={inputStyle} />
+          <textarea aria-label={`${label} description`} rows={item.description ? Math.max(3, item.description.split("\n").length + 1) : 1} value={item.description} placeholder="Item description"
+            onChange={(event) => onEdit({ description: event.target.value })} className={`${inputClass} leading-relaxed`} style={inputStyle} />
         </div>
         <label className="min-w-0"><span className="mb-1 block text-xs md:hidden">Qty</span><input aria-label={`${label} quantity`} type="number" min={1} max={MAX_ITEM_QUANTITY} step={1} value={item.quantity}
           onChange={(event) => onEdit({ quantity: clampQuantity(event.target.value) })} className={`${inputClass} text-right tabular-nums`} style={inputStyle} /></label>
@@ -45,14 +45,14 @@ function LineRow({ item, index, count, onEdit, onMove, onRemove }: {
           {discount ? "−" : ""}{formatCents(lineAmountCents(item))}
         </p>
       </div>
-      <div className="mt-2 flex items-center justify-end gap-1">
+      <details className={styles.rowTools}><summary aria-label={`${label} options`} className="cursor-pointer list-none px-2" style={{ color: T.inkSoft }}>···</summary><div className="relative z-10 flex flex-wrap items-center gap-1 p-2" style={{ background: T.panel, border: `1px solid ${T.border}` }}>
         <select aria-label={`${label} type`} value={item.kind} onChange={(event) => onEdit({ kind: event.target.value as InvoiceItemKind })} className="mr-auto max-w-40 p-1 text-xs" style={inputStyle}>
           {INVOICE_ITEM_KINDS.map((kind) => <option key={kind} value={kind}>{KIND_LABELS[kind]}</option>)}
         </select>
         <Button small kind="quiet" disabled={index === 0} aria-label={`Move ${label} up`} onClick={() => onMove(-1)}>↑</Button>
         <Button small kind="quiet" disabled={index === count - 1} aria-label={`Move ${label} down`} onClick={() => onMove(1)}>↓</Button>
         <Button small kind="quiet" aria-label={`Remove ${label}`} onClick={onRemove} style={{ color: T.red }}>Remove</Button>
-      </div>
+      </div></details>
     </li>
   );
 }
@@ -62,8 +62,8 @@ export function InvoiceItemsEditor({ items, serviceKey, onChange }: Props) {
   const add = (line: InvoiceItemInput) => onChange([...items, line]);
   return (
     <div>
-      <div className="mb-2 hidden grid-cols-[minmax(0,1fr)_5rem_8rem_7rem] gap-4 px-6 text-[10px] font-black uppercase tracking-[0.14em] md:grid" style={{ color: T.inkFaint }}>
-        <span>Items</span><span className="text-right">Qty</span><span className="text-right">Price</span><span className="text-right">Amount</span>
+      <div className={`${styles.itemGrid} mb-4 px-5 text-xs font-semibold uppercase tracking-[0.08em] ${styles.columnHeadings}`} style={{ color: T.inkFaint }}>
+        <span>Items</span><span>Qty</span><span>Price</span><span className="text-right">Amount</span>
       </div>
       <ul className="space-y-2">
         {items.map((item, index) => (
@@ -73,17 +73,16 @@ export function InvoiceItemsEditor({ items, serviceKey, onChange }: Props) {
             onRemove={() => onChange(removeAt(items, index))} />
         ))}
       </ul>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button small onClick={() => add(NEW_LINES.custom)}>⊕ Add item</Button>
+      <details className="relative mt-5 w-fit"><summary className="cursor-pointer list-none text-base" style={{ color: T.amber }}>⊕ Add Item</summary><div className="absolute left-0 z-20 mt-2 flex w-72 flex-col items-start gap-1 p-3" style={{ background: T.panel, border: `1px solid ${T.border}`, boxShadow: T.shadowHover }}>
+        <Button small onClick={() => add(NEW_LINES.custom)}>Custom item</Button>
         <Button small onClick={() => add(NEW_LINES.travel)}>+ Travel fee</Button>
-        <Button small onClick={() => add(NEW_LINES.discount)}>+ Discount</Button>
         {addOns.map((option) => (
           <Button key={option.key} small kind="quiet" style={{ border: `1px dashed ${T.border}` }}
             onClick={() => add({ kind: "add_on", catalog_key: option.key, name: option.label, description: "", quantity: 1, unit_cents: option.unitCents })}>
             + {option.label} · {formatCents(option.unitCents)}
           </Button>
         ))}
-      </div>
+      </div></details>
     </div>
   );
 }

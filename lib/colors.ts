@@ -27,6 +27,11 @@ const r2 = "232,121,160"
 const r3 = "251,191,36"
 
 export const C = {
+  invoiceEditor: {
+    page: white, ink: "#151515", body: "#444444", muted: "#767676", border: "#e6e6e6",
+    row: "#f5f6f6", accent: "#16b89f", accentText: "#008a76", avatar: "#f6ecee",
+    blue: "#4076dc", blueBg: "#f4f6fd", warning: "#795b12", warningBg: "#fff9e8",
+  },
   // Neutral client documents, isolated from the public site and admin palettes.
   document: {
     page: "#f3f3f3", panel: white, ink: "#111111", inkSoft: "#444444", inkFaint: "#737373",

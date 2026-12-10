@@ -3,9 +3,10 @@
 // labelled inputs, a money input that only ever hands back whole cents, a
 // status chip and a dialog.
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { T } from "./editorTheme";
+import { T, editorPaperStyle } from "./editorTheme";
+import { InvoiceLightTheme } from "./InvoiceWorkspace";
 import { INVOICE_STATUS_LABELS, type InvoiceDisplayStatus } from "@/lib/invoices/constants";
 import { parseMoneyToCents } from "@/lib/invoices/money";
 
@@ -25,11 +26,12 @@ const STATUS_TONES: Record<InvoiceDisplayStatus, Tone> = {
 };
 
 export function StatusChip({ status }: { status: InvoiceDisplayStatus }) {
+  const light = useContext(InvoiceLightTheme);
   const tone = TONES[STATUS_TONES[status]];
   return (
-    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] whitespace-nowrap"
-      style={{ color: tone.color, background: tone.bg, border: `1px solid ${tone.border}`, textDecoration: status === "void" ? "line-through" : undefined }}>
-      {INVOICE_STATUS_LABELS[status]}
+    <span className={`inline-flex items-center rounded-full font-bold uppercase whitespace-nowrap ${light ? "px-4 py-2 text-sm tracking-wide" : "px-2.5 py-0.5 text-[11px] tracking-[0.08em]"}`}
+      style={{ color: tone.color, background: tone.bg, border: `1px solid ${light ? "transparent" : tone.border}`, textDecoration: status === "void" ? "line-through" : undefined }}>
+      {light && (status === "sent" || status === "viewed") ? "Unpaid" : INVOICE_STATUS_LABELS[status]}
     </span>
   );
 }
@@ -157,6 +159,7 @@ function keepTabInside(event: KeyboardEvent, panel: HTMLElement) {
 }
 
 export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const light = useContext(InvoiceLightTheme);
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   // Read while rendering, before a field inside takes the focus for itself.
@@ -177,7 +180,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
   // On the body, not in place: the admin's animated content area keeps a
   // transform, which would pin a fixed overlay to the page instead of the screen.
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-4" style={{ background: T.scrim, color: T.ink }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-4" data-invoice-theme={light ? "light" : undefined} style={{ ...(light ? editorPaperStyle : {}), background: T.scrim, color: T.ink }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
         className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl p-5 outline-none sm:rounded-2xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
         style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>

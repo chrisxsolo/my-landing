@@ -6,7 +6,7 @@
 // that key: however often it is reviewed, it can lead to one ledger row only.
 
 import { useState } from "react";
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import { INVOICE_PAYMENT_METHODS, LEDGER_METHOD_FOR } from "@/lib/invoices/constants";
 import { formatLongDate } from "@/lib/invoices/document";
 import { formatCents, parseMoneyToCents } from "@/lib/invoices/money";

@@ -5,6 +5,8 @@
 // on the studio's calendar at the moment it is picked.
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
+import styles from "./invoiceWorkspace.module.css";
+import { InvoiceCalendar } from "./InvoiceCalendar";
 import { T } from "./editorTheme";
 import { businessToday, deadlineInDays, deadlinePresets, formatDeadlineDate, MAX_CUSTOM_DEADLINE_DAYS, parseCustomDays } from "@/lib/invoices/deadlinePresets";
 import { inputClass, inputStyle } from "./ui";
@@ -24,6 +26,7 @@ interface Props {
   className?: string;
   /** No visible label: the label is read out instead. For a field inside a row that already says what it is. */
   bare?: boolean;
+  calendar?: boolean;
 }
 
 function CalendarIcon() {
@@ -56,7 +59,7 @@ function moveFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
   // Home and End belong to the caret while typing a number of days.
   const typing = event.target instanceof HTMLInputElement && (event.key === "Home" || event.key === "End");
   if (!move || typing) return;
-  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(`[${ITEM}]:not(:disabled)`));
+  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(`[${ITEM}]:not(:disabled)`)).filter(item => !item.closest("details:not([open])"));
   if (!items.length) return;
   event.preventDefault();
   items[move(items.indexOf(document.activeElement as HTMLElement), items.length)].focus();
@@ -94,19 +97,25 @@ interface PopoverProps {
   onPickDays: (days: number) => void;
   onChooseDate: () => void;
   onClear: () => void;
+  calendar?: boolean;
+  value: string | null;
+  onPickDate: (date: string) => void;
 }
 
-function QuickDates({ id, label, hasValue, alignLeft, above, onPickDays, onChooseDate, onClear }: PopoverProps) {
+function QuickDates({ id, label, hasValue, alignLeft, above, onPickDays, onChooseDate, onClear, calendar, value, onPickDate }: PopoverProps) {
   const today = useBusinessToday();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>(`[${ITEM}]`)?.focus();
+    const target = calendar ? ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? ref.current?.querySelector<HTMLElement>('[aria-label="Previous month"]') : ref.current?.querySelector<HTMLElement>(`[${ITEM}]`);
+    target?.focus();
     ref.current?.scrollIntoView?.({ block: "nearest" });
-  }, []);
+  }, [calendar]);
   return (
     <div ref={ref} id={id} role="dialog" aria-label={`${label}: quick dates`} onKeyDown={moveFocus}
       className={`absolute z-30 max-w-[calc(100vw-2rem)] rounded-xl p-1.5 ${above ? "bottom-full mb-1" : "top-full mt-1"} ${alignLeft ? "left-0" : "right-0"}`}
-      style={{ width: POPOVER_WIDTH_PX, background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover, color: T.ink }}>
+      style={{ borderRadius: calendar ? 0 : undefined, width: calendar ? 310 : POPOVER_WIDTH_PX, background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover, color: T.ink }}>
+      {calendar && <InvoiceCalendar value={value} today={today} onPick={onPickDate} />}
+      <details open={!calendar}><summary className={calendar ? "cursor-pointer px-4 py-2 text-sm" : "hidden"}>Quick dates</summary>
       {deadlinePresets(today).map((preset) => (
         <button key={preset.days} type="button" {...{ [ITEM]: "" }} className={itemClass} onClick={() => onPickDays(preset.days)}>
           <span>{preset.label}</span>
@@ -115,8 +124,9 @@ function QuickDates({ id, label, hasValue, alignLeft, above, onPickDays, onChoos
       ))}
       <CustomDays onPick={onPickDays} />
       <div className="my-1" style={{ borderTop: `1px solid ${T.border}` }} />
-      <button type="button" {...{ [ITEM]: "" }} className={itemClass} onClick={onChooseDate}>Choose a date…</button>
+      {!calendar && <button type="button" {...{ [ITEM]: "" }} className={itemClass} onClick={onChooseDate}>Choose a date…</button>}
       {hasValue && <button type="button" {...{ [ITEM]: "" }} className={itemClass} style={{ color: T.inkSoft }} onClick={onClear}>No deadline</button>}
+      </details>
     </div>
   );
 }
@@ -135,7 +145,7 @@ function useDismiss(open: boolean, wrapper: RefObject<HTMLDivElement | null>, cl
   }, [open, wrapper, close]);
 }
 
-export function DeadlineField({ label, value, onChange, hint, className = "", bare = false }: Props) {
+export function DeadlineField({ label, value, onChange, hint, className = "", bare = false, calendar = false }: Props) {
   const inputId = useId();
   const popoverId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
@@ -148,7 +158,7 @@ export function DeadlineField({ label, value, onChange, hint, className = "", ba
 
   const toggle = () => {
     const box = wrapper.current?.getBoundingClientRect();
-    if (box) setPlace({ alignLeft: box.right < POPOVER_WIDTH_PX + 8, above: window.innerHeight - box.bottom < POPOVER_HEIGHT_PX && box.top > POPOVER_HEIGHT_PX });
+    if (box) setPlace({ alignLeft: calendar ? box.left + 310 < window.innerWidth - 8 : box.right < POPOVER_WIDTH_PX + 8, above: window.innerHeight - box.bottom < POPOVER_HEIGHT_PX && box.top > POPOVER_HEIGHT_PX });
     setOpen((was) => !was);
   };
   const finish = (next?: string | null) => {
@@ -166,16 +176,17 @@ export function DeadlineField({ label, value, onChange, hint, className = "", ba
   return (
     <div className={className}>
       {!bare && <label htmlFor={inputId} className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em]" style={{ color: T.inkFaint }}>{label}</label>}
-      <div ref={wrapper} className="relative flex items-stretch gap-1" onKeyDown={(event) => { if (open && event.key === "Escape") { event.stopPropagation(); finish(); } }}>
+      <div ref={wrapper} className={`relative flex items-stretch ${calendar ? "" : "gap-1"}`} onKeyDown={(event) => { if (open && event.key === "Escape") { event.stopPropagation(); finish(); } }}>
         <input ref={input} id={inputId} aria-label={bare ? label : undefined} type="date" value={value ?? ""} onChange={(event) => onChange(event.target.value || null)}
-          className={`${inputClass} min-w-0 [&::-webkit-calendar-picker-indicator]:hidden`} style={{ ...inputStyle, colorScheme: "var(--invoice-color-scheme, dark)" }} />
-        <button ref={trigger} type="button" aria-label={`Quick dates for ${label}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popoverId : undefined}
+          className={`${inputClass} ${calendar ? styles.calendarInput : ""} min-w-0 [&::-webkit-calendar-picker-indicator]:hidden`} style={{ ...inputStyle, colorScheme: "var(--invoice-color-scheme, dark)", ...(calendar ? { padding: "14px 20px", borderRight: "none" } : {}) }} />
+        {calendar && <span aria-hidden="true" className={styles.dateValue}>{value ? new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Select a date"}</span>}
+        <button data-date-trigger ref={trigger} type="button" aria-label={`Quick dates for ${label}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popoverId : undefined}
           onClick={toggle} className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg px-2.5 outline-none focus-visible:ring-1 focus-visible:ring-amber-500/60 disabled:opacity-40"
-          style={{ background: open ? T.insetStrong : T.inset, border: `1px solid ${T.border}`, color: T.amber }}>
+          style={{ background: open && !calendar ? T.insetStrong : T.inset, border: `1px solid ${T.border}`, color: T.inkSoft, ...(calendar ? { borderLeft: "none", borderRadius: 0, paddingRight: 20 } : {}) }}>
           <CalendarIcon />
         </button>
         {open && (
-          <QuickDates id={popoverId} label={label} hasValue={value !== null} alignLeft={place.alignLeft} above={place.above}
+          <QuickDates calendar={calendar} value={value} onPickDate={finish} id={popoverId} label={label} hasValue={value !== null} alignLeft={place.alignLeft} above={place.above}
             onPickDays={(days) => finish(deadlineInDays(days))} onChooseDate={chooseDate} onClear={() => finish(null)} />
         )}
       </div>

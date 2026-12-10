@@ -290,3 +290,25 @@ describe("a payment's share of the total", () => {
     expect(share().value).toBe("33.33");
   });
 });
+
+describe("the invoice calendar", () => {
+  it("focuses the selected date and closes with Escape without changing it", () => {
+    const onChange = vi.fn();
+    render(<DeadlineField calendar label="Final payment" value="2027-01-23" onChange={onChange} />);
+    const dialog = open("Final payment");
+    const selected = within(dialog).getByRole("button", { name: "2027-01-23" });
+    expect(document.activeElement).toBe(selected);
+    fireEvent.keyDown(selected, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+  it("navigates months and writes only the selected date", () => {
+    const onChange = vi.fn();
+    render(<DeadlineField calendar label="Final payment" value="2027-01-23" onChange={onChange} />);
+    const dialog = open("Final payment");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Next month" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "2027-02-15" }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("2027-02-15");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
