@@ -15,6 +15,7 @@ export default function PhotoGrid({
   select,
   download,
   favorites,
+  preview = false,
 }: {
   photos: PublicPhoto[];
   open: (index: number) => void;
@@ -25,6 +26,7 @@ export default function PhotoGrid({
   select: (ids: string[]) => void;
   download: (selection: DownloadSelection) => void;
   favorites?: Favorites;
+  preview?: boolean;
 }) {
   return (
     <div className={s.masonry} data-gallery-grid>
@@ -65,7 +67,10 @@ export default function PhotoGrid({
                 )
               }
               disabled={
-                favorites.busy || !favorites.editable || !favorites.active
+                preview ||
+                favorites.loading ||
+                favorites.busy ||
+                !favorites.editable
               }
               filename={photo.filename}
               toggle={() =>

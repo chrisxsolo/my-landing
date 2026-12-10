@@ -58,13 +58,24 @@ export function useFavorites(url: (path: string) => string, enabled: boolean) {
     return () => controller.abort();
   }, [load, enabled]);
   async function write(payload: Record<string, unknown>, create = false) {
-    if (inFlight.current || !enabled) return false;
+    if (inFlight.current || !enabled || loading) return false;
     inFlight.current = true;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      const list = current.current.find((row) => row.id === activeId);
+      let list = current.current.find((row) => row.id === activeId);
+      if (!create && !list && payload.action === "set_photo") {
+        const created = await galleryApi<{ list: FavoriteList }>(
+          url("/favorites"),
+          { name: "My favorites" },
+          "POST",
+        );
+        list = created.list;
+        current.current = [...current.current, list];
+        setLists(current.current);
+        setActiveId(list.id);
+      }
       if (!create && !list) throw new Error("Create a favorites list first.");
       const result = await galleryApi<{ list: FavoriteList }>(
         url(`/favorites${create ? "" : `/${list!.id}`}`),

@@ -283,3 +283,29 @@ describe("favorite thumbnail recovery", () => {
     expect(api).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("first-click favorites", () => {
+  it("creates a default list and saves the first heart without a setup dialog", async () => {
+    const empty = { ...list, name: "My favorites", items: [] };
+    api
+      .mockResolvedValueOnce({ lists: [], settings })
+      .mockResolvedValueOnce({ list: empty })
+      .mockResolvedValueOnce({
+        list: { ...empty, revision: 2, items: list.items },
+      });
+    render(<Harness />);
+    await screen.findByText(/Tap the heart on any photograph/);
+    fireEvent.click(screen.getByRole("button", { name: "Add second" }));
+    await screen.findByText("1 of 2");
+    expect(api.mock.calls[1].slice(0, 3)).toEqual([
+      url("/favorites"),
+      { name: "My favorites" },
+      "POST",
+    ]);
+    expect(api.mock.calls[2].slice(0, 3)).toEqual([
+      url("/favorites/list"),
+      { action: "set_photo", photo_id: "two", expected_revision: 1 },
+      "PATCH",
+    ]);
+  });
+});

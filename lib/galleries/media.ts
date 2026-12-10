@@ -30,9 +30,7 @@ export async function publicGallery(
   db: SupabaseClient,
   gallery: Gallery,
 ): Promise<PublicGallery> {
-  const cover = gallery.cover_photo_id
-    ? await requirePhoto(db, gallery.id, gallery.cover_photo_id)
-    : null;
+  const cover = await galleryCover(db, gallery);
   return {
     id: gallery.id,
     design: designSchema.parse(gallery.design ?? {}),
@@ -53,6 +51,36 @@ export async function publicGallery(
     has_download_pin: Boolean(gallery.download_pin_hash),
     require_download_email: gallery.require_download_email,
   };
+}
+async function galleryCover(db: SupabaseClient, gallery: Gallery) {
+  if (gallery.cover_photo_id) {
+    const selected = checked(
+      await db
+        .from(T.photos)
+        .select("*")
+        .eq("gallery_id", gallery.id)
+        .eq("id", gallery.cover_photo_id)
+        .maybeSingle(),
+    ) as GalleryPhoto | null;
+    if (
+      selected?.status === "ready" &&
+      !selected.hidden &&
+      selected.derivatives.fullscreen
+    )
+      return selected;
+  }
+  return checked(
+    await db
+      .from(T.photos)
+      .select("*")
+      .eq("gallery_id", gallery.id)
+      .eq("status", "ready")
+      .eq("hidden", false)
+      .order("sort_order")
+      .order("id")
+      .limit(1)
+      .maybeSingle(),
+  ) as GalleryPhoto | null;
 }
 export async function publicPhotos(
   db: SupabaseClient,

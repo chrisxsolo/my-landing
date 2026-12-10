@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { GalleryDesign } from "@/lib/galleries/settings";
 import type { PublicGallery } from "@/lib/galleries/types";
 import {
   galleryApi,
@@ -25,9 +26,11 @@ interface GalleryResponse {
 export default function ClientGallery({
   slug,
   preview,
+  draftDesign,
 }: {
   slug: string;
   preview: boolean;
+  draftDesign?: GalleryDesign;
 }) {
   const [data, setData] = useState<GalleryResponse>();
   const [gate, setGate] = useState<
@@ -168,7 +171,10 @@ export default function ClientGallery({
         />
       </main>
     );
-  const gallery = data.gallery;
+  const gallery =
+    data.preview && draftDesign
+      ? { ...data.gallery, design: draftDesign }
+      : data.gallery;
   const presentation = galleryPresentation(gallery.design);
   const canDownload =
     gallery.downloads_enabled &&
@@ -184,6 +190,7 @@ export default function ClientGallery({
       {data.preview && (
         <div className={s.banner}>
           Admin preview · this view does not grant client access
+          {draftDesign && " · Unsaved design preview"}
         </div>
       )}
       {gallery.is_practice && <div className={s.banner}>Practice gallery</div>}
@@ -296,7 +303,12 @@ export default function ClientGallery({
             selected={selected}
             select={setSelected}
             download={setDownload}
-            favorites={favoritesEnabled ? favorites : undefined}
+            favorites={
+              gallery.proofing?.favorites_enabled !== false
+                ? favorites
+                : undefined
+            }
+            preview={data.preview}
           />
         )}
         {!favoritesOnly && loadingPhotos && (
@@ -326,13 +338,16 @@ export default function ClientGallery({
         <Lightbox
           photos={photos}
           favorite={
-            favoritesEnabled
+            gallery.proofing?.favorites_enabled !== false
               ? {
                   selected: !!favorites.active?.items.some(
                     (item) => item.photo_id === photos[index]?.id,
                   ),
                   disabled:
-                    favorites.busy || !favorites.editable || !favorites.active,
+                    data.preview ||
+                    favorites.loading ||
+                    favorites.busy ||
+                    !favorites.editable,
                   toggle: () =>
                     void favorites.write({
                       action: favorites.active?.items.some(

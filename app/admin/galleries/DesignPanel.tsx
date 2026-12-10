@@ -5,6 +5,8 @@ import { designSchema, type GalleryDesign } from "@/lib/galleries/settings";
 import { galleryApi, errorMessage } from "@/lib/galleries/client/api";
 import { Field, s, type Toast } from "./ui";
 import PresetPanel from "./PresetPanel";
+import DesignPreview from "./DesignPreview";
+import styles from "./design.module.css";
 const choices = {
   cover_style: [
     "Cover style",
@@ -57,60 +59,64 @@ export default function DesignPanel({
         Make it their own
       </h2>
       <p className={s.muted}>
-        Choose a cover photograph in Photos. Adjust its focal point here, save,
-        then open Preview to see the collection.
+        Your first available photograph becomes the cover automatically. Choose
+        a different cover in Photos, then adjust the design and preview it here
+        before saving.
       </p>
-      <form onSubmit={save} style={{ marginTop: 24 }}>
-        <div className={s.form}>
-          {Object.entries(choices).map(([key, [label, values]]) => (
-            <Field label={label} key={key}>
-              <select
-                className={s.input}
-                value={String(design[key as keyof GalleryDesign])}
-                onChange={(e) =>
-                  setDesign((old) => ({ ...old, [key]: e.target.value }))
-                }
-              >
-                {values.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </Field>
-          ))}
-          {(
-            [
-              ["focal_x", "Cover focal point · horizontal", 0, 100, 1],
-              ["focal_y", "Cover focal point · vertical", 0, 100, 1],
-              ["overlay_opacity", "Cover shade", 0, 0.8, 0.05],
-              ["desktop_columns", "Desktop columns", 2, 6, 1],
-              ["mobile_columns", "Mobile columns", 1, 2, 1],
-            ] as const
-          ).map(([key, label, min, max, step]) => (
-            <Field label={`${label} · ${design[key]}`} key={key}>
-              <input
-                type="range"
-                min={min}
-                max={max}
-                step={step}
-                value={design[key]}
-                onChange={(e) =>
-                  setDesign((old) => ({
-                    ...old,
-                    [key]: Number(e.target.value),
-                  }))
-                }
-              />
-            </Field>
-          ))}
-        </div>
-        <button
-          className={`${s.button} ${s.primary}`}
-          disabled={busy}
-          style={{ marginTop: 24 }}
-        >
-          {busy ? "Saving…" : "Save design"}
-        </button>
-      </form>
+      <div className={styles.editor}>
+        <form onSubmit={save}>
+          <div className={styles.controls}>
+            {Object.entries(choices).map(([key, [label, values]]) => (
+              <Field label={label} key={key}>
+                <select
+                  className={s.input}
+                  value={String(design[key as keyof GalleryDesign])}
+                  onChange={(e) =>
+                    setDesign((old) => ({ ...old, [key]: e.target.value }))
+                  }
+                >
+                  {values.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </Field>
+            ))}
+            {(
+              [
+                ["focal_x", "Cover focal point · horizontal", 0, 100, 1],
+                ["focal_y", "Cover focal point · vertical", 0, 100, 1],
+                ["overlay_opacity", "Cover shade", 0, 0.8, 0.05],
+                ["desktop_columns", "Desktop columns", 2, 6, 1],
+                ["mobile_columns", "Mobile columns", 1, 2, 1],
+              ] as const
+            ).map(([key, label, min, max, step]) => (
+              <Field label={`${label} · ${design[key]}`} key={key}>
+                <input
+                  type="range"
+                  min={min}
+                  max={max}
+                  step={step}
+                  value={design[key]}
+                  onChange={(e) =>
+                    setDesign((old) => ({
+                      ...old,
+                      [key]: Number(e.target.value),
+                    }))
+                  }
+                />
+              </Field>
+            ))}
+          </div>
+          <button
+            className={`${s.button} ${s.primary}`}
+            disabled={busy}
+            style={{ marginTop: 24 }}
+          >
+            {busy ? "Saving…" : "Save design"}
+          </button>
+        </form>
+        <DesignPreview slug={gallery.slug} design={design} />
+      </div>
     </section>
   );
 }

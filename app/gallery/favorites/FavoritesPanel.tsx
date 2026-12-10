@@ -151,7 +151,8 @@ export default function FavoritesPanel({
         </>
       ) : (
         <p className={s.message}>
-          Create a list, then tap the heart on any photograph to save it.
+          Tap the heart on any photograph to save it to your favorites. You can
+          also create a named list.
         </p>
       )}
       {f.settings.enabled && f.settings.deadline && (

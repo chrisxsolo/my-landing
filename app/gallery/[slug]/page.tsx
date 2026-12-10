@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { designSchema } from "@/lib/galleries/settings";
 import ClientGallery from "../ClientGallery";
 export const metadata: Metadata = {
   title: "Client Gallery | SoloXSnaps",
@@ -16,12 +17,26 @@ export default async function GalleryPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ preview?: string }>;
+  searchParams: Promise<{ preview?: string; design?: string }>;
 }) {
   const { slug } = await params;
   const query = await searchParams;
   const preview = query.preview === "1";
+  let draftDesign;
+  if (preview && typeof query.design === "string") {
+    try {
+      const parsed = designSchema.safeParse(JSON.parse(query.design));
+      if (parsed.success) draftDesign = parsed.data;
+    } catch {
+      // Invalid draft URLs fall back to the saved gallery design.
+    }
+  }
   return (
-    <ClientGallery key={`${slug}:${preview}`} slug={slug} preview={preview} />
+    <ClientGallery
+      key={`${slug}:${preview}`}
+      slug={slug}
+      preview={preview}
+      draftDesign={draftDesign}
+    />
   );
 }
