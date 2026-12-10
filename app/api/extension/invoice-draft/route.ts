@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { BOOKING_INQUIRY_COLUMNS, INQUIRIES_TABLE, resolveBooking } from "@/lib/extension/bookingResolution";
+import { draftOverridesSchema, sessionFactsSchema } from "@/lib/invoiceDraft/overrides";
 import { invoiceDraftRequestSchema, type InvoiceInquiry } from "@/lib/invoiceDraft/types";
 
 const EXTENSION_SECRET = process.env.CRON_SECRET ?? "";
@@ -25,6 +26,10 @@ export async function POST(req: NextRequest) {
 
   const body = invoiceDraftRequestSchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "inquiry_id must be a positive integer" }, { status: 400, headers: CORS });
+  const overrides = draftOverridesSchema.safeParse(body.data.overrides ?? {});
+  if (!overrides.success) return NextResponse.json({ error: "overrides must be a date, a location, a session length or a start time" }, { status: 400, headers: CORS });
+  // Facts that are not exactly what this server sends are ignored: the thread is read again.
+  const facts = sessionFactsSchema.safeParse(body.data.facts);
 
   const supabase = createSupabaseServerClient();
   const { data: inq, error } = await supabase
@@ -41,7 +46,7 @@ export async function POST(req: NextRequest) {
 
   let resolved;
   try {
-    resolved = await resolveBooking(supabase, inq);
+    resolved = await resolveBooking(supabase, inq, { facts: facts.success ? facts.data : undefined, overrides: overrides.data });
   } catch (err) {
     console.error("Extension invoice-draft extraction error:", err);
     return NextResponse.json({ error: "Could not read the email thread" }, { status: 502, headers: CORS });

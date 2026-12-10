@@ -43,12 +43,12 @@ const hm = (instant: Date) => instant.toISOString().slice(11, 16);
 describe("the reported case: golden hour on 2027-04-24 at the Palace of Fine Arts", () => {
   const draft = buildInvoiceDraft(avery, email(golden), { sunset: april });
 
-  it("is ready at $425 with a 6:30–7:30 pm window, 24 minutes clear of sunset", () => {
+  it("is ready at $425 with a 7:00–8:00 pm window, an hour before the 7:54 pm sunset to the nearest quarter", () => {
     expect(draft.status).toBe("ready");
     expect(draft.reviewReasons).toEqual([]);
-    expect(draft.session.time).toBe("6:30–7:30 pm");
+    expect(draft.session.time).toBe("7:00–8:00 pm");
     expect(draft.session.timeDetail).toMatchObject({
-      status: "calculated", requested: "golden hour", start: "18:30", end: "19:30", endDerived: false,
+      status: "calculated", requested: "golden hour", start: "19:00", end: "20:00", endDerived: false,
       timeZone: LA, zoneAbbreviation: "PDT", sourceLabel: GOLDEN_HOUR_SUGGESTED_LABEL,
       sunset: { local: "7:54 pm", source: FIXTURE_SOURCE, locality: "San Francisco" },
     });
@@ -58,7 +58,7 @@ describe("the reported case: golden hour on 2027-04-24 at the Palace of Fine Art
 
   it("crosses into April 25 in UTC while the session and due date stay April 24", () => {
     expect(draft.session.timeDetail).toMatchObject({
-      startUtc: "2027-04-25T01:30:00.000Z", endUtc: "2027-04-25T02:30:00.000Z", sunset: { utc: "2027-04-25T02:54:00.000Z" },
+      startUtc: "2027-04-25T02:00:00.000Z", endUtc: "2027-04-25T03:00:00.000Z", sunset: { utc: "2027-04-25T02:54:00.000Z" },
     });
     expect(draft.session.date).toBe("2027-04-24");
     expect(draft.session.dateConfidence).toBe("confirmed");
@@ -76,12 +76,12 @@ describe("the reported case: golden hour on 2027-04-24 at the Palace of Fine Art
     expect(mini.session).toMatchObject({ time: "7:00–7:30 pm", durationMinutes: 30 });
     expect(mini.pricing.totalCents).toBe(32500);
     const long = buildInvoiceDraft(avery, email({ ...golden, package: selected(90) }), { sunset: april });
-    expect(long.session).toMatchObject({ time: "6:00–7:30 pm", durationMinutes: 90 });
+    expect(long.session).toMatchObject({ time: "7:00–8:30 pm", durationMinutes: 90 });
   });
 
   it("shows whichever sunset the source gave: a different sunset moves the window and is named", () => {
     const later = buildInvoiceDraft(avery, email(golden), { sunset: sunsetAt("2027-04-24", "20:10", "US Naval Observatory") });
-    expect(later.session.time).toBe("6:45–7:45 pm");
+    expect(later.session.time).toBe("7:15–8:15 pm");
     expect(later.session.timeDetail.sunset).toMatchObject({ local: "8:10 pm", source: "US Naval Observatory" });
   });
 });
@@ -107,8 +107,8 @@ describe("the booking policy", () => {
     expect(window("17:15", 30, "2027-01-15")).toEqual({ start: "00:15", end: "00:45", length: 30, buffer: 30 });
   });
 
-  it("moves an hour back to the latest quarter hour that still ends 15 minutes before sunset", () => {
-    expect(window("19:54", 60)).toEqual({ start: "01:30", end: "02:30", length: 60, buffer: 24 });
+  it("starts an hour's session at the same time: the end is the start plus the length, with no buffer before sunset", () => {
+    expect(window("19:54", 60)).toEqual({ start: "02:00", end: "03:00", length: 60, buffer: -6 });
   });
 
   it("breaks an exact half-quarter tie toward the earlier boundary", () => {
@@ -118,21 +118,23 @@ describe("the booking policy", () => {
     expect(hm(goldenHourWindow(new Date(sunset.getTime() + 1000), 30)!.start)).toBe("02:00");
   });
 
-  it("always runs the full length and ends at least 15 minutes before sunset", () => {
+  it("gives every length the same start, within 7.5 minutes of an hour before sunset, and runs the full length", () => {
     for (let minute = 0; minute < 60; minute++) {
-      for (const length of [30, 45, 60, 90, 120]) {
-        const clock = `19:${String(minute).padStart(2, "0")}`;
+      const clock = `19:${String(minute).padStart(2, "0")}`;
+      const starts = [30, 45, 60, 90, 120].map((length) => {
         const w = window(clock, length)!;
         expect(Number(w.start.slice(3)) % 15, clock).toBe(0);
         expect(w.length, clock).toBe(length);
-        expect(w.buffer, clock).toBeGreaterThanOrEqual(15);
-      }
+        expect(Math.abs(w.buffer + length - 60), clock).toBeLessThanOrEqual(7.5);
+        return w.start;
+      });
+      expect(new Set(starts).size, clock).toBe(1);
     }
   });
 
-  it("moves a long session's start back instead of shortening it", () => {
-    expect(window("19:54", 90)).toEqual({ start: "01:00", end: "02:30", length: 90, buffer: 24 });
-    expect(window("19:54", 120)).toEqual({ start: "00:30", end: "02:30", length: 120, buffer: 24 });
+  it("never moves a long session earlier to finish before sunset", () => {
+    expect(window("19:54", 90)).toEqual({ start: "02:00", end: "03:30", length: 90, buffer: -36 });
+    expect(window("19:54", 120)).toEqual({ start: "02:00", end: "04:00", length: 120, buffer: -66 });
   });
 
   it("offers nothing for a length that is not a session, or a sunset that is not a time", () => {
@@ -311,19 +313,19 @@ describe("golden hour is a suggestion wherever the date and the place allow one"
 
   it("works a window out for a date that was only requested, and says the date is not settled", () => {
     const draft = suggested({ date_status: "proposed" }, april);
-    expect(draft).toMatchObject({ status: "ready", dueDate: null, session: { time: "6:30–7:30 pm", dateStatus: "proposed" } });
+    expect(draft).toMatchObject({ status: "ready", dueDate: null, session: { time: "7:00–8:00 pm", dateStatus: "proposed" } });
     expect(draft.warnings.join(" ")).toMatch(/session date that is not confirmed yet/);
   });
 
   it("works for a campus assumed from the school", () => {
     const draft = suggested({ location: null }, april, { ...avery, school: "SFSU" });
-    expect(draft.session).toMatchObject({ time: "6:30–7:30 pm", locationSource: "school", sunsetLocality: { name: "San Francisco" } });
+    expect(draft.session).toMatchObject({ time: "7:00–8:00 pm", locationSource: "school", sunsetLocality: { name: "San Francisco" } });
   });
 
   it("uses the shoot's own county outside San Francisco, in Pacific time", () => {
     const alameda = sunsetLocalityFor("Alameda County");
     const berkeley = suggested({ location: "UC Berkeley" }, sunsetAt("2027-04-24", "19:53", FIXTURE_SOURCE, alameda));
-    expect(berkeley.session).toMatchObject({ time: "6:30–7:30 pm", timeZone: LA, sunsetLocality: { name: "Alameda County", latitude: alameda.latitude } });
+    expect(berkeley.session).toMatchObject({ time: "7:00–8:00 pm", timeZone: LA, sunsetLocality: { name: "Alameda County", latitude: alameda.latitude } });
     expect(berkeley.session.timeDetail.sunset).toMatchObject({ local: "7:53 pm", locality: "Alameda County" });
     // The suggestion never settles the price: an unpriced trip still blanks the total.
     const reyes = suggested({ location: "Point Reyes" }, sunsetAt("2027-04-24", "19:56", FIXTURE_SOURCE, sunsetLocalityFor("Marin County")));
@@ -339,13 +341,13 @@ describe("golden hour is a suggestion wherever the date and the place allow one"
 
 describe("dates, zones and daylight saving", () => {
   const cases: [string, string, string, string, string][] = [
-    ["2027-01-15", "17:15", "4:00–5:00 pm", "PST", "2027-01-16T00:00:00.000Z"],
-    ["2027-03-13", "18:15", "5:00–6:00 pm", "PST", "2027-03-14T01:00:00.000Z"],
-    ["2027-03-14", "19:16", "6:00–7:00 pm", "PDT", "2027-03-15T01:00:00.000Z"],
-    ["2027-06-21", "20:35", "7:15–8:15 pm", "PDT", "2027-06-22T02:15:00.000Z"],
-    ["2027-11-06", "18:06", "4:45–5:45 pm", "PDT", "2027-11-06T23:45:00.000Z"],
-    ["2027-11-07", "17:05", "3:45–4:45 pm", "PST", "2027-11-07T23:45:00.000Z"],
-    ["2028-02-29", "18:03", "4:45–5:45 pm", "PST", "2028-03-01T00:45:00.000Z"],
+    ["2027-01-15", "17:15", "4:15–5:15 pm", "PST", "2027-01-16T00:15:00.000Z"],
+    ["2027-03-13", "18:15", "5:15–6:15 pm", "PST", "2027-03-14T01:15:00.000Z"],
+    ["2027-03-14", "19:16", "6:15–7:15 pm", "PDT", "2027-03-15T01:15:00.000Z"],
+    ["2027-06-21", "20:35", "7:30–8:30 pm", "PDT", "2027-06-22T02:30:00.000Z"],
+    ["2027-11-06", "18:06", "5:00–6:00 pm", "PDT", "2027-11-07T00:00:00.000Z"],
+    ["2027-11-07", "17:05", "4:00–5:00 pm", "PST", "2027-11-08T00:00:00.000Z"],
+    ["2028-02-29", "18:03", "5:00–6:00 pm", "PST", "2028-03-01T01:00:00.000Z"],
   ];
 
   it("uses the zone's own offset on each date, winter, summer and either side of both changes", () => {
@@ -364,8 +366,8 @@ describe("dates, zones and daylight saving", () => {
       for (const tz of ["UTC", "Asia/Tokyo", "America/New_York", "Pacific/Kiritimati"]) {
         process.env.TZ = tz;
         const draft = buildInvoiceDraft(avery, email(golden), { sunset: april });
-        expect(draft.session.time, tz).toBe("6:30–7:30 pm");
-        expect(draft.session.timeDetail.startUtc, tz).toBe("2027-04-25T01:30:00.000Z");
+        expect(draft.session.time, tz).toBe("7:00–8:00 pm");
+        expect(draft.session.timeDetail.startUtc, tz).toBe("2027-04-25T02:00:00.000Z");
         expect(draft.dueDate, tz).toBe("2027-04-24");
       }
     } finally {

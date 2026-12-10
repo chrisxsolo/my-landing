@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildInvoiceDraft, draftPlace, validateInvoiceDraft } from "../invoiceDraft/build";
+import { factsWithOverrides, type DraftOverrides } from "../invoiceDraft/overrides";
 import { parseSessionTime } from "../invoiceDraft/sessionTime";
 import { resolveSunset } from "../invoiceDraft/sunset";
 import type { InvoiceDraft, InvoiceInquiry, SessionFacts } from "../invoiceDraft/types";
@@ -74,24 +75,36 @@ async function placesForBooking(inquiry: InvoiceInquiry, facts: SessionFacts, ve
   return found ? { places: [...verified, found.place], placeNote: found.note } : { places: verified, placeNote: null };
 }
 
+export interface BookingOptions {
+  /** Facts from an earlier resolution of this booking: the thread is not read again. */
+  facts?: SessionFacts;
+  /** What the photographer set by hand in the panel. */
+  overrides?: DraftOverrides;
+}
+
 /**
  * The booking's facts and the draft built from them. Throws only when the
  * thread could not be read at all (the caller answers 502); a draft that
  * fails its own contract is returned as an error, never sent to a browser.
+ * The facts returned are the thread's own, without the overrides, so a later
+ * recalculation starts from the same evidence.
  */
-export async function resolveBooking(supabase: SupabaseClient, inquiry: InvoiceInquiry): Promise<BookingResolution> {
-  const window = bookingWindow(inquiry.created_at, await nextInquiryAt(supabase, inquiry));
-  const [facts, verified] = await Promise.all([sessionFactsForInquiry(inquiry, { window }), verifiedPlaces(supabase)]);
+export async function resolveBooking(supabase: SupabaseClient, inquiry: InvoiceInquiry, options: BookingOptions = {}): Promise<BookingResolution> {
+  const [threadFacts, verified] = await Promise.all([
+    options.facts ?? nextInquiryAt(supabase, inquiry).then((next) => sessionFactsForInquiry(inquiry, { window: bookingWindow(inquiry.created_at, next) })),
+    verifiedPlaces(supabase),
+  ]);
+  const facts = factsWithOverrides(threadFacts, options.overrides);
   const { places, placeNote } = await placesForBooking(inquiry, facts, verified);
 
-  // Sunset is looked up only when the thread's time needs it, and only by
-  // date and the county seat's coordinates: nothing about the client leaves
-  // this server. A failed lookup never fails the draft; the time is left
+  // Sunset is looked up only when the time needs it, and only by date and
+  // the county seat's coordinates: nothing about the client leaves this
+  // server. A failed lookup never fails the draft; the time is left
   // unresolved for the reviewer instead.
   const timeKind = parseSessionTime(facts.time).kind;
   const needsSunset = timeKind === "golden_hour" || timeKind === "clock";
   const sunset = needsSunset ? await resolveSunset(facts.date, draftPlace(inquiry, facts, places).locality) : null;
 
-  const checked = validateInvoiceDraft(buildInvoiceDraft(inquiry, facts, { sunset, places, placeNote }));
-  return checked.ok ? { ok: true, facts, draft: checked.draft } : { ok: false, error: checked.error };
+  const checked = validateInvoiceDraft(buildInvoiceDraft(inquiry, threadFacts, { sunset, places, placeNote, overrides: options.overrides }));
+  return checked.ok ? { ok: true, facts: threadFacts, draft: checked.draft } : { ok: false, error: checked.error };
 }

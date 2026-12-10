@@ -22,7 +22,7 @@ describe("Anthony: SJSU graduate shooting at San Francisco City Hall", () => {
     expect(draft.status).toBe("ready");
     expect(draft.reviewReasons).toEqual([]);
     expect(draft.session).toMatchObject({ itemName: "Graduation Session", quantity: 1, people: 2 });
-    expect(draft.session.description).toBe("Graduation group photography session for 2 graduates. Minimum of 25 edited images per person delivered within two weeks through an online gallery.\nLocation: San Francisco City Hall, San Francisco");
+    expect(draft.session.description).toBe("Graduation group photography session for 2 graduates. Minimum of 25 edited images per person delivered within two weeks through an online gallery.\nLocation: San Francisco City Hall, San Francisco\nDate: May 16, 2027");
     expect(draft.session.location).toBe("San Francisco City Hall, San Francisco");
     expect(draft.session.county).toEqual({ name: "San Francisco County", status: "resolved", reason: null });
     expect(draft.session.locationSource).toBe("email");

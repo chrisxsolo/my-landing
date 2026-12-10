@@ -2,45 +2,33 @@
 // kept exactly; a generic golden-hour request becomes a concrete booking
 // window worked out from sunset where the shoot is, offered as a suggestion
 // for the photographer and never labelled as agreed; anything short of that
-// stays unresolved with a reason. This policy is the invoice's own: the email assistant's
-// recommendation (lib/ai/goldenHour.ts buildGoldenHourWindow) is separate.
+// stays unresolved with a reason. The start comes from the one golden-hour
+// rule the email assistant also uses (lib/ai/goldenHour.ts goldenHourStart).
 
+import { goldenHourStart } from "../ai/goldenHour";
 import { clockOf, formatClock, formatClockRange, isRealDate, localDateAndMinutes, localToInstant, zoneAbbreviation } from "./localTime";
 import { usableSunset, type SunsetLocality, type SunsetResolution } from "./sunset";
 import type { InvoiceDraft, InvoiceTimeDetail, TimeStatus } from "./types";
 
 const MINUTE_MS = 60_000;
-const QUARTER_MS = 15 * MINUTE_MS;
-/** Aim to start this long before sunset. */
-export const GOLDEN_START_BEFORE_SUNSET_MINUTES = 60;
-/** The session must be over at least this long before sunset. */
-export const GOLDEN_END_BUFFER_MINUTES = 15;
 /** The longest session a golden-hour window is worked out for. */
 export const GOLDEN_MAX_MINUTES = 240;
 
 /** How a calculated window is labelled: a suggestion, never something the client agreed. */
 export const GOLDEN_HOUR_SUGGESTED_LABEL = "Suggested from sunset: the client asked for golden hour, not an exact time";
 export const GOLDEN_HOUR_HEADLINE = "Golden hour requested — time needs confirmation";
+/** How a time the photographer typed or approved in the panel is labelled. */
+export const PHOTOGRAPHER_TIME_LABEL = "Set by you in the panel";
 
 /**
- * The booking window for a golden-hour session: start 60 minutes before
- * sunset on the nearest quarter hour (an exact tie goes earlier), run the
- * full length, and finish at least 15 minutes before sunset. A 30-minute
- * session fits as it stands; for a longer one the start moves back to the
- * latest quarter hour that still finishes in time. The length is never
- * shortened.
+ * The booking window for a golden-hour session: the golden-hour start, then
+ * the full session length. The same for every length and every location;
+ * nothing is moved to finish before sunset.
  */
 export function goldenHourWindow(sunset: Date, durationMinutes: number): { start: Date; end: Date } | null {
-  const sunsetMs = sunset.getTime();
-  if (!Number.isFinite(sunsetMs) || !Number.isInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > GOLDEN_MAX_MINUTES) return null;
-  const durationMs = durationMinutes * MINUTE_MS;
-  const latestEnd = sunsetMs - GOLDEN_END_BUFFER_MINUTES * MINUTE_MS;
-  const quarters = (sunsetMs - GOLDEN_START_BEFORE_SUNSET_MINUTES * MINUTE_MS) / QUARTER_MS;
-  const below = Math.floor(quarters);
-  let startMs = (quarters - below > 0.5 ? below + 1 : below) * QUARTER_MS;
-  if (startMs + durationMs > latestEnd) startMs = Math.floor((latestEnd - durationMs) / QUARTER_MS) * QUARTER_MS;
-  const endMs = startMs + durationMs;
-  return endMs <= latestEnd ? { start: new Date(startMs), end: new Date(endMs) } : null;
+  if (!Number.isFinite(sunset.getTime()) || !Number.isInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > GOLDEN_MAX_MINUTES) return null;
+  const start = goldenHourStart(sunset);
+  return { start, end: new Date(start.getTime() + durationMinutes * MINUTE_MS) };
 }
 
 export type ParsedTime =
@@ -158,7 +146,7 @@ function resolveGoldenHour(phrase: string, input: SessionTimeInput): ResolvedSes
   const start = window && localDateAndMinutes(window.start, zone);
   const end = window && localDateAndMinutes(window.end, zone);
   if (!window || !start || !end || start.date !== input.date || end.date !== input.date) {
-    return unresolved(phrase, GOLDEN_HOUR_HEADLINE, "no booking window fits before sunset on the session date.");
+    return unresolved(phrase, GOLDEN_HOUR_HEADLINE, "the suggested window does not fall on the session date.");
   }
   return {
     time: formatClockRange(start.minutes, end.minutes),
@@ -175,14 +163,12 @@ function resolveGoldenHour(phrase: string, input: SessionTimeInput): ResolvedSes
 
 const CLOCK_HEADLINE = "Session time needs confirmation";
 
-/** Warns when an agreed clock time runs past the golden-hour buffer; never moves it. */
+/** Says when an agreed clock time ends after sunset; never moves it. */
 function sunsetMarginWarning(display: string, end: Date | null, input: SessionTimeInput): string | null {
   if (!end || !input.date || !usableSunset(input.sunset, input.date, input.locality)) return null;
   const sunset = sunsetDetail(input.sunset);
-  const margin = Math.round((new Date(sunset.utc).getTime() - end.getTime()) / MINUTE_MS);
-  if (margin >= GOLDEN_END_BUFFER_MINUTES) return null;
-  const where = margin >= 0 ? `${margin} minutes before` : `${-margin} minutes after`;
-  return `The ${display} session ends ${where} sunset (${sunset.local}, ${sunset.source}). The time is kept as agreed.`;
+  const after = Math.round((end.getTime() - new Date(sunset.utc).getTime()) / MINUTE_MS);
+  return after > 0 ? `The ${display} session ends ${after} minutes after sunset (${sunset.local}, ${sunset.source}). The time is kept as agreed.` : null;
 }
 
 function resolveClock(parsed: Extract<ParsedTime, { kind: "clock" }>, input: SessionTimeInput): ResolvedSessionTime {

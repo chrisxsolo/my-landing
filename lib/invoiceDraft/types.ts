@@ -103,6 +103,10 @@ export const invoiceDraftSchema = z.object({
     minimumImages: z.number().int().positive().nullable(),
     /** When the full gallery is due, as the description writes it ("two weeks"). */
     deliveryTurnaround: z.string().min(1),
+    /** The lengths this booking's package can be switched to in the panel; empty when there is no choice. */
+    packageChoices: z.array(z.object({ label: z.string().min(1), durationMinutes: z.number().int().positive() })),
+    /** What the photographer set by hand in the panel; those values win over the thread and over anything calculated. */
+    overridden: z.array(z.enum(["date", "location", "durationMinutes", "startTime"])),
   }),
   pricing: z.object({
     currency: z.literal("USD"),
@@ -126,11 +130,17 @@ export const invoiceDraftSchema = z.object({
      * figure for the reviewer, never something to fill.
      */
     baseConfirmed: z.boolean(),
-    /** The add-on already inside baseCents (Rush preview); 0 when there is none. */
+    /** The add-ons already inside baseCents; 0 when there are none. Always what `addOns` comes to. */
     addOnCents: cents,
+    /** The add-ons on this invoice, each its own line item in Pixieset; never merged into the package's line. */
+    addOns: z.array(z.object({ key: z.string().min(1), label: z.string().min(1), quantity: z.number().int().positive(), unitCents: cents })),
+    /** The fixed-price add-ons this service's rate card sells, for the panel to add; prices are the catalog's. */
+    addOnOptions: z.array(z.object({ key: z.string().min(1), label: z.string().min(1), unitCents: cents })),
     /** The retainer that reserves the session and what remains after it; null while there is no total. */
     depositCents: cents.nullable(),
     remainingCents: cents.nullable(),
+    /** The booking policy's retainer share, which the panel lets the photographer change for one invoice. */
+    retainerPercent: z.number().min(0).max(100),
   }),
   note: z.string(),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
@@ -166,6 +176,9 @@ export const invoiceDraftSchema = z.object({
   }
   if (pricing.totalCents !== null && pricing.totalCents !== pricing.baseCents + (pricing.travel.amountCents ?? 0)) {
     ctx.addIssue({ code: "custom", message: "total equals base plus travel" });
+  }
+  if (pricing.addOnCents !== pricing.addOns.reduce((sum, line) => sum + line.quantity * line.unitCents, 0)) {
+    ctx.addIssue({ code: "custom", message: "the add-on amount is what the add-on lines come to" });
   }
   if (pricing.totalCents !== null && !pricing.baseConfirmed) {
     ctx.addIssue({ code: "custom", message: "a total is only given for a confirmed base" });
@@ -356,4 +369,8 @@ export const NO_FACTS: SessionFacts = {
 
 export const invoiceDraftRequestSchema = z.object({
   inquiry_id: z.coerce.number().int().positive(),
+  /** Facts from an earlier answer, sent back with `overrides` so a recalculation does not read Gmail again. */
+  facts: z.unknown().optional(),
+  /** What the photographer set by hand in the panel (lib/invoiceDraft/overrides.ts). */
+  overrides: z.unknown().optional(),
 });

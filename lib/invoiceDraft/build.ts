@@ -7,12 +7,16 @@
 import { resolveContractServices, type ContractServices } from "../contracts/serviceDescription";
 import { formatReadable } from "../extension/sessionDates";
 import type { KnownPlace } from "../locations/places";
-import { resolveSessionPlace, sanFranciscoVerdict, type SessionPlace } from "../locations/sessionPlace";
+import { resolveSessionPlace, sanFranciscoVerdict } from "../locations/sessionPlace";
 import { BOOKING_POLICY, calculatePaymentScheduleCents } from "../pricingCatalog";
 import { OUTSIDE_SAN_FRANCISCO } from "../travelResolution";
+import { RUSH_PREVIEW_ADD_ON_KEY, addOnOptionsFor, addOnTotalCents, type AddOnLine } from "./addOns";
+import { sessionDetailLines } from "./descriptionLines";
 import { isRealDate } from "./localTime";
+import { factsWithOverrides, overriddenKeys, type DraftOverrides } from "./overrides";
+import { packageChoicesFor } from "./packageChoices";
 import { resolveSession, sessionEvidenceFrom, type ResolvedSession } from "./session";
-import { resolveSessionTime } from "./sessionTime";
+import { PHOTOGRAPHER_TIME_LABEL, resolveSessionTime, type ResolvedSessionTime } from "./sessionTime";
 import { sunsetLocalityFor, type SunsetLocality, type SunsetResolution } from "./sunset";
 import { priceSession, reviewDefaultedPackage } from "./totals";
 import { isPlaceName, resolveInvoiceLocation, type InvoiceLocation } from "./travel";
@@ -31,9 +35,10 @@ const DUE_DATE_UNCHANGED = "Pixieset's due date is left unchanged.";
  * instead of vanishing. The date's standing is its own: nothing about the
  * price or the thread as a whole promotes or demotes it.
  */
-function dateFacts(inquiry: InvoiceInquiry, facts: SessionFacts): DateFacts {
+function dateFacts(inquiry: InvoiceInquiry, facts: SessionFacts, setByPhotographer = false): DateFacts {
   // A date that is not on the calendar (February 30th) is no date at all.
   const date = isRealDate(facts.date) ? facts.date : null;
+  if (setByPhotographer && date) return { date, dateConfidence: "confirmed", dateStatus: "confirmed", warning: null };
   const fromThread = date !== null && facts.source === "email" && facts.date_status !== null;
   if (fromThread && facts.date_status === "confirmed") return { date, dateConfidence: "confirmed", dateStatus: "confirmed", warning: null };
   if (fromThread) {
@@ -115,18 +120,27 @@ export interface InvoiceDraftOptions {
   places?: readonly KnownPlace[];
   /** Said beside the location when a map lookup, not the verified list, placed it. */
   placeNote?: string | null;
+  /** What the photographer set by hand in the panel; each wins over the thread. */
+  overrides?: DraftOverrides;
 }
 
 const DESCRIPTION_MAX_CHARS = 1600;
 
 /**
  * The invoice line's description: the same services paragraph the contract
- * gets, then where the session is. With no paragraph (a session a person
- * describes by hand) the short summary stands in; nothing else is added.
+ * gets, then where and (once confirmed) when the session is. With no
+ * paragraph (a session a person describes by hand) the short summary stands
+ * in; nothing else is added.
  */
-function invoiceDescription(summary: string, services: ContractServices, place: SessionPlace): string {
-  const where = place.location ? `Location: ${place.location}` : null;
-  return [services.text || summary, where].filter(Boolean).join("\n").slice(0, DESCRIPTION_MAX_CHARS);
+function invoiceDescription(summary: string, services: ContractServices, details: Parameters<typeof sessionDetailLines>[0]): string {
+  return [services.text || summary, ...sessionDetailLines(details)].filter(Boolean).join("\n").slice(0, DESCRIPTION_MAX_CHARS);
+}
+
+/** A time the photographer typed or approved says so, and never claims the email confirmed it. */
+function labelledTime(time: ResolvedSessionTime, setByPhotographer: boolean): ResolvedSessionTime {
+  if (!setByPhotographer || time.detail.status !== "confirmed") return time;
+  const derived = time.detail.endDerived ? " · end from the session length" : "";
+  return { ...time, detail: { ...time.detail, sourceLabel: `${PHOTOGRAPHER_TIME_LABEL}${derived}` } };
 }
 
 /** What the description says that nobody has confirmed: shown beside it, never a reason to block the price. */
@@ -162,21 +176,25 @@ function retainerSplit(totalCents: number | null): { depositCents: number | null
   return { depositCents: retainer, remainingCents: remainingBalance };
 }
 
-export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts = NO_FACTS, options: InvoiceDraftOptions = {}): InvoiceDraft {
+export function buildInvoiceDraft(inquiry: InvoiceInquiry, threadFacts: SessionFacts = NO_FACTS, options: InvoiceDraftOptions = {}): InvoiceDraft {
+  const facts = factsWithOverrides(threadFacts, options.overrides);
+  const overridden = overriddenKeys(options.overrides);
   const { session, where, place, locality } = resolvePlacedSession(inquiry, facts, options.places);
   const priced = priceSession(session, where.travel, facts);
   const addOn = priced.rush.kind === "add" || priced.rush.kind === "included";
-  const pkg = reviewDefaultedPackage(session, priced.totals, where.travel, addOn ? priced.rush.amountCents ?? 0 : 0);
-  const when = dateFacts(inquiry, facts);
-  const time = resolveSessionTime({
+  const addOns: AddOnLine[] = addOn && priced.rush.amountCents ? [{ key: RUSH_PREVIEW_ADD_ON_KEY, label: priced.rush.label, quantity: 1, unitCents: priced.rush.amountCents }] : [];
+  const pkg = reviewDefaultedPackage(session, priced.totals, where.travel, addOnTotalCents(addOns));
+  const when = dateFacts(inquiry, facts, overridden.includes("date"));
+  const time = labelledTime(resolveSessionTime({
     time: facts.time, timeStatus: facts.time_status, date: when.date, dateConfidence: when.dateConfidence,
     durationMinutes: session.durationMinutes, locality, sunset: options.sunset ?? null,
-  });
+  }), overridden.includes("startTime"));
   const services = resolveContractServices({ session, facts, inquiryText: `${inquiry.session_type ?? ""} ${inquiry.message ?? ""}`, rush: priced.rush });
   const reviewReasons = [
     ...contextProblems(inquiry, facts, session, where, options.places), ...pkg.totals.problems, ...(pkg.problem ? [pkg.problem] : []), ...time.reviewReasons,
     ...(place.cityReason ? [place.cityReason] : []),
   ];
+  const summary = addOn ? `${session.description} + ${priced.rush.label}` : session.description;
   return {
     status: reviewReasons.length ? "review" : "ready",
     reviewReasons,
@@ -185,7 +203,7 @@ export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts =
     session: {
       serviceKey: session.serviceKey ?? "unknown",
       itemName: session.itemName,
-      description: invoiceDescription(addOn ? `${session.description} + ${priced.rush.label}` : session.description, services, place),
+      description: invoiceDescription(summary, services, { location: place.location, date: when.date, dateStatus: when.dateStatus, timeDetail: time.detail }),
       quantity: 1,
       people: session.people,
       school: inquiry.school?.trim() || null,
@@ -202,9 +220,11 @@ export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts =
       timeDetail: time.detail,
       durationMinutes: session.durationMinutes,
       packageSource: session.packageSource,
-      packageNote: pkg.note,
+      packageNote: overridden.includes("durationMinutes") && session.durationMinutes !== null ? `Set by you: ${session.itemName}, ${session.durationMinutes} minutes` : pkg.note,
       minimumImages: services.minimumImages,
       deliveryTurnaround: services.deliveryTurnaround,
+      packageChoices: packageChoicesFor(session.serviceKey, session.people),
+      overridden,
     },
     pricing: {
       currency: "USD",
@@ -213,8 +233,11 @@ export function buildInvoiceDraft(inquiry: InvoiceInquiry, facts: SessionFacts =
       agreedTotalCents: pkg.totals.agreedTotalCents,
       totalCents: pkg.totals.totalCents,
       baseConfirmed: pkg.totals.baseConfirmed && !pkg.problem,
-      addOnCents: addOn ? priced.rush.amountCents ?? 0 : 0,
+      addOnCents: addOnTotalCents(addOns),
+      addOns,
+      addOnOptions: addOnOptionsFor(session.serviceKey),
       ...retainerSplit(pkg.totals.totalCents),
+      retainerPercent: BOOKING_POLICY.retainerPercent,
     },
     note: buildNote(inquiry.name ?? ""),
     dueDate: when.dateStatus === "confirmed" ? when.date : null,

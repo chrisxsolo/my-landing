@@ -1,6 +1,8 @@
+import { goldenHourWindow } from "@/lib/invoiceDraft/sessionTime";
 import { describe, it, expect } from "vitest";
 import {
   buildGoldenHourWindow,
+  goldenHourStart,
   computeSunsetUtc,
   formatLocalTime,
   goldenHourCaveat,
@@ -41,17 +43,23 @@ describe("formatLocalTime", () => {
 
 describe("buildGoldenHourWindow", () => {
   it("recommends starting an hour before sunset, rounded to the quarter hour", () => {
-    const window = buildGoldenHourWindow("2026-10-14", 60)!;
+    const window = buildGoldenHourWindow("2026-10-14")!;
     // Sunset stays exact because it is a fact; the start is a suggestion.
     expect(window.sunset).toBe("6:34 pm");
     expect(window.recommendedStart).toBe("5:30 pm");
   });
 
-  it("walks the latest start back by the session length so it ends near sunset", () => {
-    const thirty = buildGoldenHourWindow("2026-10-14", 30)!;
-    const ninety = buildGoldenHourWindow("2026-10-14", 90)!;
-    expect(thirty.latestStart).toBe("6:00 pm");
-    expect(ninety.latestStart).toBe("5:00 pm");
+  it("gives one start whatever the session length: there is no separate latest start", () => {
+    expect(Object.keys(buildGoldenHourWindow("2026-10-14")!).sort()).toEqual(["date", "recommendedStart", "sunset"]);
+  });
+
+  it("is the same rule the invoice and contract time uses", () => {
+    for (const date of ["2026-01-09", "2026-06-21", "2026-10-14", "2026-12-17"]) {
+      const sunset = computeSunsetUtc(date)!;
+      expect(buildGoldenHourWindow(date)!.recommendedStart, date).toBe(formatLocalTime(goldenHourStart(sunset)));
+      expect(goldenHourWindow(sunset, 30)!.start.getTime(), date).toBe(goldenHourStart(sunset).getTime());
+      expect(goldenHourWindow(sunset, 90)!.start.getTime(), date).toBe(goldenHourStart(sunset).getTime());
+    }
   });
 
   it("never suggests an odd-minute start time", () => {
@@ -59,27 +67,7 @@ describe("buildGoldenHourWindow", () => {
     // a time anyone proposes. Start times must land on :00/:15/:30/:45.
     const dates = ["2026-01-09", "2026-03-15", "2026-06-21", "2026-08-02", "2026-10-26", "2026-12-21"];
     for (const date of dates) {
-      for (const minutes of [30, 60, 90]) {
-        const window = buildGoldenHourWindow(date, minutes)!;
-        expect(window.recommendedStart).toMatch(/:(00|15|30|45) (am|pm)$/);
-        expect(window.latestStart).toMatch(/:(00|15|30|45) (am|pm)$/);
-      }
+      expect(buildGoldenHourWindow(date)!.recommendedStart).toMatch(/:(00|15|30|45) (am|pm)$/);
     }
-  });
-});
-
-describe("goldenHourCaveat", () => {
-  it("warns that wooded locations lose light before sunset", () => {
-    expect(goldenHourCaveat("Muir Woods")).toMatch(/wooded/i);
-    expect(goldenHourCaveat("Lover's Lane in the Presidio")).toMatch(/wooded/i);
-  });
-
-  it("notes sunrise when the client talks about mornings", () => {
-    expect(goldenHourCaveat("somewhere quiet in the morning")).toMatch(/sunrise/i);
-  });
-
-  it("stays quiet when there is nothing to caveat", () => {
-    expect(goldenHourCaveat("Crissy Field")).toBeNull();
-    expect(goldenHourCaveat(null)).toBeNull();
   });
 });

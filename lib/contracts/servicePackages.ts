@@ -32,6 +32,8 @@ export interface PackageTerms {
   defaultReasons: string[];
   /** How the gallery is named when it is not the usual "an online gallery". */
   gallery?: string;
+  /** The package's own delivery turnaround, when the catalog sets one. */
+  turnaroundDays?: number;
 }
 
 export interface PackageResolution {
@@ -80,7 +82,7 @@ function engagementMiniTerms(): PackageTerms {
   const mini = couples.engagementMini;
   const title = `${mini.durationMinutes}-minute engagement photography session, including ${counted(mini.locations, "location")} and ${counted(mini.outfits, "outfit")}`;
   return {
-    ...terms("engagement-mini", title, 0, { gallery: "a private online gallery" }),
+    ...terms("engagement-mini", title, 0, { gallery: mini.deliveryMethod, turnaroundDays: mini.deliveryTurnaroundDays }),
     minimumImages: mini.minimumImages,
     deliverables: mini.minimumImages === null ? "Professionally edited images" : null,
   };

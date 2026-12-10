@@ -133,7 +133,7 @@ function serviceKeyFor(
   return null;
 }
 
-function flatPrice(service: InvoiceServiceKey, text: string): { cents: number | null; description: string; minutes: number | null; problem: string | null } {
+function flatPrice(service: InvoiceServiceKey, text: string, settledMinutes: number | null = null): { cents: number | null; description: string; minutes: number | null; problem: string | null } {
   const dollars = (n: number) => n * 100;
   switch (service) {
     case "family": {
@@ -147,7 +147,7 @@ function flatPrice(service: InvoiceServiceKey, text: string): { cents: number | 
     case "maternity":
       return { cents: dollars(PRICING_CATALOG.maternity.price), description: `${PRICING_CATALOG.maternity.durationMinutes}-minute session`, minutes: PRICING_CATALOG.maternity.durationMinutes, problem: null };
     case "couples": {
-      const pkg = /\bsignature\b/.test(text) ? COUPLES_PACKAGES.signature : /\bmini\b/.test(text) ? COUPLES_PACKAGES.mini : COUPLES_PACKAGES["1hr"];
+      const pkg = couplesPackageFor(text, settledMinutes);
       return { cents: dollars(pkg.price), description: pkg.durationLabel, minutes: pkg.durationMinutes, problem: null };
     }
     case "proposal":
@@ -161,6 +161,18 @@ function flatPrice(service: InvoiceServiceKey, text: string): { cents: number | 
     default:
       return { cents: null, description: "", minutes: null, problem: null };
   }
+}
+
+/**
+ * The couples package: the length the thread (or the photographer, in the
+ * panel) settled when it is one the rate card sells, otherwise the one the
+ * inquiry names, otherwise the hour.
+ */
+function couplesPackageFor(text: string, settledMinutes: number | null) {
+  const { mini, signature } = COUPLES_PACKAGES;
+  const settled = [mini, COUPLES_PACKAGES["1hr"], signature].find((pkg) => pkg.durationMinutes === settledMinutes);
+  if (settled) return settled;
+  return /\bsignature\b/.test(text) ? signature : /\bmini\b/.test(text) ? mini : COUPLES_PACKAGES["1hr"];
 }
 
 const UNRESOLVED = { durationMinutes: null, packageSource: "unresolved" as const, packageNote: null };
@@ -208,7 +220,7 @@ export function resolveSession(
   }
   if (serviceKey === "senior-portraits") return resolveSeniorPortraits(people, packageFromEmail, evidence);
   if (serviceKey === "engagement") return resolveEngagement(people, text, packageFromEmail);
-  const flat = flatPrice(serviceKey, text);
+  const flat = flatPrice(serviceKey, text, packageFromEmail.status === "selected" ? packageFromEmail.minutes : null);
   if (flat.problem) problems.push(flat.problem);
   const single = flat.cents === null ? [] : [{ label: flat.description, baseCents: flat.cents }];
   return {

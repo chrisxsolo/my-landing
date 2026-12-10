@@ -109,7 +109,7 @@ describe("a couples session at Sutro Baths", () => {
     expect(draft.session.location).toBe("Sutro Baths, San Francisco");
     expect(draft.session.county).toEqual(resolved("San Francisco County"));
     expect(draft.session.description).toBe(
-      "Couples photography session — 1 hour. Minimum of 40 edited images delivered within two weeks through an online gallery.\nLocation: Sutro Baths, San Francisco",
+      "Couples photography session — 1 hour. Minimum of 40 edited images delivered within two weeks through an online gallery.\nLocation: Sutro Baths, San Francisco\nDate: March 6, 2027",
     );
     expect(draft.pricing.travel).toEqual({ kind: "included", amountCents: 0, place: "Sutro Baths" });
     expect(validateInvoiceDraft(draft)).toMatchObject({ ok: true });

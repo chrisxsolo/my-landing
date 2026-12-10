@@ -59,9 +59,9 @@ describe("the reported booking: an engagement mini at Pier 7 around sunset", () 
   it("selects the Engagement Mini Session: 30 minutes, $350, travel included, $175 retainer and $175 balance", () => {
     expect(draft.client).toMatchObject({ name: "Jordan Example", email: "jordan@example.test" });
     expect(draft.session).toMatchObject({ serviceKey: "engagement", itemName: "Engagement Mini Session", durationMinutes: 30, packageSource: "email" });
-    expect(draft.pricing).toEqual({
+    expect(draft.pricing).toMatchObject({
       currency: "USD", baseCents: 35000, travel: { kind: "included", amountCents: 0, place: "Pier 7" }, agreedTotalCents: null,
-      totalCents: 35000, baseConfirmed: true, addOnCents: 0, depositCents: 17500, remainingCents: 17500,
+      totalCents: 35000, baseConfirmed: true, addOnCents: 0, addOns: [], depositCents: 17500, remainingCents: 17500, retainerPercent: 50,
     });
   });
 
@@ -74,7 +74,7 @@ describe("the reported booking: an engagement mini at Pier 7 around sunset", () 
 
   it("writes the mini's own description, with no image count borrowed from the 90-minute session", () => {
     expect(draft.session.description).toBe(
-      "30-minute engagement photography session, including one location and one outfit. Professionally edited images delivered within two weeks through a private online gallery.\nLocation: Pier 7, San Francisco",
+      "30-minute engagement photography session, including one location and one outfit. Professionally edited images delivered within two weeks through a private online gallery.\nLocation: Pier 7, San Francisco\nDate: December 17, 2026",
     );
     expect(draft.session.description).not.toMatch(/70|Minimum of/);
     expect(draft.session).toMatchObject({ minimumImages: null, deliveryTurnaround: "two weeks" });

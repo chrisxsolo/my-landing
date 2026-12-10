@@ -19,6 +19,7 @@ import {
   calculatePaymentSchedule,
 } from "@/lib/pricingCatalog";
 import { getGroupRatePerPerson, graduationSessionPrice } from "@/lib/pricing";
+import { asksForShorterSession } from "@/lib/packageCatalog";
 import { resolvePlaybookKey } from "./sessionClassifier";
 import { resolveTravel, type TravelResolution } from "@/lib/travelResolution";
 
@@ -184,6 +185,31 @@ function couplesFacts(
       couples.addOns.rushPreview.price, couples.addOns.proofingGallery.price,
     ],
     needsManualQuote: null,
+  };
+}
+
+/**
+ * The engagement card. The 90-minute session is the published rate and ships
+ * alone, as before. The 30-minute Engagement Mini is not on the website: it
+ * is added only when the client's own words ask for a shorter session, so a
+ * client looking at the standard session is never told about it.
+ */
+function engagementFacts(clientText: string): PricingFacts {
+  const facts = couplesFacts("engagement");
+  if (!asksForShorterSession(clientText)) return facts;
+  const mini = PRICING_CATALOG.couples.engagementMini;
+  const weeks = mini.deliveryTurnaroundDays / 7;
+  const images = mini.minimumImages === null
+    ? "Do not promise a number of images for it: say they get the professionally edited images from the session."
+    : `It includes ${mini.minimumImages}+ edited images.`;
+  return {
+    ...facts,
+    lines: [
+      ...facts.lines,
+      `${mini.label}: ${money(mini.price)}, ${mini.durationMinutes} minutes, ${mini.locations} location and ${mini.outfits} outfit, delivered within ${weeks} weeks through ${mini.deliveryMethod}. ${images} Travel follows the same policy as any session.`,
+      `They asked for a shorter session, so you may offer the ${mini.label}. It is not listed on the website: do not call it a published package, and do not bring it up again if they choose the ${PRICING_CATALOG.couples.packages.engagement.label}. It is not a proposal rate: a surprise proposal is ${money(PRICING_CATALOG.couples.packages.proposal.price)}.`,
+    ],
+    basePrices: [...facts.basePrices, mini.price],
   };
 }
 
@@ -429,7 +455,7 @@ export function buildPricingFacts(input: BusinessFactsInput): PricingFacts {
   switch (playbook) {
     case "graduation": return graduationFacts(people);
     case "proposal":   return couplesFacts("proposal");
-    case "engagement": return couplesFacts("engagement");
+    case "engagement": return engagementFacts(`${sessionType} ${message}`);
     case "couples":    return couplesFacts(detectCouplesPackage(sessionType, message), true);
     case "family":     return familyFacts(people);
     case "maternity":  return maternityFacts();

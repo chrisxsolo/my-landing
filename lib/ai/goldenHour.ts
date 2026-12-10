@@ -105,49 +105,44 @@ export type GoldenHourWindow = {
   sunset: string;
   /** Where a session should start to land inside golden light. */
   recommendedStart: string;
-  /** Latest sensible start for the given duration. */
-  latestStart: string;
 };
 
+const MINUTE_MS = 60_000;
 /** Start times round to the quarter hour. */
-const START_ROUNDING_MINUTES = 15;
+const START_ROUNDING_MS = 15 * MINUTE_MS;
+/** A golden-hour session starts this long before sunset. */
+export const GOLDEN_START_BEFORE_SUNSET_MINUTES = 60;
 
 /**
- * Rounds an instant to the nearest quarter hour.
+ * THE golden-hour rule, for every location and every session length: start
+ * 60 minutes before local sunset, on the nearest quarter hour (an exact tie
+ * goes earlier). The session then runs its full length from there. The email
+ * assistant's suggestion and the invoice and contract time both come from
+ * this one function; a time the client agreed, or one the photographer set,
+ * always replaces it.
  *
  * Sunset itself is a fact and stays exact, but a START time is a human
- * suggestion and nobody proposes "5:18 pm". Handing the model a
- * to-the-minute figure got exactly that parroted back into drafts.
+ * suggestion and nobody proposes "5:18 pm".
  */
-function roundToQuarterHour(instant: Date): Date {
-  const ms = START_ROUNDING_MINUTES * 60_000;
-  return new Date(Math.round(instant.getTime() / ms) * ms);
+export function goldenHourStart(sunset: Date): Date {
+  const quarters = (sunset.getTime() - GOLDEN_START_BEFORE_SUNSET_MINUTES * MINUTE_MS) / START_ROUNDING_MS;
+  const below = Math.floor(quarters);
+  return new Date((quarters - below > 0.5 ? below + 1 : below) * START_ROUNDING_MS);
 }
 
-/**
- * Golden-hour window for a date, sized to the session.
- *
- * The rule of thumb is to begin about an hour before sunset. A session needs to
- * finish near sunset rather than start at it, so the latest start walks back
- * from sunset by the session duration.
- */
+/** Sunset and the golden-hour start for a date, as the email assistant states them. */
 export function buildGoldenHourWindow(
   dateStr: string,
-  sessionMinutes = 60,
   coords: { latitude: number; longitude: number } = SF_COORDS,
   timeZone: string = SF_TIME_ZONE,
 ): GoldenHourWindow | null {
   const sunset = computeSunsetUtc(dateStr, coords.latitude, coords.longitude);
   if (!sunset) return null;
 
-  const recommendedStart = roundToQuarterHour(new Date(sunset.getTime() - 60 * 60_000));
-  const latestStart = roundToQuarterHour(new Date(sunset.getTime() - sessionMinutes * 60_000));
-
   return {
     date: dateStr,
     sunset: formatLocalTime(sunset, timeZone),
-    recommendedStart: formatLocalTime(recommendedStart, timeZone),
-    latestStart: formatLocalTime(latestStart, timeZone),
+    recommendedStart: formatLocalTime(goldenHourStart(sunset), timeZone),
   };
 }
 

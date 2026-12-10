@@ -18,6 +18,16 @@ import { TRAVEL_RATE_LABEL, verifiedTravelFee } from "./travelFee.ts";
 
 const STANDARD_TURNAROUND_DAYS = 14;
 
+/**
+ * Who a package is offered to. `public` puts it on the website's pricing
+ * pages and guides; `internal` makes it bookable by the email assistant, the
+ * CRM, invoices, contracts, the pricing calculator and the Pixieset
+ * extension. Hiding a package from the public never stops it being booked.
+ */
+export interface PackageVisibility { public: boolean; internal: boolean }
+const PUBLISHED: PackageVisibility = { public: true, internal: true };
+const INTERNAL_ONLY: PackageVisibility = { public: false, internal: true };
+
 const RATE_PER_MILE_LABEL = `${TRAVEL_RATE_LABEL} / mile (round trip)`;
 
 /**
@@ -143,6 +153,7 @@ export const PRICING_CATALOG = {
         durationMinutes: 30,
         durationLabel: "30 minute session",
         minimumImages: 25,
+        visibility: PUBLISHED,
       },
       "1hr": {
         label: "1-Hour Session",
@@ -150,6 +161,7 @@ export const PRICING_CATALOG = {
         durationMinutes: 60,
         durationLabel: "1 hour session",
         minimumImages: 40,
+        visibility: PUBLISHED,
       },
       signature: {
         label: "Signature Session",
@@ -157,6 +169,7 @@ export const PRICING_CATALOG = {
         durationMinutes: 90,
         durationLabel: "75-90 minute session",
         minimumImages: 60,
+        visibility: PUBLISHED,
       },
       engagement: {
         label: "Engagement Session",
@@ -164,6 +177,7 @@ export const PRICING_CATALOG = {
         durationMinutes: 90,
         durationLabel: "90 minute session",
         minimumImages: 70,
+        visibility: PUBLISHED,
       },
       // $750 is the BASE, not a starting price: it covers up to
       // maxDurationMinutes. The extra time is a buffer for the moment running
@@ -174,13 +188,15 @@ export const PRICING_CATALOG = {
         durationLabel: "Proposal coverage and portraits",
         maxDurationMinutes: 90,
         minimumImages: 50,
+        visibility: PUBLISHED,
       },
     },
-    // A 30-minute engagement session, booked by email. It sits beside
-    // `packages` on purpose: the public pages and guides list every entry in
-    // `packages`, and this one is not published there. No image minimum has
-    // been set for it, so none is promised: it is never borrowed from the
-    // 90-minute Engagement Session.
+    // A 30-minute engagement session, offered by email only. It is kept out
+    // of `packages` because every entry there is published; its visibility
+    // says so, and lib/packageCatalog.ts lists both kinds together. Its image
+    // minimum is not set: none is promised until the photographer approves a
+    // number, and it is never borrowed from the 90-minute Engagement Session.
+    // Travel follows the same policy as every couples session.
     engagementMini: {
       label: "Engagement Mini Session",
       price: 350,
@@ -189,6 +205,9 @@ export const PRICING_CATALOG = {
       locations: 1,
       outfits: 1,
       minimumImages: null as number | null,
+      deliveryTurnaroundDays: STANDARD_TURNAROUND_DAYS,
+      deliveryMethod: "a private online gallery",
+      visibility: INTERNAL_ONLY,
     },
     addOns: {
       extraLocation: { label: "Additional nearby location", shortLabel: "Extra location", price: 125 },

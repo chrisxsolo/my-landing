@@ -221,7 +221,7 @@ export function renderGoldenHour(context: EmailContext): string {
 
   if (window) {
     lines.push(
-      `Sunset on ${window.date} is ${window.sunset}. For golden light, starting around ${window.recommendedStart} works well, and ${window.latestStart} is the latest start that still finishes near sunset.`,
+      `Sunset on ${window.date} is ${window.sunset}. For golden light the session starts around ${window.recommendedStart}, an hour before sunset, whatever its length. Suggest that start time; it is a suggestion until the client agrees to it.`,
     );
   } else {
     lines.push("No sunset time has been calculated for this session. Do not state a sunset time or a specific golden-hour time.");

@@ -78,10 +78,17 @@ describe("couples packages", () => {
     expect(services.text).toContain("Minimum of 40 edited images");
   });
 
-  it("flags a thread length that disagrees with the package the draft priced", () => {
+  it("describes the length the thread settled, over the one the inquiry named", () => {
     const services = contractServicesFor(inquiry({ message: "the 1 hour session" }), email({ package: { status: "selected", minutes: 30, source_message: 2 } }));
+    expect(services.status).toBe("ready");
+    expect(services.packageKey).toBe("couples-mini");
+    expect(services.text).toContain("30 minutes");
+  });
+
+  it("flags a thread length the couples rate card does not sell", () => {
+    const services = contractServicesFor(inquiry({ message: "the 1 hour session" }), email({ package: { status: "selected", minutes: 45, source_message: 2 } }));
     expect(services.status).toBe("review");
-    expect(services.reviewReasons.join(" ")).toMatch(/30-minute/);
+    expect(services.reviewReasons.join(" ")).toMatch(/45-minute/);
   });
 });
 

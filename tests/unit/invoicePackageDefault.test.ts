@@ -25,7 +25,7 @@ describe("one graduate with no package anywhere", () => {
     expect(draft.status).toBe("ready");
     expect(draft.reviewReasons).toEqual([]);
     expect(draft.session).toMatchObject({
-      itemName: "Graduation Session", description: "Graduation photography session for one graduate. Minimum of 30 edited images delivered within two weeks through an online gallery.\nLocation: Palace of Fine Arts, San Francisco", quantity: 1, durationMinutes: 60,
+      itemName: "Graduation Session", description: "Graduation photography session for one graduate. Minimum of 30 edited images delivered within two weeks through an online gallery.\nLocation: Palace of Fine Arts, San Francisco\nDate: April 24, 2027", quantity: 1, durationMinutes: 60,
       packageSource: "default", packageNote: "Default: 60-minute Graduation Session",
     });
     expect(draft.pricing).toMatchObject({ baseCents: 42500, travel: { kind: "included", amountCents: 0 }, totalCents: 42500 });
@@ -45,7 +45,7 @@ describe("explicit choices win over the default", () => {
     const draft = buildInvoiceDraft(avery, email({ ...inSf, package: selected(30) }));
     expect(draft.status).toBe("ready");
     expect(draft.session).toMatchObject({
-      itemName: "Graduation Mini", description: "Graduation Mini photography session — 30 minutes for one graduate. Minimum of 50 edited images delivered within two weeks through an online gallery.\nLocation: Palace of Fine Arts, San Francisco", durationMinutes: 30,
+      itemName: "Graduation Mini", description: "Graduation Mini photography session — 30 minutes for one graduate. Minimum of 50 edited images delivered within two weeks through an online gallery.\nLocation: Palace of Fine Arts, San Francisco\nDate: April 24, 2027", durationMinutes: 30,
       packageSource: "email", packageNote: "Selected in email: Graduation Mini (30 min)",
     });
     expect(draft.pricing.totalCents).toBe(32500);

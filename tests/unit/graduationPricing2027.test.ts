@@ -217,13 +217,13 @@ describe("16. everything else is unchanged", () => {
       standardTurnaroundDays: 14,
       couples: {
         packages: {
-          mini: { label: "30-Min Mini Session", price: 350, durationMinutes: 30, durationLabel: "30 minute session", minimumImages: 25 },
-          "1hr": { label: "1-Hour Session", price: 450, durationMinutes: 60, durationLabel: "1 hour session", minimumImages: 40 },
-          signature: { label: "Signature Session", price: 575, durationMinutes: 90, durationLabel: "75-90 minute session", minimumImages: 60 },
-          engagement: { label: "Engagement Session", price: 650, durationMinutes: 90, durationLabel: "90 minute session", minimumImages: 70 },
-          proposal: { label: "Proposal Session", price: 750, durationLabel: "Proposal coverage and portraits", maxDurationMinutes: 90, minimumImages: 50 },
+          mini: { label: "30-Min Mini Session", price: 350, durationMinutes: 30, durationLabel: "30 minute session", minimumImages: 25, visibility: { public: true, internal: true } },
+          "1hr": { label: "1-Hour Session", price: 450, durationMinutes: 60, durationLabel: "1 hour session", minimumImages: 40, visibility: { public: true, internal: true } },
+          signature: { label: "Signature Session", price: 575, durationMinutes: 90, durationLabel: "75-90 minute session", minimumImages: 60, visibility: { public: true, internal: true } },
+          engagement: { label: "Engagement Session", price: 650, durationMinutes: 90, durationLabel: "90 minute session", minimumImages: 70, visibility: { public: true, internal: true } },
+          proposal: { label: "Proposal Session", price: 750, durationLabel: "Proposal coverage and portraits", maxDurationMinutes: 90, minimumImages: 50, visibility: { public: true, internal: true } },
         },
-        engagementMini: { label: "Engagement Mini Session", price: 350, durationMinutes: 30, durationLabel: "30 minute session", locations: 1, outfits: 1, minimumImages: null },
+        engagementMini: { label: "Engagement Mini Session", price: 350, durationMinutes: 30, durationLabel: "30 minute session", locations: 1, outfits: 1, minimumImages: null, deliveryTurnaroundDays: 14, deliveryMethod: "a private online gallery", visibility: { public: false, internal: true } },
         addOns: {
           extraLocation: { label: "Additional nearby location", shortLabel: "Extra location", price: 125 },
           extraOutfit: { label: "Additional outfit", shortLabel: "Extra outfit", price: 75 },

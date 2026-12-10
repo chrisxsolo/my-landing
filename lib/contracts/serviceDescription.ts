@@ -53,8 +53,7 @@ export interface ContractServicesInput {
   rush: RushPreviewCharge;
 }
 
-function standardDeadline(): string {
-  const days = PRICING_CATALOG.standardTurnaroundDays;
+function standardDeadline(days: number = PRICING_CATALOG.standardTurnaroundDays): string {
   const weeks = days / 7;
   return Number.isInteger(weeks) && NUMBER_WORDS[weeks] ? `${NUMBER_WORDS[weeks]} week${weeks === 1 ? "" : "s"}` : `${days} days`;
 }
@@ -103,12 +102,13 @@ function applyCommitment(terms: PackageTerms, commitment: ImageCommitment | null
 /** When the full gallery is due: 72 hours only for a delivery the client selected on a service that sells it. */
 function resolveDeadline(terms: PackageTerms, facts: SessionFacts): Part<string> {
   const { selection } = facts.contract_terms.expedited_gallery;
+  const standard = standardDeadline(terms.turnaroundDays);
   if (selection === "unclear") {
-    return { value: standardDeadline(), reasons: ["The thread mentions faster gallery delivery, but whether it was added is unclear. The standard delivery is shown; confirm it before filling."] };
+    return { value: standard, reasons: ["The thread mentions faster gallery delivery, but whether it was added is unclear. The standard delivery is shown; confirm it before filling."] };
   }
-  if (selection !== "selected") return { value: standardDeadline(), reasons: [] };
+  if (selection !== "selected") return { value: standard, reasons: [] };
   if (!terms.expeditedOffered) {
-    return { value: standardDeadline(), reasons: ["The client selected 72-hour gallery delivery, which this session's rate card does not offer. The standard delivery is shown; confirm what was agreed."] };
+    return { value: standard, reasons: ["The client selected 72-hour gallery delivery, which this session's rate card does not offer. The standard delivery is shown; confirm what was agreed."] };
   }
   return { value: EXPEDITED_DEADLINE, reasons: ["72-hour gallery delivery is written into the description. The total shown does not add that add-on by itself; confirm the total covers it."] };
 }
