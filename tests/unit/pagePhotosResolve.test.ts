@@ -126,8 +126,8 @@ describe("resolvePhoto — place and guides", () => {
   });
 
   it("a place without a guide of that type places nothing", () => {
-    const p = resolvePhoto(photo({ category: "couples", location: "Montalvo Arts Center" }), null, ctx);
-    expect(p.placeKey).toBe("montalvo-arts-center");
+    const p = resolvePhoto(photo({ category: "couples", location: "Gamble Garden" }), null, ctx);
+    expect(p.placeKey).toBe("gamble-garden");
     expect(p.pages).toEqual([]);
   });
 });

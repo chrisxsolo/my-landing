@@ -13,17 +13,19 @@ import type { CouplesLocationData, CouplesLocationSummary } from "@/lib/couplesG
 import palaceOfFineArts from "./palace-of-fine-arts";
 import crissyField from "./crissy-field";
 import loversLane from "./lovers-lane";
+import montalvoArtsCenter from "./montalvo-arts-center";
 
 // Order here is the display order on the locations hub.
 export const COUPLES_LOCATIONS: CouplesLocationData[] = [
   palaceOfFineArts,
   crissyField,
   loversLane,
+  montalvoArtsCenter,
 ];
 
 // `published` controls SEARCH visibility only: a location is in the sitemap and
 // indexable when published === true, and renders with a noindex robots tag when
-// false. All three locations here have real galleries and are published.
+// false. Every location here has a real gallery and is published.
 
 /** All locations — used for routing/static params and the hub listings. */
 export function getAllCouplesLocations(): CouplesLocationData[] {

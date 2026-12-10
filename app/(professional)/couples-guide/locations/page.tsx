@@ -24,7 +24,7 @@ type ListedLocation = Awaited<ReturnType<typeof getCouplesLocationListing>>[numb
 
 function describeLocations(locations: ListedLocation[]): string {
   const names = new Intl.ListFormat("en", { type: "conjunction" }).format(locations.map(locationDisplayName));
-  return `Couples photo locations I've photographed in San Francisco and along the Bay Area coast: ${names}. Each guide covers the light, outfits, and timing from a real session.`;
+  return `Couples photo locations I've photographed in San Francisco and around the Bay Area: ${names}. Each guide covers the light, outfits, and timing from a real session.`;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -100,7 +100,7 @@ export default async function CouplesLocationsHubPage() {
             the photos and the advice come from real shoots. The right spot depends on the two of
             you: the atmosphere you want, architecture versus nature, how much privacy you&rsquo;d
             like, and how far you want to walk. Whether that&rsquo;s grand columns, a eucalyptus
-            grove, a city pier, or a coastal bluff, there&rsquo;s a fit here. I guide the posing,
+            grove, a city pier, a formal garden, or a coastal bluff, there&rsquo;s a fit here. I guide the posing,
             movement, and pacing throughout, so the session stays natural and relaxed.
           </p>
           <div className="fg-actions fg-afu4">

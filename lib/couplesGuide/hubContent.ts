@@ -30,7 +30,7 @@ export const APPROACH_POINTS = [
   { title: "Playful moments", text: "Silly prompts that get you laughing — the laugh is the photo." },
   { title: "Relaxed posing", text: "Simple direction, so you always know what to do with your hands." },
   { title: "Authentic connection", text: "Quiet in-between moments that look like your relationship." },
-  { title: "Bay Area scenery", text: "Bridge views, eucalyptus groves, city piers, and coastal bluffs, chosen to fit the two of you." },
+  { title: "Bay Area scenery", text: "Bridge views, eucalyptus groves, city piers, formal gardens, and coastal bluffs, chosen to fit the two of you." },
 ];
 
 export const EXPECT_STEPS = [
@@ -77,6 +77,7 @@ export const WEAR_BY_SETTING = [
   { setting: "Coast", tips: "At Shark Fin Cove and Mori Point, flowing white dresses, linen shirts, and rust or cream tones caught the breeze and the warm light. Plan on flats, sneakers, or bare feet for sand and bluff trails." },
   { setting: "City and waterfront", tips: "At Pier 7 a white dress next to a dark brown jacket gave clean contrast against the skyline; at Crissy Field a floral dress and a grey sweater read clearly under an overcast sky. Pick shoes that handle planks, gravel, and grass." },
   { setting: "Wooded", tips: "At Lovers' Lane, white and cream stand out against the eucalyptus bark, with burgundy, brown, or khaki to ground them. Wear shoes you can walk a dirt path in." },
+  { setting: "Garden", tips: "At Montalvo Arts Center, a white mini dress with ivory heels and a tan sweater with black trousers stood out against the cypresses and hedges. Brick and stone paths make dressier shoes workable." },
 ];
 
 export const LIGHT_POINTS = [

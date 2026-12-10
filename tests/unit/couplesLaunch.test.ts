@@ -99,8 +99,9 @@ describe("couples journal integration", () => {
 });
 
 describe("couples location guides only cover photographed places", () => {
-  it("lists the three hand-written locations, all published", () => {
-    expect(getAllCouplesLocations().map((l) => l.slug)).toEqual(["palace-of-fine-arts", "crissy-field", "lovers-lane"]);
+  it("lists the hand-written locations, all published", () => {
+    expect(getAllCouplesLocations().map((l) => l.slug))
+      .toEqual(["palace-of-fine-arts", "crissy-field", "lovers-lane", "montalvo-arts-center"]);
     expect(getPublishedCouplesLocations()).toHaveLength(getAllCouplesLocations().length);
   });
 
