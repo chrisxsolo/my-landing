@@ -34,6 +34,15 @@ describe("email content", () => {
     expect(draft.message).toContain("$325.00 is due by March 12, 2027.");
   });
 
+  it("names the session once, even when the service is already called a session", () => {
+    const withService = (service: string) => invoiceEmailDraft(doc({ session: { ...doc().session, service } }), "invoice").message;
+    expect(withService("Engagement photography")).toContain("for your engagement photography session.");
+    expect(withService("Practice session")).toContain("for your practice session.");
+    expect(withService("Family Session ")).toContain("for your family session.");
+    expect(withService("Practice session")).not.toMatch(/session session/i);
+    expect(withService("")).toContain("Here is your invoice from SoloXSnaps.");
+  });
+
   it("writes a reminder and a receipt from the same numbers", () => {
     expect(invoiceEmailDraft(doc(), "reminder").subject).toBe("Reminder: invoice #2001 from SoloXSnaps");
     const receipt = invoiceEmailDraft(doc({ paidCents: 32500, outstandingCents: 32500 }), "receipt");

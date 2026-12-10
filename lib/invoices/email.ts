@@ -40,10 +40,17 @@ function receiptStanding(doc: InvoiceDocument): string {
   return doc.settlement === "settled" ? "Your invoice is paid in full." : "Nothing more is owed on this invoice.";
 }
 
+/** " for your graduation session", or nothing. A service already called a session is not given the word twice. */
+export function sessionPhrase(service: string): string {
+  const named = service.trim().toLowerCase();
+  if (!named) return "";
+  return ` for your ${/\bsession$/.test(named) ? named : `${named} session`}`;
+}
+
 const DEFAULT_MESSAGES: Record<InvoiceEmailKind, (doc: InvoiceDocument) => string> = {
   invoice: (doc) => [
     `Hi ${doc.client.firstName || "there"},`,
-    `Here is your invoice from ${doc.business.name}${doc.session.service ? ` for your ${doc.session.service.toLowerCase()} session` : ""}. ${dueLine(doc)}`.trim(),
+    `Here is your invoice from ${doc.business.name}${sessionPhrase(doc.session.service)}. ${dueLine(doc)}`.trim(),
     "You can view the full invoice and how to pay using the button below.",
   ].join("\n\n"),
   reminder: (doc) => [

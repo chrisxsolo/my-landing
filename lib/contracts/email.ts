@@ -2,7 +2,7 @@
 // Every message is a draft the photographer can edit before it goes, except
 // the sign-in code, which is the one email a client asks for themselves.
 
-import { escapeHtml, practiceBannerRow } from "../invoices/email";
+import { escapeHtml, practiceBannerRow, sessionPhrase } from "../invoices/email";
 import { PRACTICE_NOTICE, practiceSubject } from "../practice/constants";
 import { CODE_MINUTES, type ContractEmailKind } from "./constants";
 import type { ContractDocument } from "./document";
@@ -16,12 +16,11 @@ const BUTTONS: Record<ContractEmailKind, string> = {
 };
 
 const hello = (doc: ContractDocument) => `Hi ${doc.client.firstName || "there"},`;
-const sessionPhrase = (doc: ContractDocument) => (doc.session.type ? ` for your ${doc.session.type.toLowerCase()} session` : "");
 
 const DEFAULT_MESSAGES: Record<ContractEmailKind, (doc: ContractDocument) => string> = {
   contract: (doc) => [
     hello(doc),
-    `Here is your photography agreement with ${doc.business.name}${sessionPhrase(doc)}.`,
+    `Here is your photography agreement with ${doc.business.name}${sessionPhrase(doc.session.type)}.`,
     "Please read it through, then sign it online using the button below. You will be asked to confirm your email address with a short code first. It takes a couple of minutes and works on a phone.",
   ].join("\n\n"),
   reminder: (doc) => [

@@ -52,6 +52,13 @@ describe("contract emails", () => {
     expect(contractEmailDraft(doc, "completed").subject).toBe("Your signed agreement with SoloXSnaps");
   });
 
+  it("name the session once, even when its type is already called a session", () => {
+    const withType = (type: string) => contractEmailDraft({ ...doc, session: { ...doc.session, type } }, "contract").message;
+    expect(withType("Graduation")).toContain("for your graduation session.");
+    expect(withType("Practice session")).toContain("for your practice session.");
+    expect(withType("Practice session")).not.toMatch(/session session/i);
+  });
+
   it("link to the private page and carry a plain-text copy", () => {
     const email = buildContractEmail(doc, contractEmailDraft(doc, "contract"), "ana@example.com", "https://www.soloxsnaps.com/contract/tok");
     expect(email.html).toContain('href="https://www.soloxsnaps.com/contract/tok"');
