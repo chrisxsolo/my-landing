@@ -21,7 +21,7 @@ describe("checkout navigation", () => {
     view([payment(25000), payment(25000)]); open();
     fireEvent.click(screen.getByRole("checkbox", { name: "Payment 2: Installment" }));
     expect((screen.getByRole("checkbox", { name: "Payment 1: Installment" }) as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Pay $500.00", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay $500.00" }));
     expect(screen.getByText("Payment amount: $500.00")).toBeTruthy();
     fireEvent.click(within(screen.getByRole("group", { name: "Payment method" })).getByRole("radio", { name: "Zelle" }));
     fireEvent.click(screen.getByRole("button", { name: "I’ve sent my payment" }));
@@ -32,7 +32,7 @@ describe("checkout navigation", () => {
   it("omits paid installments and only asks for the unpaid portion of a partial installment", () => {
     view([payment(0, "paid"), payment(10000, "partially_paid")], 10000); open();
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Pay $100.00", exact: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pay $100.00" })).toBeTruthy();
   });
 
   it("keeps an unanswered report and its retry key across back, close, and reopen", async () => {
@@ -41,7 +41,7 @@ describe("checkout navigation", () => {
       requests.push(JSON.parse(String(init.body))); throw new TypeError("Connection lost");
     }));
     view([payment(25000), payment(25000)]); open();
-    fireEvent.click(screen.getByRole("button", { name: "Pay $250.00", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay $250.00" }));
     fireEvent.click(within(screen.getByRole("group", { name: "Payment method" })).getByRole("radio", { name: "Zelle" }));
     fireEvent.click(screen.getByRole("button", { name: "I’ve sent my payment" }));
     fireEvent.click(screen.getByRole("button", { name: "Notify studio" }));
@@ -51,7 +51,7 @@ describe("checkout navigation", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.body.style.overflow).not.toBe("hidden");
     open();
-    fireEvent.click(screen.getByRole("button", { name: "Pay $250.00", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Pay $250.00" }));
     fireEvent.click(screen.getByRole("button", { name: "Notify studio" }));
     await waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[1].idempotency_key).toBe(requests[0].idempotency_key);

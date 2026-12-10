@@ -16,7 +16,7 @@ export type PhotographerMode = "draft" | "preview" | "practice_preview" | "rehea
 const NOTES: Record<PhotographerMode, string> = {
   draft: "Draft preview. Only you can open this; the client's link starts working when the contract is sent.",
   preview: "You are signed in as the photographer. This is what the client sees, without the signing steps; your visit is not counted as theirs.",
-  practice_preview: "You are signed in as the photographer, so the signing steps are hidden and your visit is not counted. This is a practice contract: practising as the client emails a real code to your own inbox and records the signature on this practice contract only.",
+  practice_preview: "You are signed in as the photographer, so the signing steps are hidden and your visit is not counted. This is a practice contract: practising as the client records the signature on this practice contract only.",
   rehearsal: "Practising as the client. What you do here is recorded on this practice contract only.",
   rehearsal_expired: "Practising as the client. A client's link stops working after a while, and this one has. To practise signing, choose More, then Replace client link, on the contract in your admin.",
 };

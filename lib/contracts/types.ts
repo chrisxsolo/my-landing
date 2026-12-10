@@ -75,6 +75,14 @@ export const clientSignSchema = z.object({
 }).refine(hasMark, { message: "Type or draw your signature." });
 export type ClientSignInput = z.infer<typeof clientSignSchema>;
 
+/** A private contract link is the authority; no email challenge is required. */
+export const directClientSignSchema = z.object({
+  ...signatureMark,
+  consent: z.literal(true, "Agree to electronic records and signatures to continue."),
+  intent: z.literal(true, "Confirm that you intend to sign."),
+}).refine(hasMark, { message: "Type or draw your signature." });
+export type DirectClientSignInput = z.infer<typeof directClientSignSchema>;
+
 export const countersignSchema = z.object({
   ...signatureMark,
   intent: z.literal(true, "Confirm that you are signing."),

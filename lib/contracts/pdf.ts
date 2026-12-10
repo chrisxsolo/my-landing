@@ -171,7 +171,9 @@ function drawSigner(sheet: Sheet, signature: ContractDocumentSignature): void {
   sheet.gap(10);
   sheet.line(PARTY_LABELS[signature.role], sheet.fonts.bold, { size: 10.5 });
   drawFact(sheet, "Name", signature.name);
-  drawFact(sheet, signature.role === "client" ? "Email, verified by a one-time code" : "Email", signature.email);
+  drawFact(sheet, signature.role === "client" && signature.consentVersion === "2026-12-09" ? "Email, verified by a one-time code" : "Contract email", signature.email);
+  if (signature.consentVersion === "2026-12-10-studio-auto") drawFact(sheet, "Authorization", "Automatic photographer signature authorized by the studio owner");
+  if (signature.role === "client" && signature.consentVersion === "2026-12-10-direct-link") drawFact(sheet, "Access", "Private contract link; no separate email verification");
   drawFact(sheet, "Signed", `${formatSignedAt(signature.signedAt)} (${signature.signedAt})`);
   drawFact(sheet, "Signature", signature.method === "drawn" ? "Drawn by hand" : `Typed: ${signature.text}`);
   if (signature.role === "client") drawFact(sheet, "Electronic records consent", `Agreed (version ${signature.consentVersion})`);

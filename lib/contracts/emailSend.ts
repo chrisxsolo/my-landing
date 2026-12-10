@@ -5,7 +5,7 @@
 // needs the photographer to say so.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { deliverThroughGmail, gmailTokensFor, type EmailContext } from "../invoices/emailSend";
+import { deliverThroughGmail, GmailSendRejectedError, gmailTokensFor, type EmailContext } from "../invoices/emailSend";
 import { contractLinkUrl } from "./clientLink";
 import { CONTRACT_EMAILS_TABLE, type ContractEmailKind } from "./constants";
 import { buildContractDocument } from "./document";
@@ -109,17 +109,30 @@ export async function claimAndDeliver(
   compose: () => Promise<{ email: ContractEmail; fromName: string }>,
   /** True for a practice contract: it goes to the sending account itself or it is refused before anything is claimed or issued. */
   practice = false,
+  holdUnknownDelivery = false,
 ): Promise<"sent" | "already_sent"> {
   const tokens = await gmailTokensFor(context, to, practice);
   const claim = await claimSend(context.db, contractId, input, to);
   if (claim.state === "already_sent") return "already_sent";
+  let deliveryStarted = false;
+  let delivered = false;
   try {
     const { email, fromName } = await compose();
+    deliveryStarted = true;
     const messageId = await deliverThroughGmail(context, tokens, email, fromName, practice);
+    delivered = true;
     await finishSend(context.db, contractId, claim.rowId, input.kind, to, { messageId });
     return "sent";
   } catch (error) {
     const reason = error instanceof Error ? error.message : "unknown error";
+    if (delivered) throw error;
+    if (holdUnknownDelivery && deliveryStarted && !(error instanceof GmailSendRejectedError)) {
+      const { error: saveError } = await context.db.from(CONTRACT_EMAILS_TABLE)
+        .update({ error: "Delivery outcome unknown. Check Gmail Sent before retrying." }).eq("id", claim.rowId);
+      if (saveError) console.error("[contracts] could not record uncertain delivery", saveError.message);
+      await logContractEvent(context.db, contractId, "email_delivery_unknown", { kind: input.kind, to });
+      throw new ContractError("contract_email_delivery_unknown", 502, "Delivery outcome unknown. Check Gmail Sent before retrying.");
+    }
     await finishSend(context.db, contractId, claim.rowId, input.kind, to, { error: reason });
     if (error instanceof ContractError) throw error;
     throw new ContractError("contract_email_failed", 502, `The email was not sent: ${reason}`);

@@ -1,6 +1,6 @@
 // Server-only: the private link to a contract, and what a link is allowed to
 // open. A client never needs an account; holding the link opens the contract
-// to read, and signing it additionally needs a code sent to their email.
+// to read and deliberately sign, without a separate email challenge.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { documentIdFromToken, mintDocumentToken, verifyDocumentToken } from "../invoices/accessToken";

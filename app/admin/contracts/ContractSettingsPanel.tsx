@@ -22,7 +22,7 @@ function SettingsForm({ settings, set }: { settings: ContractSettings; set: (pat
         <PanelTitle kicker="Written into every contract" title="Photographer" />
         <div className="grid gap-4 md:grid-cols-2">
           <TextField label="Photographer name" value={settings.photographer_name} onChange={(value) => set({ photographer_name: value })}
-            hint="Fills [PHOTOGRAPHER_NAME] in the contract text." />
+            hint="Fills [PHOTOGRAPHER_NAME] and supplies your automatic typed signature when the client signs." />
           <TextField label="Photographer email" type="email" value={settings.photographer_email} onChange={(value) => set({ photographer_email: value })}
             hint="Fills [PHOTOGRAPHER_EMAIL], and is recorded with your own signature." />
         </div>
@@ -36,7 +36,7 @@ function SettingsForm({ settings, set }: { settings: ContractSettings; set: (pat
         <PanelTitle kicker="Nothing is sent on a timer" title="Emails" />
         <div className="space-y-5">
           <Field label="Email the client a confirmation automatically when a contract is signed"
-            hint="Off: nothing about a contract is emailed without your click, except the sign-in code a client asks for themselves when they sign.">
+            hint="Controls the client confirmation. Your connected Gmail always receives a copy link when the client signs.">
             {(id) => <Switch id={id} checked={settings.confirmation_emails_enabled} onChange={(next) => set({ confirmation_emails_enabled: next })} onLabel="Confirmations on" offLabel="Confirmations off" />}
           </Field>
           <Field label="Allow signature reminder emails" hint="On or off, a reminder is only ever sent when you open it, review it and click Send.">

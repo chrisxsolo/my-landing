@@ -8,6 +8,8 @@ import { InvoiceError, invoiceErrorFrom } from "../invoices/errors";
 export { InvoiceError as ContractError };
 
 const MESSAGES: Readonly<Record<string, { status: number; message: string }>> = {
+  contract_link_changed: { status: 410, message: "This contract link has expired or been replaced. Ask the photographer for a new link." },
+  contract_missing_photographer_name: { status: 400, message: "The photographer needs to add their signature name in Contract settings." },
   contract_not_found: { status: 404, message: "Contract not found." },
   contract_conflict: { status: 409, message: "This contract was changed somewhere else. Reload it before saving again." },
   contract_terms_locked: { status: 409, message: "This contract has been sent, so its terms can no longer be changed. Replace it with a new version instead." },

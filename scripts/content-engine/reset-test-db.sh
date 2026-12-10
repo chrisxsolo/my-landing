@@ -83,7 +83,7 @@ echo "Resetting local test DB schema..."
 run_psql <<'SQL'
 DO $$ BEGIN
   IF to_regclass('cron.job') IS NOT NULL THEN
-    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname IN ('publication-worker-tick', 'invoice-payment-report-tick');
+    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname IN ('publication-worker-tick', 'invoice-payment-report-tick', 'contract-signature-notification-tick');
   END IF;
 END $$;
 DROP SCHEMA IF EXISTS public CASCADE;

@@ -1,15 +1,11 @@
 "use client";
-// The signing steps on a client's contract page: confirm the email address
-// with a code, then consent, sign and submit. The grant from the code step
-// lives only in this page's memory; reloading the page asks for a new code.
-// A client who does not want to sign can say so instead.
+// Direct private-link signing, with an explicit choice to sign or decline.
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { C } from "@/lib/colors";
 import { SignatureStep } from "./SignatureStep";
 import { failureMessage, signingApi, type SigningLink } from "./signingApi";
-import { VerifyEmailStep } from "./VerifyEmailStep";
 
 const G = C.document;
 
@@ -17,7 +13,6 @@ interface Props {
   link: SigningLink;
   documentSha256: string;
   clientName: string;
-  emailHint: string;
   consentText: string;
   intentText: string;
 }
@@ -48,20 +43,14 @@ function Decline({ link, onDeclined }: { link: SigningLink; onDeclined: () => vo
   );
 }
 
-export function SigningPanel({ link, documentSha256, clientName, emailHint, consentText, intentText }: Props) {
+export function SigningPanel({ link, documentSha256, clientName, consentText, intentText }: Props) {
   const router = useRouter();
-  const [grant, setGrant] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   // The server page is read again, so what shows next is what was recorded.
   const reload = () => router.refresh();
 
   return (
     <div>
-      {notice && <p role="alert" className="mb-4 text-sm" style={{ color: G.red }}>{notice}</p>}
-      {grant === null
-        ? <VerifyEmailStep link={link} emailHint={emailHint} onVerified={(value) => { setNotice(null); setGrant(value); }} />
-        : <SignatureStep link={link} grant={grant} documentSha256={documentSha256} clientName={clientName} consentText={consentText} intentText={intentText}
-            onSigned={reload} onGrantLost={(message) => { setGrant(null); setNotice(message); }} />}
+      <SignatureStep link={link} documentSha256={documentSha256} clientName={clientName} consentText={consentText} intentText={intentText} onSigned={reload} />
       <div className="mt-8"><Decline link={link} onDeclined={reload} /></div>
     </div>
   );

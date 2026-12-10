@@ -20,6 +20,9 @@ import { loadInvoiceSettings, paymentSettingsProblems } from "./settings";
 import { issueInvoice, loadInvoiceEmails, loadInvoiceRecord, logInvoiceEvent } from "./store";
 import type { InvoiceEmailRow, InvoiceRecord, InvoiceSettings } from "./types";
 
+/** A provider response that explicitly rejected the send (safe to retry). */
+export class GmailSendRejectedError extends Error {}
+
 const GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
 const UNIQUE_VIOLATION = "23505";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -126,7 +129,7 @@ export async function deliverThroughGmail(context: Pick<EmailContext, "gmail">, 
     body: JSON.stringify({ raw: rawMimeMessage({ fromName, fromEmail: tokens.email, to: email.to, subject: email.subject, html: email.html, text: email.text }) }),
   });
   const body = await response.json().catch(() => ({})) as { id?: string; error?: { message?: string } };
-  if (!response.ok) throw new Error(body.error?.message ?? `Gmail answered ${response.status}`);
+  if (!response.ok) throw new GmailSendRejectedError(body.error?.message ?? `Gmail answered ${response.status}`);
   return body.id ?? "";
 }
 

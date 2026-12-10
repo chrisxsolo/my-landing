@@ -1,18 +1,18 @@
 // Server-only: recording a signature. The text being signed is re-hashed
 // here and compared with the frozen fingerprint before anything is written;
 // the database then repeats the comparison inside the same transaction that
-// stores the signature. The photographer's signature is only ever recorded
-// by their own explicit request: nothing here applies it for them.
+// stores the signature. Direct-link signing also applies the photographer's
+// authorized automatic signature inside that transaction.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  COUNTERSIGN_INTENT_TEXT, ESIGN_CONSENT_VERSION, MAX_SIGNATURE_PNG_BYTES, SIGNING_INTENT_TEXT, esignConsentText,
+  COUNTERSIGN_INTENT_TEXT, DIRECT_ESIGN_CONSENT_VERSION, ESIGN_CONSENT_VERSION, MAX_SIGNATURE_PNG_BYTES, SIGNING_INTENT_TEXT, esignConsentText,
 } from "./constants";
 import { ContractError } from "./errors";
 import { sha256Hex, signingGrantHash } from "./integrity";
 import { awaitingCountersignature, clientCanSign } from "./status";
-import { logContractEvent, signContract, type SignedContract } from "./store";
-import type { ClientSignInput, ContractRecord, ContractSettings, CountersignInput } from "./types";
+import { logContractEvent, signContract, signContractByLink, type SignedContract } from "./store";
+import type { ClientSignInput, DirectClientSignInput, ContractRecord, ContractSettings, CountersignInput } from "./types";
 
 export interface SigningEvidence { ip: string; userAgent: string }
 export interface SigningContext { db: SupabaseClient; today: string; businessName: string }
@@ -49,7 +49,7 @@ export async function signAsClient(context: SigningContext, record: ContractReco
   return signContract(context.db, record.contract.id, {
     role: "client", signerName: input.signer_name, method: input.method,
     signatureText: input.method === "typed" ? input.signature_text : "", signaturePng: input.method === "drawn" ? checkedPng(input.signature_png) : null,
-    documentSha256, consentVersion: ESIGN_CONSENT_VERSION, consentText: esignConsentText(context.businessName), intentText: SIGNING_INTENT_TEXT,
+    documentSha256, consentVersion: ESIGN_CONSENT_VERSION, consentText: esignConsentText(context.businessName).replace("the email address on this contract", "my verified email address"), intentText: SIGNING_INTENT_TEXT,
     grantHash: signingGrantHash(input.grant), signerEmail: null, ip: evidence.ip, userAgent: evidence.userAgent,
   });
 }
@@ -64,5 +64,17 @@ export async function countersignContract(context: SigningContext, record: Contr
     signatureText: input.method === "typed" ? input.signature_text : "", signaturePng: input.method === "drawn" ? checkedPng(input.signature_png) : null,
     documentSha256, consentVersion: ESIGN_CONSENT_VERSION, consentText: esignConsentText(context.businessName), intentText: COUNTERSIGN_INTENT_TEXT,
     grantHash: null, signerEmail: settings.photographer_email.trim(), ip: evidence.ip, userAgent: evidence.userAgent,
+  });
+}
+
+/** The resolved private link authorizes signing; SQL rechecks its version under lock. */
+export async function signViaPrivateLink(context: SigningContext, record: ContractRecord, input: DirectClientSignInput, evidence: SigningEvidence): Promise<SignedContract> {
+  if (!clientCanSign(record.contract, context.today)) throw new ContractError("contract_not_open", 409, "This contract is not open for signing.");
+  const hash = await requireIntactDocument(context.db, record, input.document_sha256);
+  return signContractByLink(context.db, record.contract.id, record.contract.link_version, {
+    signer_name: input.signer_name, method: input.method, signature_text: input.method === "typed" ? input.signature_text : "",
+    signature_png: input.method === "drawn" ? checkedPng(input.signature_png) : null,
+    document_sha256: hash, consent_version: DIRECT_ESIGN_CONSENT_VERSION, consent_text: esignConsentText(context.businessName),
+    intent_text: SIGNING_INTENT_TEXT, ip_address: evidence.ip, user_agent: evidence.userAgent,
   });
 }

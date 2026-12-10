@@ -205,8 +205,8 @@ export function TemplateEditor({ id, fields, showToast, onBack, onCreated }: Pro
           <div className="space-y-4">
             <TextField label="Name" value={form.name} onChange={(name) => set({ name })} className="max-w-md" />
             <ServiceBoxes selected={form.service_keys} onChange={(service_keys) => set({ service_keys })} />
-            <CheckboxField label="Photographer also signs" checked={form.countersign_required} onChange={(countersign_required) => set({ countersign_required })}
-              hint="Contracts made from this template start with this ticked. It can be changed on each draft." />
+            <CheckboxField label="Automatically add photographer signature" checked={form.countersign_required} onChange={(countersign_required) => set({ countersign_required })}
+              hint="Your saved photographer name is signed automatically when the client signs. This default can be changed on each draft." />
           </div>
         </Panel>
         <Panel>

@@ -1,6 +1,5 @@
 // The emails a contract sends, as text and HTML. Pure: nothing here sends.
-// Every message is a draft the photographer can edit before it goes, except
-// the sign-in code, which is the one email a client asks for themselves.
+// Includes editable invitations and automatic signature confirmations.
 
 import { C } from "../colors";
 import { documentEmailShell, emailButton, emailParagraphs, escapeHtml } from "../clientDocumentEmail";
@@ -22,7 +21,7 @@ const DEFAULT_MESSAGES: Record<ContractEmailKind, (doc: ContractDocument) => str
   contract: (doc) => [
     hello(doc),
     `Here is your photography agreement with ${doc.business.name}${sessionPhrase(doc.session.type)}.`,
-    "Please read it through, then sign it online using the button below. You will be asked to confirm your email address with a short code first. It takes a couple of minutes and works on a phone.",
+    "Please read it through, then use your private link below to sign with your name. No account or email code is needed.",
   ].join("\n\n"),
   reminder: (doc) => [
     hello(doc),

@@ -8,6 +8,7 @@ export const CONTRACT_SIGNATURES_TABLE = "contract_signatures";
 export const CONTRACT_VERIFICATIONS_TABLE = "contract_verifications";
 export const CONTRACT_EVENTS_TABLE = "contract_events";
 export const CONTRACT_EMAILS_TABLE = "contract_emails";
+export const CONTRACT_SIGNATURE_NOTIFICATIONS_TABLE = "contract_signature_notifications";
 export const CONTRACT_SETTINGS_TABLE = "contract_settings";
 /** Private storage for completed PDFs; only the server reads or writes it. */
 export const CONTRACT_PDF_BUCKET = "contracts";
@@ -84,6 +85,7 @@ export function asksToRehearse(value: string | string[] | null | undefined): boo
  * it is flagged for the photographer's own legal review.
  */
 export const ESIGN_CONSENT_VERSION = "2026-12-09";
+export const DIRECT_ESIGN_CONSENT_VERSION = "2026-12-10-direct-link";
 
 export function esignConsentText(businessName: string): string {
   const studio = businessName.trim() || "the photographer";
@@ -94,7 +96,7 @@ export function esignConsentText(businessName: string): string {
     `• I can ask ${studio} for a paper copy at no charge by replying to the email that brought me here.`,
     "• I can refuse to sign electronically by closing this page or choosing Decline. Nothing is signed until I press “Sign contract”.",
     "• To open and keep this agreement I need a device with a web browser, an email address, and the ability to view PDF files.",
-    `• With my signature, ${studio} records my name, my verified email address, the date and time, my IP address and my browser type as evidence that I signed.`,
+    `• With my signature, ${studio} records my name, the email address on this contract, the date and time, my IP address and my browser type as evidence that I signed.`,
   ].join("\n");
 }
 

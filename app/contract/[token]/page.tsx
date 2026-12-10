@@ -1,6 +1,5 @@
 // /contract/<token> — a client's contract, opened with the private link they
-// were sent. No account: the signed link opens it to read, and signing it
-// additionally needs a code sent to the email address it was made out to.
+// were sent. The private link allows reading and deliberately signing it.
 // Opening the page never signs anything. The signed-in photographer sees a
 // preview; on a practice contract they can choose to practise as its client.
 
@@ -16,7 +15,6 @@ import { loadBranding } from "@/lib/contracts/issue";
 import { contractViewer } from "@/lib/contracts/publicRoute";
 import { loadContractSettings } from "@/lib/contracts/settings";
 import { clientCanSign } from "@/lib/contracts/status";
-import { maskEmail } from "@/lib/contracts/verification";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { ContractBeacon } from "../ContractBeacon";
 import { ContractLinkExpired, ContractView } from "../ContractView";
@@ -58,7 +56,7 @@ export default async function ContractPage({ params, searchParams }: { params: P
     <>
       <ContractView doc={doc} pdfHref={signingStepUrl(signing, "pdf")} photographerNote={mode && <PhotographerNote mode={mode} path={path} />}>
         {!link.preview && signable && doc.sha256 && (
-          <SigningPanel link={signing} documentSha256={doc.sha256} clientName={doc.client.name} emailHint={maskEmail(doc.client.email)}
+          <SigningPanel link={signing} documentSha256={doc.sha256} clientName={doc.client.name}
             consentText={esignConsentText(business.name)} intentText={SIGNING_INTENT_TEXT} />
         )}
       </ContractView>

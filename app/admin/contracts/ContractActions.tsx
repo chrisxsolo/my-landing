@@ -107,7 +107,7 @@ function EmailButtons({ detail, busy, on }: Pick<Props, "detail" | "busy" | "on"
   );
 }
 
-const PRACTICE_AS_CLIENT_HINT = "Opens this practice contract as its client, so you can enter the emailed code and sign it while signed in here.";
+const PRACTICE_AS_CLIENT_HINT = "Opens this practice contract as its client, so you can sign directly while signed in here.";
 
 /** Only a practice contract the client has not signed: the one place the photographer can stand in for the client. */
 function PracticeAsClient({ detail }: Pick<Props, "detail">) {
@@ -136,7 +136,7 @@ function Confirmations({ asking, number, on, close }: { asking: Asking; number: 
     return (
       <ConfirmDialog title={`Send contract #${number} without emailing?`} confirmLabel="Send without emailing" onClose={close} onConfirm={confirmed(on.issue)}>
         <p>This freezes the contract&apos;s text: it can no longer be edited, only replaced with a new version or voided.</p>
-        <p>The client link starts working, so anyone you give it to can read the contract. Signing it also needs a code emailed to the client’s address. No contract email is sent; you share the link yourself.</p>
+        <p>The client link starts working, so anyone you give it to can read the contract. Anyone with this private link can also sign it; no email code is required. No contract email is sent; you share the link yourself.</p>
       </ConfirmDialog>
     );
   }

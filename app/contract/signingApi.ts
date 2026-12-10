@@ -6,7 +6,6 @@
 import { rehearsalQuery, type SignatureMethod } from "@/lib/contracts/constants";
 
 export interface SignRequest {
-  grant: string;
   signer_name: string;
   method: SignatureMethod;
   signature_text: string;
@@ -36,8 +35,6 @@ async function post<T>(link: SigningLink, step: string, body: unknown): Promise<
 }
 
 export const signingApi = {
-  sendCode: (link: SigningLink) => post<{ sentTo: string }>(link, "verify", { action: "start" }),
-  confirmCode: (link: SigningLink, code: string) => post<{ grant: string; expiresInMinutes: number }>(link, "verify", { action: "confirm", code }),
   sign: (link: SigningLink, request: SignRequest) => post<{ ok: true; completed: boolean }>(link, "sign", request),
   decline: (link: SigningLink, reason: string) => post<{ ok: true }>(link, "decline", { reason }),
 };

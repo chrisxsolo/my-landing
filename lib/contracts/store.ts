@@ -153,3 +153,9 @@ export async function logContractEvent(db: SupabaseClient, id: string, kind: str
   const { error } = await db.from(CONTRACT_EVENTS_TABLE).insert({ contract_id: id, kind, actor, detail });
   if (error) console.error("[contracts] history entry was not written:", error.message);
 }
+
+export async function signContractByLink(db: SupabaseClient, id: string, linkVersion: number, signature: Record<string, unknown>): Promise<SignedContract> {
+  const { data, error } = await db.rpc("sign_contract_by_link", { p_contract_id: id, p_link_version: linkVersion, p_signature: signature });
+  if (error) throwContractError("sign contract by private link", error);
+  return data as SignedContract;
+}

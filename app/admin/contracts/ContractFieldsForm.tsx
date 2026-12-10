@@ -41,11 +41,11 @@ export function PartiesFields({ form, set, photographerName, invoice, onOpenSett
         <TextField label="Client name" value={form.client_name} onChange={(value) => set({ client_name: value })} readOnly={locked}
           hint={locked ? "The practice client. It cannot be changed." : "As it should read in the contract."} />
         <TextField label="Client email" type="email" value={form.client_email} onChange={(value) => set({ client_email: value })} readOnly={locked}
-          hint={locked ? "Your connected Gmail. Practice emails and the sign-in code go here and nowhere else." : "The sign-in code is sent here when they sign."} />
+          hint={locked ? "Your connected Gmail. Practice emails go here and nowhere else." : "The private signing link is sent here."} />
         <DeadlineField label="Sign by" value={form.sign_by} onChange={(value) => set({ sign_by: value })} hint="Optional. After this date the client can no longer sign." />
       </div>
-      <CheckboxField label="Photographer also signs" checked={form.countersign_required} onChange={(next) => set({ countersign_required: next })}
-        hint="When ticked, the contract is complete only once you have signed it after the client." />
+      <CheckboxField label="Automatically add photographer signature" checked={form.countersign_required} onChange={(next) => set({ countersign_required: next })}
+        hint="When ticked, your saved photographer name is applied as your signature automatically when the client signs." />
       <p className="flex flex-wrap items-center gap-2 text-xs" style={{ color: T.inkSoft }}>
         Your name and email in this contract come from Contract settings{photographerName ? ` (currently ${photographerName})` : ""}.
         <Button small kind="quiet" onClick={onOpenSettings}>Open Contract settings</Button>
