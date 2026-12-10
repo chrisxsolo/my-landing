@@ -9,6 +9,7 @@ import { ContractEditor } from "./ContractEditor";
 import { contractsApi, type ContractListResponse } from "./contractsApi";
 import { ContractSettingsPanel } from "./ContractSettingsPanel";
 import { NewContractDialog } from "./NewContractDialog";
+import { PracticeDialog } from "../practice/PracticeDialog";
 import { TemplatesPanel } from "./TemplatesPanel";
 
 /** Settings remembers the contract it was opened from, so Back returns there. */
@@ -46,6 +47,7 @@ export default function ContractsTab({ showToast: parentToast }: { showToast: (m
   const openContract = useCallback((id: string) => setView({ name: "contract", id }), []);
   const [list, setList] = useState<ContractListResponse | null>(null);
   const [creating, setCreating] = useState(false);
+  const [practicing, setPracticing] = useState(false);
 
   const refresh = useCallback(() => {
     contractsApi.list().then(setList, (failure) => showToast(errorMessage(failure), false));
@@ -67,7 +69,8 @@ export default function ContractsTab({ showToast: parentToast }: { showToast: (m
   return (
     <>
       <ContractDashboard contracts={list.contracts} metrics={list.metrics}
-        onOpen={openContract} onNew={() => setCreating(true)} onTemplates={() => setView({ name: "templates" })} onSettings={toSettings} />
+        onOpen={openContract} onNew={() => setCreating(true)} onTemplates={() => setView({ name: "templates" })} onSettings={toSettings} onPractice={() => setPracticing(true)} />
+      {practicing && <PracticeDialog kind="contract" onClose={() => setPracticing(false)} onChanged={refresh} showToast={showToast} onOpen={(id) => { setPracticing(false); openContract(id); }} />}
       {creating && <NewContractDialog onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); openContract(id); refresh(); }} />}
     </>
   );

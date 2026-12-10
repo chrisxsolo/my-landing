@@ -3,7 +3,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  DEFAULT_LINK_DAYS, INVOICES_TABLE, INVOICE_EMAILS_TABLE, INVOICE_EVENTS_TABLE, INVOICE_ITEMS_TABLE, INVOICE_SCHEDULE_TABLE, LEDGER_TABLE,
+  DEFAULT_LINK_DAYS, INVOICES_TABLE, INVOICE_EMAILS_TABLE, INVOICE_EVENTS_TABLE, INVOICE_ITEMS_TABLE, INVOICE_PRACTICE_PAYMENTS_TABLE, INVOICE_SCHEDULE_TABLE,
+  LEDGER_TABLE, PRACTICE_PAYMENT_SOURCE,
 } from "./constants";
 import { throwInvoiceError } from "./errors";
 import type {
@@ -11,6 +12,7 @@ import type {
 } from "./types";
 
 const PAYMENT_COLUMNS = "id,invoice_id,inquiry_id,amount_cents,method,payment_type,note,status,paid_at,source";
+const PRACTICE_PAYMENT_COLUMNS = "id,invoice_id,amount_cents,method,payment_type,note,status,paid_at";
 const ADMIN_ACTOR = "admin";
 const MAX_INVOICES = 1000;
 
@@ -23,6 +25,14 @@ function groupBy<T extends { invoice_id: string | null }>(rows: readonly T[]): M
     groups.set(row.invoice_id, [...(groups.get(row.invoice_id) ?? []), row]);
   }
   return groups;
+}
+
+/** Simulated payments on practice invoices, in the shape of a ledger payment. They are read from their own table and never from the ledger. */
+async function loadPracticePayments(db: SupabaseClient, ids: readonly string[]): Promise<InvoicePaymentRow[]> {
+  if (!ids.length) return [];
+  const { data, error } = await db.from(INVOICE_PRACTICE_PAYMENTS_TABLE).select(PRACTICE_PAYMENT_COLUMNS).in("invoice_id", ids).order("paid_at");
+  if (error) throwInvoiceError("load practice payments", error);
+  return ((data ?? []) as unknown as Omit<InvoicePaymentRow, "inquiry_id" | "source">[]).map((row) => ({ ...row, inquiry_id: null, source: PRACTICE_PAYMENT_SOURCE }));
 }
 
 async function loadChildren(db: SupabaseClient, ids: readonly string[]) {
@@ -42,12 +52,16 @@ async function loadChildren(db: SupabaseClient, ids: readonly string[]) {
 
 async function toRecords(db: SupabaseClient, invoices: readonly InvoiceRow[]): Promise<InvoiceRecord[]> {
   if (!invoices.length) return [];
-  const children = await loadChildren(db, invoices.map((invoice) => invoice.id));
+  const [children, practice] = await Promise.all([
+    loadChildren(db, invoices.map((invoice) => invoice.id)),
+    loadPracticePayments(db, invoices.filter((invoice) => invoice.is_practice).map((invoice) => invoice.id)),
+  ]);
+  const practicePayments = groupBy(practice);
   return invoices.map((invoice) => ({
     invoice,
     items: children.items.get(invoice.id) ?? [],
     schedule: children.schedule.get(invoice.id) ?? [],
-    payments: children.payments.get(invoice.id) ?? [],
+    payments: (invoice.is_practice ? practicePayments : children.payments).get(invoice.id) ?? [],
   }));
 }
 
@@ -57,9 +71,9 @@ export async function loadInvoiceRecord(db: SupabaseClient, id: string): Promise
   return data ? (await toRecords(db, [data]))[0] : null;
 }
 
-/** Every invoice, newest first. One studio's invoices fit in a single read. */
+/** Every invoice, newest first, real ones ahead of practice so a rehearsal can never push a real invoice out of the read. */
 export async function listInvoiceRecords(db: SupabaseClient): Promise<InvoiceRecord[]> {
-  const { data, error } = await db.from(INVOICES_TABLE).select("*").order("invoice_number", { ascending: false }).limit(MAX_INVOICES);
+  const { data, error } = await db.from(INVOICES_TABLE).select("*").order("is_practice", { ascending: true }).order("invoice_number", { ascending: false }).limit(MAX_INVOICES);
   if (error) throwInvoiceError("list invoices", error);
   return toRecords(db, (data ?? []) as InvoiceRow[]);
 }
@@ -82,6 +96,13 @@ export async function saveInvoice(db: SupabaseClient, id: string | null, expecte
     p_id: id, p_expected_revision: expectedRevision, p_fields: fields, p_items: content.items, p_schedule: content.schedule, p_actor: ADMIN_ACTOR,
   });
   if (error) throwInvoiceError("save invoice", error);
+  return data as SavedInvoice;
+}
+
+/** A new practice invoice. The database marks it practice and numbers it from the practice range. */
+export async function createPracticeInvoice(db: SupabaseClient, content: InvoiceContent): Promise<SavedInvoice> {
+  const { data, error } = await db.rpc("create_practice_invoice", { p_fields: content.fields, p_items: content.items, p_schedule: content.schedule, p_actor: ADMIN_ACTOR });
+  if (error) throwInvoiceError("create practice invoice", error);
   return data as SavedInvoice;
 }
 

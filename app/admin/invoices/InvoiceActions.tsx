@@ -15,6 +15,7 @@ export interface InvoiceActionHandlers {
   copyLink: () => void;
   recalculate: () => void;
   rotateLink: () => void;
+  duplicate: () => void;
   voidInvoice: (reason: string) => void;
   remove: () => void;
 }
@@ -57,6 +58,7 @@ function MoreMenu({ detail, busy, dirty, on, onVoid }: Pick<Props, "detail" | "b
       <div className="absolute right-0 z-20 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
         {draft && invoice.inquiry_id !== null && <Button small kind="quiet" className="text-left" disabled={busy || dirty} onClick={on.recalculate}>Recalculate from the booking</Button>}
         {invoice.status === "sent" && <Button small kind="quiet" className="text-left" disabled={busy} onClick={on.rotateLink}>Replace the client link</Button>}
+        <Button small kind="quiet" className="text-left" disabled={busy || dirty} title={dirty ? "Save or discard your changes first" : undefined} onClick={on.duplicate}>Duplicate as a new draft</Button>
         {invoice.inquiry_id !== null && <a href={`/admin/conversation/${invoice.inquiry_id}`} className="rounded-full px-3 py-1 text-xs font-semibold" style={{ color: T.inkSoft }}>Open the booking</a>}
         {invoice.status === "sent" && <Button small kind="quiet" className="text-left" style={{ color: T.red }} disabled={busy} onClick={onVoid}>Void this invoice</Button>}
         {draft && !invoice.sent_at && <Button small kind="quiet" className="text-left" style={{ color: T.red }} disabled={busy} onClick={on.remove}>Delete this draft</Button>}
@@ -90,7 +92,7 @@ export function InvoiceActions({ detail, dirty, busy, ready, remindersEnabled, p
       )}
       {linkPath && !dirty && <a href={linkPath} target="_blank" rel="noreferrer" className={linkClass} style={linkStyle}>{status === "draft" ? "Preview client page" : "Open client page"}</a>}
       {!dirty && <a href={pdfUrl} target="_blank" rel="noreferrer" className={linkClass} style={linkStyle}>PDF</a>}
-      {status !== "void" && <MoreMenu detail={detail} busy={busy} dirty={dirty} on={on} onVoid={() => setVoiding(true)} />}
+      <MoreMenu detail={detail} busy={busy} dirty={dirty} on={on} onVoid={() => setVoiding(true)} />
       {voiding && <VoidDialog number={record.invoice.invoice_number} onClose={() => setVoiding(false)} onConfirm={(reason) => { setVoiding(false); on.voidInvoice(reason); }} />}
     </div>
   );

@@ -39,6 +39,8 @@ export interface ContractDocument {
   status: ClientContractStatus;
   /** True when the signed-in photographer is looking at it. */
   preview: boolean;
+  /** True for a practice contract: a rehearsal, not an agreement with a real client. The contract's own text is untouched. */
+  practice: boolean;
   draft: boolean;
   countersignRequired: boolean;
   sentAt: string | null;
@@ -70,6 +72,7 @@ export function buildContractDocument(record: ContractRecord, settings: Contract
     sha256: contract.document_sha256,
     status: clientContractStatus(contract, today),
     preview,
+    practice: contract.is_practice === true,
     draft: contract.status === "draft",
     countersignRequired: contract.countersign_required,
     sentAt: contract.sent_at,

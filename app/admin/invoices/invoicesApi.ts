@@ -59,6 +59,8 @@ export const invoicesApi = {
   detail: (id: string) => call<InvoiceDetailResponse>(`${BASE}/${id}`),
   save: (id: string, input: InvoiceSaveInput) => call<InvoiceDetailResponse>(`${BASE}/${id}`, "PUT", input),
   recalculate: (id: string) => call<InvoiceDetailResponse>(`${BASE}/${id}`, "POST", {}),
+  /** A new draft copied from this invoice; nothing is sent. */
+  duplicate: (id: string) => call<{ id: string; number: number }>(`${BASE}/${id}/duplicate`, "POST", {}),
   remove: (id: string) => call<{ ok: true }>(`${BASE}/${id}`, "DELETE"),
   issue: (id: string) => call<{ ok: true }>(`${BASE}/${id}/status`, "POST", { action: "issue" }),
   voidInvoice: (id: string, reason: string) => call<{ ok: true }>(`${BASE}/${id}/status`, "POST", { action: "void", reason }),

@@ -3,6 +3,7 @@
 
 import { INVOICE_SERVICE_LABELS } from "@/lib/invoices/rateCard";
 import type { InvoiceFieldsInput } from "@/lib/invoices/types";
+import { DeadlineField } from "./DeadlineField";
 import { DateField, Field, inputClass, inputStyle, TextField } from "./ui";
 
 interface Props {
@@ -10,11 +11,13 @@ interface Props {
   set: (patch: Partial<InvoiceFieldsInput>) => void;
 }
 
-export function ClientFields({ fields, set }: Props) {
+/** `locked` is a practice invoice: its client is the practice client at the practice inbox, and the server keeps it that way. */
+export function ClientFields({ fields, set, locked = false }: Props & { locked?: boolean }) {
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <TextField label="Client name" value={fields.client_name} onChange={(value) => set({ client_name: value })} />
-      <TextField label="Client email" type="email" value={fields.client_email} onChange={(value) => set({ client_email: value })} />
+      <TextField label="Client name" value={fields.client_name} onChange={(value) => set({ client_name: value })} readOnly={locked} hint={locked ? "The practice client. It cannot be changed." : undefined} />
+      <TextField label="Client email" type="email" value={fields.client_email} onChange={(value) => set({ client_email: value })} readOnly={locked}
+        hint={locked ? "Your connected Gmail. Practice emails go here and nowhere else." : undefined} />
       <TextField label="Phone" value={fields.client_phone} onChange={(value) => set({ client_phone: value })} />
     </div>
   );
@@ -47,7 +50,7 @@ export function InvoiceDatesAndNotes({ fields, set }: Props) {
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
         <DateField label="Issue date" value={fields.issue_date} onChange={(value) => { if (value) set({ issue_date: value }); }} />
-        <DateField label="Final due date" value={fields.due_date} onChange={(value) => set({ due_date: value })} hint="Each scheduled payment has its own due date." />
+        <DeadlineField label="Final due date" value={fields.due_date} onChange={(value) => set({ due_date: value })} hint="Each scheduled payment has its own due date." />
         <TextField label="Tax rate (%)" type="number" value={String(fields.tax_rate_bps / 100)}
           onChange={(value) => set({ tax_rate_bps: Math.max(0, Math.min(2500, Math.round((Number(value) || 0) * 100))) })} />
       </div>

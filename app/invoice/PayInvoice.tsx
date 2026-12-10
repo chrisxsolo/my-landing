@@ -18,7 +18,7 @@ import type { PublicPaymentReport, PublicPaymentReports } from "@/lib/invoices/p
 import type { PaymentInstructions, PaymentMethodInstructions } from "@/lib/invoices/settings";
 import { MethodDetails, MethodPicker } from "./PaymentInstructions";
 import { ReportPayment } from "./ReportPayment";
-import { PAY_MODE_NOTES, type PayMode } from "./reportPaymentState";
+import { PAY_MODE_NOTES, PRACTICE_PAY_INTRO, type PayMode } from "./reportPaymentState";
 
 export interface PayInvoiceProps {
   token: string;
@@ -112,10 +112,12 @@ function PayPanel({ id, method, reports, onSelect, onReported, token, next, outs
       <div className="sxs-perforation" aria-hidden />
       <section id={id} aria-labelledby={`${id}-heading`} className="p-6 sm:p-8">
         <h2 id={`${id}-heading`} ref={headingRef} tabIndex={-1} className="text-base font-semibold outline-none" style={{ color: G.ink }}>How to pay</h2>
-        <p className="mb-4 mt-1 text-sm" style={{ color: G.inkSoft }}>First send the payment in your own app. Then come back and tell {businessName}, under &ldquo;After you pay&rdquo; below.</p>
+        <p className="mb-4 mt-1 text-sm" style={{ color: G.inkSoft }}>
+          {mode === "practice" ? PRACTICE_PAY_INTRO : <>First send the payment in your own app. Then come back and tell {businessName}, under &ldquo;After you pay&rdquo; below.</>}
+        </p>
         {preview && <p className="mb-4 rounded-lg px-3 py-2 text-xs font-semibold" style={{ background: G.inset, border: `1px solid ${G.insetBorder}`, color: G.inkSoft }}>{PAY_MODE_NOTES[mode]}</p>}
         {instructions.methods.length > 1 && <MethodPicker methods={instructions.methods} selected={method.method} onSelect={onSelect} legend="Payment method" />}
-        <MethodDetails method={method} amountCents={next.amountCents} invoiceNumber={invoiceNumber} linksEnabled={!preview} />
+        <MethodDetails method={method} amountCents={next.amountCents} invoiceNumber={invoiceNumber} linksEnabled={!preview && mode !== "practice"} />
         <div className="mt-5 space-y-2 text-sm" style={{ color: G.inkSoft }}>
           {instructions.reference && <p>{instructions.reference}</p>}
           {instructions.note && <p>{instructions.note}</p>}

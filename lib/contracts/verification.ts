@@ -7,6 +7,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { clientContractStatus } from "./status";
 import { CODES_PER_HOUR, CODE_EMAIL_KIND, CODE_MAX_ATTEMPTS, CODE_MINUTES, CONTRACT_VERIFICATIONS_TABLE, GRANT_MINUTES } from "./constants";
 import { buildCodeEmail } from "./email";
+import { isPracticeInbox } from "../practice/constants";
+import { resolvePracticeInbox } from "../practice/inbox";
 import { claimAndDeliver, type ContractEmailContext } from "./emailSend";
 import { ContractError, throwContractError } from "./errors";
 import { newSigningCode, newSigningGrant, signingCodeHash } from "./integrity";
@@ -41,6 +43,13 @@ async function recentCodes(db: SupabaseClient, contractId: string): Promise<numb
   return count ?? 0;
 }
 
+/** This runs on the client's link, so its refusal names no address. */
+async function requirePracticeSigner(context: ContractEmailContext, to: string): Promise<void> {
+  const inbox = await resolvePracticeInbox(context.gmail?.tokens);
+  if (inbox && isPracticeInbox(to, inbox)) return;
+  throw new ContractError("practice_recipient_mismatch", 403, "This practice contract is not addressed to the studio's own inbox, so no code was sent.");
+}
+
 /**
  * Emails a fresh code to the address on the contract. Limited per contract
  * per hour in the database, so restarting a server does not reset it.
@@ -49,6 +58,9 @@ export async function startVerification(context: ContractEmailContext, record: C
   const { db } = context;
   const { contract } = record;
   requireOpen(record, context.today);
+  const practice = contract.is_practice === true;
+  // Checked before a code exists: a practice contract's code only ever goes to the photographer's own inbox.
+  if (practice) await requirePracticeSigner(context, contract.client_email);
   if (await recentCodes(db, contract.id) >= CODES_PER_HOUR) {
     throw new ContractError("contract_code_limit", 429, "Too many codes were requested. Wait an hour, or contact the photographer.");
   }
@@ -58,9 +70,9 @@ export async function startVerification(context: ContractEmailContext, record: C
   if (inserted.error) throwContractError("create sign-in code", inserted.error);
 
   const business = await loadBranding(db);
-  const email = buildCodeEmail(business.name, code, contract.client_email);
+  const email = buildCodeEmail(business.name, code, contract.client_email, practice);
   try {
-    await claimAndDeliver(context, contract.id, { kind: CODE_EMAIL_KIND, idempotency_key: `code-${inserted.data.id}`, subject: "Sign-in code" }, contract.client_email, async () => ({ email, fromName: business.name }));
+    await claimAndDeliver(context, contract.id, { kind: CODE_EMAIL_KIND, idempotency_key: `code-${inserted.data.id}`, subject: "Sign-in code" }, contract.client_email, async () => ({ email, fromName: business.name }), practice);
   } catch (error) {
     console.error("[contracts] sign-in code was not emailed:", error instanceof Error ? error.name : "error");
     await db.from(CONTRACT_VERIFICATIONS_TABLE).update({ expires_at: new Date().toISOString() }).eq("id", inserted.data.id);

@@ -49,7 +49,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       // A possible duplicate is a question back to the photographer, not a failure: only real errors carry an error status.
       return NextResponse.json({ ...result, report: await closeReport(db, id, body.payment_report_id, result) });
     }
-    if (body.action === "reverse") return NextResponse.json(await reverseInvoicePayment(db, id, body.payment_id, body.reason));
+    if (body.action === "reverse") return NextResponse.json(await reverseInvoicePayment(db, id, body.payment_id, body.reason, record.invoice.is_practice === true));
+    if (record.invoice.is_practice) throw new InvoiceError("practice_invoice_no_ledger", 409, "Real payments cannot be put on a practice invoice.");
     await attachInvoicePayment(db, id, body.payment_id);
     return NextResponse.json({ ok: true });
   });

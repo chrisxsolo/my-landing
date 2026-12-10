@@ -17,7 +17,7 @@ const KEY = "22222222-2222-4222-8222-222222222222";
 const STUDIO = "studio@example.com";
 
 const doc = (over: Partial<InvoiceDocument> = {}): InvoiceDocument => ({
-  number: 2001, status: "unpaid", statusLabel: "Unpaid", preview: false,
+  number: 2001, status: "unpaid", statusLabel: "Unpaid", preview: false, practice: false,
   business: { name: "SoloXSnaps", contactEmail: STUDIO, contactPhone: "", bannerImageUrl: "" },
   client: { name: "Ana Synthetic", firstName: "Ana" }, issueDate: "2027-03-10", dueDate: "2027-06-12",
   session: { service: "Engagement photography", date: "2027-06-12", time: "", location: "Pier 7, San Francisco" },

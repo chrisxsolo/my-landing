@@ -13,6 +13,8 @@ import { loadPaymentReports, reportsOr } from "@/lib/invoices/paymentReports";
 import { loadInvoiceSettings, paymentSettingsProblems } from "@/lib/invoices/settings";
 import { deleteDraftInvoice, loadInvoiceEmails, loadInvoiceEvents, loadUnattachedPayments, saveInvoice } from "@/lib/invoices/store";
 import { invoiceSaveSchema } from "@/lib/invoices/types";
+import { lockPracticeInvoiceFields } from "@/lib/practice/documents";
+import { resolvePracticeInbox } from "@/lib/practice/inbox";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -26,7 +28,9 @@ async function detailResponse(db: SupabaseClient, id: string, today: string): Pr
     loadUnattachedPayments(db, record.invoice.inquiry_id), loadInvoiceSettings(db), reportsOr(loadPaymentReports(db, id), [], "admin invoice"),
   ]);
   return NextResponse.json({
-    ...invoiceDetail(record, today, places), events, emails, unattached, reports, settingsProblems: paymentSettingsProblems(settings),
+    ...invoiceDetail(record, today, places), events, emails, unattached, reports,
+    // A practice invoice shows placeholder payment details, so it never waits for the real ones.
+    settingsProblems: record.invoice.is_practice ? [] : paymentSettingsProblems(settings),
     remindersEnabled: settings.reminders_enabled, today,
   });
 }
@@ -40,8 +44,10 @@ export async function PUT(req: NextRequest, { params }: Params) {
   const { id } = await params;
   return adminInvoiceRoute(req, async ({ db, today }) => {
     const body = await parseInvoiceBody(req, invoiceSaveSchema);
-    await requireInvoiceRecord(db, id);
-    await saveInvoice(db, id, body.expected_revision, { fields: body.fields, items: body.items, schedule: body.schedule });
+    const { invoice } = await requireInvoiceRecord(db, id);
+    // A practice invoice keeps the practice client and inbox, and no booking, whatever was sent.
+    const fields = invoice.is_practice ? lockPracticeInvoiceFields(body.fields, invoice, await resolvePracticeInbox()) : body.fields;
+    await saveInvoice(db, id, body.expected_revision, { fields, items: body.items, schedule: body.schedule });
     return detailResponse(db, id, today);
   });
 }

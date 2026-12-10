@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 
 export function GET(req: NextRequest) {
   return adminInvoiceRoute(req, async ({ db, today }) => {
-    const rows = (await listInvoiceRecords(db)).map((record) => summarizeInvoice(record, today));
+    // Practice invoices are rehearsals, not money: they never appear in the export.
+    const rows = (await listInvoiceRecords(db)).filter((record) => record.invoice.is_practice !== true).map((record) => summarizeInvoice(record, today));
     return new NextResponse(invoicesCsv(rows), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

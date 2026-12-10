@@ -43,6 +43,12 @@ const MESSAGES: Readonly<Record<string, { status: number; message: string }>> = 
   payment_report_payment_not_found: { status: 404, message: "That payment is not on this invoice." },
   payment_report_payment_not_active: { status: 409, message: "That payment was reversed, so it cannot verify a report." },
   payment_report_payment_taken: { status: 409, message: "That payment already verifies another report." },
+  practice_flag_locked: { status: 409, message: "A practice document stays a practice document, and a real one stays real. That cannot be changed." },
+  practice_no_booking_link: { status: 409, message: "A practice document cannot be linked to a booking." },
+  practice_cross_link: { status: 409, message: "A practice document and a real one cannot be linked to each other." },
+  practice_invoice_no_ledger: { status: 409, message: "Real payments cannot be put on a practice invoice." },
+  practice_payment_real_invoice: { status: 409, message: "Practice payments can only go on a practice invoice." },
+  practice_recipient_mismatch: { status: 403, message: "A practice document only goes to your own connected Gmail address. Nothing was sent." },
   invoice_issued_cannot_be_deleted: { status: 409, message: "An invoice that was sent cannot be deleted. Void it instead." },
 };
 

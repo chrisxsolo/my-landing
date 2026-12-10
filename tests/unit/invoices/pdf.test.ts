@@ -9,7 +9,7 @@ import type { InvoiceDocument } from "@/lib/invoices/document";
 import { invoicePdfFilename, pdfSafeText, renderInvoicePdf } from "@/lib/invoices/pdf";
 
 const document = (over: Partial<InvoiceDocument> = {}): InvoiceDocument => ({
-  number: 2001, status: "partially_paid", statusLabel: "Partially paid", preview: false,
+  number: 2001, status: "partially_paid", statusLabel: "Partially paid", preview: false, practice: false,
   business: { name: "SoloXSnaps", contactEmail: "studio@example.com", contactPhone: "", bannerImageUrl: "" },
   client: { name: "Nguyễn Thị Synthetic", firstName: "Nguyễn" }, issueDate: "2027-03-10", dueDate: "2027-06-12",
   session: { service: "Engagement photography", date: "2027-06-12", time: "5:30 PM", location: "Pier 7, San Francisco" },

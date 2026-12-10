@@ -55,9 +55,9 @@ async function toRecords(db: SupabaseClient, contracts: readonly ContractRow[]):
   return contracts.map((contract) => ({ contract, signatures: signatures.get(contract.id) ?? [] }));
 }
 
-/** Every contract, newest first. One studio's contracts fit in a single read. */
+/** Every contract, newest first, real ones ahead of practice so a rehearsal can never push a real contract out of the read. */
 export async function listContractRecords(db: SupabaseClient): Promise<ContractRecord[]> {
-  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").order("created_at", { ascending: false }).limit(MAX_CONTRACTS);
+  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").order("is_practice", { ascending: true }).order("created_at", { ascending: false }).limit(MAX_CONTRACTS);
   if (error) throwContractError("list contracts", error);
   return toRecords(db, (data ?? []) as ContractRow[]);
 }
@@ -74,6 +74,13 @@ export async function saveContract(db: SupabaseClient, id: string | null, expect
     p_id: id, p_expected_revision: expectedRevision, p_fields: { ...fields, supersedes_id: supersedesId }, p_actor: ADMIN_ACTOR,
   });
   if (error) throwContractError("save contract", error);
+  return data as SavedContract;
+}
+
+/** A new practice contract. The database marks it practice and numbers it from the practice range. */
+export async function createPracticeContract(db: SupabaseClient, fields: ContractFieldsInput, supersedesId: string | null = null): Promise<SavedContract> {
+  const { data, error } = await db.rpc("create_practice_contract", { p_fields: fields, p_supersedes_id: supersedesId, p_actor: ADMIN_ACTOR });
+  if (error) throwContractError("create practice contract", error);
   return data as SavedContract;
 }
 

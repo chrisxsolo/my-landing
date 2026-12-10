@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  filterCounts, formsDiffer, moveBy, presetSchedule, removeAt, replaceAt, scheduleFollowingTotal, totalOf, visibleInvoices, withItems,
+  centsForPercent, filterCounts, formsDiffer, moveBy, percentOfTotal, presetSchedule, removeAt, replaceAt, scheduleFollowingTotal, totalOf, visibleInvoices, withItems,
   type EditorForm,
 } from "@/app/admin/invoices/editorState";
 import type { InvoiceSummary } from "@/lib/invoices/adminView";
@@ -81,7 +81,7 @@ describe("the schedule follows the total", () => {
 
 describe("dashboard", () => {
   const row = (over: Partial<InvoiceSummary>): InvoiceSummary => ({
-    id: String(over.number), number: 2001, status: "sent", clientName: "Ana Synthetic", clientEmail: "ana@example.com", serviceLabel: "Engagement photography",
+    id: String(over.number), number: 2001, status: "sent", practice: false, clientName: "Ana Synthetic", clientEmail: "ana@example.com", serviceLabel: "Engagement photography",
     sessionDate: null, issueDate: "2027-03-10", dueDate: "2027-03-12", totalCents: 65000, paidCents: 0, outstandingCents: 65000, overdueCents: 0,
     inquiryId: null, unpaid: true, blocked: false, scheduleProblem: false, pendingReports: 0, sentAt: null, lastViewedAt: null, createdAt: "2027-03-10T00:00:00Z", ...over,
   });
@@ -121,5 +121,22 @@ describe("dashboard", () => {
     expect(numbers(visibleInvoices(rows, "all", "", "outstanding")).slice(0, 2)).toEqual([2002, 2001]);
     expect(numbers(visibleInvoices(rows, "all", "", "client"))[0]).toBe(2004);
     expect(numbers(rows)).toEqual([2001, 2002, 2003, 2004, 2005]);
+  });
+});
+
+describe("a payment as a share of the total", () => {
+  it("shows the share to two decimals and nothing without a total", () => {
+    expect(percentOfTotal(5_000, 10_000)).toBe("50");
+    expect(percentOfTotal(3_333, 10_000)).toBe("33.33");
+    expect(percentOfTotal(21_250, 42_500)).toBe("50");
+    expect(percentOfTotal(5_000, 0)).toBe("");
+  });
+
+  it("turns a typed share into whole cents, and ignores anything that is not 0 to 100", () => {
+    expect(centsForPercent("50", 42_500)).toBe(21_250);
+    expect(centsForPercent("33.33", 10_000)).toBe(3_333);
+    expect(centsForPercent("0", 10_000)).toBe(0);
+    expect(centsForPercent("100", 10_001)).toBe(10_001);
+    for (const typed of ["", " ", "abc", "-5", "101", "Infinity"]) expect(centsForPercent(typed, 10_000)).toBeNull();
   });
 });

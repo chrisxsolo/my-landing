@@ -3,6 +3,7 @@
 // the invoice, and the PDF cannot show a number the page does not.
 
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { PRACTICE_NOTICE } from "../practice/constants";
 import { formatLongDate, type InvoiceDocument } from "./document";
 import { formatCents } from "./money";
 
@@ -108,6 +109,10 @@ function drawHeader(sheet: Sheet, doc: InvoiceDocument): void {
   sheet.text([doc.business.contactEmail, doc.business.contactPhone].filter(Boolean).join("  ·  "), PAGE.margin, { size: 9, color: SOFT });
   sheet.right(doc.preview ? "DRAFT PREVIEW" : doc.statusLabel.toUpperCase(), RIGHT, { font: sheet.bold, size: 9, color: SOFT });
   sheet.y -= 14;
+  if (doc.practice) {
+    sheet.text(PRACTICE_NOTICE.toUpperCase(), PAGE.margin, { font: sheet.bold, size: 9, color: ACCENT });
+    sheet.y -= 14;
+  }
   sheet.rule();
   sheet.y -= 22;
 }
@@ -238,7 +243,7 @@ export async function renderInvoicePdf(doc: InvoiceDocument): Promise<Uint8Array
   const [regular, bold, mono] = await Promise.all([
     pdf.embedFont(StandardFonts.Helvetica), pdf.embedFont(StandardFonts.HelveticaBold), pdf.embedFont(StandardFonts.Courier),
   ]);
-  const watermark = doc.status === "void" ? "VOID" : doc.preview ? "DRAFT" : null;
+  const watermark = doc.status === "void" ? "VOID" : doc.practice ? "PRACTICE" : doc.preview ? "DRAFT" : null;
   const sheet = new Sheet(pdf, regular, bold, mono, watermark);
   for (const draw of [drawHeader, drawParties, drawItems, drawTotals, drawSchedule, drawInstructions, drawNotes]) draw(sheet, doc);
   return pdf.save();

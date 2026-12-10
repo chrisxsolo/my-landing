@@ -2,7 +2,8 @@
 // Every message is a draft the photographer can edit before it goes, except
 // the sign-in code, which is the one email a client asks for themselves.
 
-import { escapeHtml } from "../invoices/email";
+import { escapeHtml, practiceBannerRow } from "../invoices/email";
+import { PRACTICE_NOTICE, practiceSubject } from "../practice/constants";
 import { CODE_MINUTES, type ContractEmailKind } from "./constants";
 import type { ContractDocument } from "./document";
 
@@ -48,7 +49,8 @@ const SUBJECTS: Record<ContractEmailKind, (doc: ContractDocument) => string> = {
 };
 
 export function contractEmailDraft(doc: ContractDocument, kind: ContractEmailKind): ContractEmailDraft {
-  return { kind, subject: SUBJECTS[kind](doc), message: DEFAULT_MESSAGES[kind](doc) };
+  const subject = SUBJECTS[kind](doc);
+  return { kind, subject: doc.practice ? practiceSubject(subject) : subject, message: DEFAULT_MESSAGES[kind](doc) };
 }
 
 function summaryRows(doc: ContractDocument): [string, string][] {
@@ -66,7 +68,7 @@ function paragraphs(message: string): string {
     .map((part) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#2b2724;">${escapeHtml(part).replace(/\n/g, "<br>")}</p>`).join("");
 }
 
-function shell(businessName: string, heading: string, inner: string, footer: string): string {
+function shell(businessName: string, heading: string, inner: string, footer: string, practice = false): string {
   return `<!doctype html><html><body style="margin:0;padding:0;background:#f4f1ec;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;padding:32px 12px;font-family:${FONT};">
 <tr><td align="center">
@@ -75,7 +77,7 @@ function shell(businessName: string, heading: string, inner: string, footer: str
 <p style="margin:0;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#e8a04c;font-weight:700;">${escapeHtml(businessName)}</p>
 <p style="margin:6px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#f2efe9;">${escapeHtml(heading)}</p>
 </td></tr>
-${inner}
+${practiceBannerRow(practice)}${inner}
 <tr><td style="padding:0 32px 28px;"><p style="margin:0;font-size:12px;line-height:1.6;color:#8a837a;">${footer}</p></td></tr>
 </table>
 </td></tr></table></body></html>`;
@@ -92,25 +94,28 @@ function htmlBody(doc: ContractDocument, draft: ContractEmailDraft, linkUrl: str
 <a href="${escapeHtml(linkUrl)}" style="display:inline-block;background:#e8a04c;color:#1a1209;font-size:15px;font-weight:700;text-decoration:none;padding:13px 34px;border-radius:999px;">${escapeHtml(BUTTONS[draft.kind])}</a>
 </td></tr>`;
   const contact = doc.business.contactEmail ? `Questions? Reply to this email or write to ${escapeHtml(doc.business.contactEmail)}.` : "Questions? Just reply to this email.";
-  return shell(doc.business.name, "Photography agreement", inner, `This link is private to you. Please do not forward it. ${contact}`);
+  return shell(doc.business.name, "Photography agreement", inner, `This link is private to you. Please do not forward it. ${contact}`, doc.practice);
 }
 
 function textBody(doc: ContractDocument, draft: ContractEmailDraft, linkUrl: string): string {
   const summary = summaryRows(doc).map(([label, value]) => `${label}: ${value}`).join("\n");
-  return `${draft.message.trim()}\n\n${summary}\n\n${BUTTONS[draft.kind]}: ${linkUrl}\n\n${doc.business.name}`;
+  return `${doc.practice ? `${PRACTICE_NOTICE}\n\n` : ""}${draft.message.trim()}\n\n${summary}\n\n${BUTTONS[draft.kind]}: ${linkUrl}\n\n${doc.business.name}`;
 }
 
 /** The finished email. `linkUrl` is the client's private contract link. */
 export function buildContractEmail(doc: ContractDocument, draft: ContractEmailDraft, to: string, linkUrl: string): ContractEmail {
-  return { subject: draft.subject, message: draft.message, to, html: htmlBody(doc, draft, linkUrl), text: textBody(doc, draft, linkUrl) };
+  // The practice tag is put back even when the photographer edited it out of the subject.
+  const subject = doc.practice ? practiceSubject(draft.subject) : draft.subject;
+  return { subject, message: draft.message, to, html: htmlBody(doc, draft, linkUrl), text: textBody(doc, draft, linkUrl) };
 }
 
 /** The sign-in code email. It carries the code and nothing about the contract's terms. */
-export function buildCodeEmail(businessName: string, code: string, to: string): ContractEmail {
-  const subject = `${code} is your code to sign with ${businessName}`;
-  const message = `Your code to sign your photography agreement with ${businessName} is ${code}. It works for ${CODE_MINUTES} minutes. If you did not ask for it, you can ignore this email: nothing is signed without it.`;
+export function buildCodeEmail(businessName: string, code: string, to: string, practice = false): ContractEmail {
+  const plainSubject = `${code} is your code to sign with ${businessName}`;
+  const subject = practice ? practiceSubject(plainSubject) : plainSubject;
+  const message = `${practice ? `${PRACTICE_NOTICE} ` : ""}Your code to sign your photography agreement with ${businessName} is ${code}. It works for ${CODE_MINUTES} minutes. If you did not ask for it, you can ignore this email: nothing is signed without it.`;
   const inner = `<tr><td style="padding:28px 32px 8px;">${paragraphs(`Enter this code on the contract page to confirm your email address:`)}
 <p style="margin:0 0 20px;font-family:'Courier New',monospace;font-size:34px;letter-spacing:0.3em;font-weight:700;color:#1a1719;">${escapeHtml(code)}</p>
 ${paragraphs(`It works for ${CODE_MINUTES} minutes.`)}</td></tr>`;
-  return { subject, message, to, html: shell(businessName, "Your sign-in code", inner, "If you did not ask for this code, you can ignore this email: nothing is signed without it."), text: message };
+  return { subject, message, to, html: shell(businessName, "Your sign-in code", inner, "If you did not ask for this code, you can ignore this email: nothing is signed without it.", practice), text: message };
 }

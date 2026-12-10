@@ -38,11 +38,12 @@ const PREVIEW_NOTES = {
 
 const NO_REPORTS: PublicPaymentReports = { pending: [], closed: null, canReport: false };
 
-/** Pay and report actions work only for the client, on an issued invoice. */
-function payModeFor(preview: boolean, draft: boolean, reportsReadable: boolean): PayMode {
+/** Pay and report actions work only for the client, on an issued invoice. A practice invoice never has a payment link or takes a payment report. */
+function payModeFor(preview: boolean, draft: boolean, reportsOn: boolean, practice: boolean): PayMode {
+  if (practice) return "practice";
   if (draft) return "draft_preview";
   if (preview) return "photographer_preview";
-  return paymentReportsEnabled() && reportsReadable ? "live" : "reports_off";
+  return reportsOn ? "live" : "reports_off";
 }
 
 export default async function InvoicePage({ params }: { params: Promise<{ token: string }> }) {
@@ -57,16 +58,17 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
   if (link.access === "expired") return <InvoiceLinkExpired />;
 
   const draft = link.record.invoice.status === "draft";
+  const reporting = paymentReportsEnabled() && link.record.invoice.is_practice !== true;
   const [settings, reportRows] = await Promise.all([
     loadInvoiceSettings(db),
-    draft || !paymentReportsEnabled() ? [] : reportsOr<InvoicePaymentReportRow[] | null>(loadPaymentReports(db, link.record.invoice.id), null, "client page"),
+    draft || !reporting ? [] : reportsOr<InvoicePaymentReportRow[] | null>(loadPaymentReports(db, link.record.invoice.id), null, "client page"),
   ]);
   const doc = buildInvoiceDocument(link.record, settings, todayInClientSessionTimeZone());
   const previewNote = !link.preview ? null : doc.preview ? PREVIEW_NOTES.draft : PREVIEW_NOTES.issued;
-  const reports = reportRows && paymentReportsEnabled() && !draft ? publicPaymentReports(reportRows) : NO_REPORTS;
+  const reports = reportRows && reporting && !draft ? publicPaymentReports(reportRows) : NO_REPORTS;
   return (
     <>
-      <InvoiceView doc={doc} pdfHref={`/api/invoice/${token}/pdf`} previewNote={previewNote} token={token} reports={reports} payMode={payModeFor(link.preview, draft, reportRows !== null)} />
+      <InvoiceView doc={doc} pdfHref={`/api/invoice/${token}/pdf`} previewNote={previewNote} token={token} reports={reports} payMode={payModeFor(link.preview, draft, reporting && reportRows !== null, doc.practice)} />
       {!link.preview && <ViewBeacon token={token} />}
     </>
   );

@@ -101,20 +101,36 @@ export function presetSchedule(form: EditorForm, preset: SchedulePreset): Schedu
   return preset === "two" ? evenInstallments(total, 2, [first, last]) : evenInstallments(total, 3, [first, null, last]);
 }
 
+/** A payment as a share of the invoice total, to two decimals ("" when there is no total to share). */
+export function percentOfTotal(amountCents: number, totalCents: number): string {
+  if (totalCents <= 0) return "";
+  return String(Math.round((amountCents / totalCents) * 10_000) / 100);
+}
+
+/** The whole-cent amount for a typed share of the total; null when the share is not a number from 0 to 100. */
+export function centsForPercent(typed: string, totalCents: number): number | null {
+  const percent = Number(typed);
+  if (typed.trim() === "" || !Number.isFinite(percent) || percent < 0 || percent > 100) return null;
+  return Math.round((totalCents * percent) / 100);
+}
+
 export const NEW_PAYMENT: InvoiceScheduleInput = { kind: "installment", label: "Payment", amount_cents: 0, due_date: null };
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
-export type DashboardFilter = "all" | "unpaid" | "reported" | InvoiceDisplayStatus;
+export type DashboardFilter = "all" | "unpaid" | "reported" | "practice" | InvoiceDisplayStatus;
 export type DashboardSort = "newest" | "due" | "outstanding" | "client";
 
 export const DASHBOARD_FILTERS: readonly { key: DashboardFilter; label: string }[] = [
   { key: "all", label: "All" }, { key: "draft", label: "Draft" }, { key: "sent", label: "Sent" }, { key: "viewed", label: "Viewed" },
   { key: "unpaid", label: "Unpaid" }, { key: "partially_paid", label: "Partially paid" }, { key: "paid", label: "Paid" },
   { key: "overdue", label: "Overdue" }, { key: "void", label: "Void" }, { key: "reported", label: "Payment reported" },
+  { key: "practice", label: "Practice" },
 ];
 
+/** Practice invoices are listed under Practice and nowhere else, so no other filter or count mixes them with real ones. */
 function matchesFilter(row: InvoiceSummary, filter: DashboardFilter): boolean {
+  if (filter === "practice" || row.practice) return filter === "practice" && row.practice;
   if (filter === "all") return true;
   if (filter === "reported") return row.pendingReports > 0;
   return filter === "unpaid" ? row.unpaid : row.status === filter;

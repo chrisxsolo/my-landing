@@ -107,13 +107,15 @@ async function finishSend(db: SupabaseClient, contractId: string, rowId: string,
 export async function claimAndDeliver(
   context: ContractEmailContext, contractId: string, input: EmailClaim, to: string,
   compose: () => Promise<{ email: ContractEmail; fromName: string }>,
+  /** True for a practice contract: it goes to the sending account itself or it is refused before anything is claimed or issued. */
+  practice = false,
 ): Promise<"sent" | "already_sent"> {
-  const tokens = await gmailTokensFor(context, to);
+  const tokens = await gmailTokensFor(context, to, practice);
   const claim = await claimSend(context.db, contractId, input, to);
   if (claim.state === "already_sent") return "already_sent";
   try {
     const { email, fromName } = await compose();
-    const messageId = await deliverThroughGmail(context, tokens, email, fromName);
+    const messageId = await deliverThroughGmail(context, tokens, email, fromName, practice);
     await finishSend(context.db, contractId, claim.rowId, input.kind, to, { messageId });
     return "sent";
   } catch (error) {
@@ -143,7 +145,7 @@ export async function sendContractEmail(context: ContractEmailContext, record: C
     await issueDraftContract(db, record, settings, context.today);
     const current = (await loadContractRecord(db, record.contract.id)) ?? record;
     return composed(context, current, settings, input.kind, { subject: input.subject, message: input.message });
-  });
+  }, record.contract.is_practice === true);
   return { outcome, to };
 }
 
@@ -159,7 +161,7 @@ export async function sendAutomaticConfirmation(context: ContractEmailContext, c
     if (!record) return;
     const draft = await composed(context, record, settings, kind);
     const input = { kind, idempotency_key: `auto-${kind}-${contractId}`, subject: draft.email.subject };
-    await claimAndDeliver(context, contractId, input, record.contract.client_email.trim(), async () => draft);
+    await claimAndDeliver(context, contractId, input, record.contract.client_email.trim(), async () => draft, record.contract.is_practice === true);
   } catch (error) {
     console.error("[contracts] automatic confirmation was not sent:", error instanceof Error ? error.name : "error");
   }

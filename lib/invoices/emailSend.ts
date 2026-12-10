@@ -6,6 +6,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getValidTokens, type GmailTokens } from "../gmailTokens";
+import { isPracticeInbox } from "../practice/constants";
+import { practiceRecipientError } from "../practice/inbox";
 import type { KnownPlace } from "../locations/places";
 import { checkOf, standingOf } from "./adminView";
 import { invoiceLinkUrl } from "./clientLink";
@@ -62,7 +64,9 @@ function kindProblems(record: InvoiceRecord, kind: InvoiceEmailKind, settings: I
   const { invoice } = record;
   const standing = standingOf(record, context.today);
   if (invoice.status === "void") return ["A void invoice cannot be emailed."];
-  if (kind === "invoice") return invoice.status === "draft" ? [...checkOf(record, context.today, context.places).blockers, ...paymentSettingsProblems(settings)] : [];
+  // A practice invoice shows placeholder payment details, so it does not wait for the real ones.
+  const payment = invoice.is_practice ? [] : paymentSettingsProblems(settings);
+  if (kind === "invoice") return invoice.status === "draft" ? [...checkOf(record, context.today, context.places).blockers, ...payment] : [];
   if (invoice.status !== "sent") return ["Send the invoice before sending anything else about it."];
   if (kind === "receipt") return standing.paidCents > 0 ? [] : ["No payment has been recorded on this invoice yet."];
   if (!settings.reminders_enabled) return ["Payment reminders are turned off in Payment settings."];
@@ -107,8 +111,14 @@ async function claimSend(db: SupabaseClient, record: InvoiceRecord, input: SendE
   throw new InvoiceError("invoice_email_in_progress", 409, "This email was already started and did not finish. Check your Gmail Sent folder before trying again.");
 }
 
-/** Sends one composed email from the photographer's Gmail and returns Gmail's message id. Shared with contract emails. */
-export async function deliverThroughGmail(context: Pick<EmailContext, "gmail">, tokens: GmailTokens, email: Pick<InvoiceEmail, "to" | "subject" | "html" | "text">, fromName: string): Promise<string> {
+/**
+ * Sends one composed email from the photographer's Gmail and returns Gmail's
+ * message id. Shared with contract emails. This is the only place a document
+ * email leaves from, so a practice email addressed to anyone but the sending
+ * account itself is stopped here even if an earlier check was skipped.
+ */
+export async function deliverThroughGmail(context: Pick<EmailContext, "gmail">, tokens: GmailTokens, email: Pick<InvoiceEmail, "to" | "subject" | "html" | "text">, fromName: string, practice = false): Promise<string> {
+  if (practice && !isPracticeInbox(email.to, tokens.email)) throw practiceRecipientError(tokens.email);
   const send = context.gmail?.fetch ?? fetch;
   const response = await send(GMAIL_SEND_URL, {
     method: "POST",
@@ -130,10 +140,16 @@ async function finishSend(db: SupabaseClient, record: InvoiceRecord, rowId: stri
   await logInvoiceEvent(db, record.invoice.id, sent ? "email_sent" : "email_failed", { kind, to });
 }
 
-/** The photographer's Gmail tokens, refused when Gmail is not connected or when this is not the live site and `to` is not their own address. */
-export async function gmailTokensFor(context: Pick<EmailContext, "gmail">, to: string): Promise<GmailTokens> {
+/**
+ * The photographer's Gmail tokens, refused when Gmail is not connected or
+ * when this is not the live site and `to` is not their own address. A
+ * practice document is held to that same rule everywhere, the live site
+ * included: it goes to the sending account itself or it does not go.
+ */
+export async function gmailTokensFor(context: Pick<EmailContext, "gmail">, to: string, practice = false): Promise<GmailTokens> {
   const tokens = await (context.gmail?.tokens ?? getValidTokens)();
   if (!tokens) throw new InvoiceError("invoice_email_no_gmail", 409, "Gmail is not connected. Connect it from Inquiries, then send again. Nothing was sent.");
+  if (practice && !isPracticeInbox(to, tokens.email)) throw practiceRecipientError(tokens.email);
   if (!clientEmailsAreLive() && to.toLowerCase() !== tokens.email.toLowerCase()) {
     throw new InvoiceError("invoice_email_not_live", 403, `This is not the live site, so it only emails your own address (${tokens.email}). Nothing was sent.`);
   }
@@ -155,7 +171,8 @@ export async function sendInvoiceEmail(context: EmailContext, record: InvoiceRec
   const previous = lastSent(emails, input.kind);
   if (previous && !input.confirm_resend) return { outcome: "confirm_resend", lastSentAt: previous, to };
 
-  const tokens = await gmailTokensFor(context, to);
+  const practice = record.invoice.is_practice === true;
+  const tokens = await gmailTokensFor(context, to, practice);
   const claim = await claimSend(db, record, input, to);
   if (claim.state === "already_sent") return { outcome: "already_sent", to };
 
@@ -163,7 +180,7 @@ export async function sendInvoiceEmail(context: EmailContext, record: InvoiceRec
     if (record.invoice.status === "draft") await issueInvoice(db, record.invoice.id);
     const current = (await loadInvoiceRecord(db, record.invoice.id)) ?? record;
     const email = composed(current, settings, context, input.kind, { subject: input.subject, message: input.message });
-    const messageId = await deliverThroughGmail(context, tokens, email, settings.business_name);
+    const messageId = await deliverThroughGmail(context, tokens, email, settings.business_name, practice);
     await finishSend(db, record, claim.rowId, input.kind, to, { messageId });
     return { outcome: "sent", to };
   } catch (error) {

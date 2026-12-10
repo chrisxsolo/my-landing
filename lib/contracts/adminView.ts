@@ -13,6 +13,8 @@ type LinkedInvoice = Pick<InvoiceRow, "id" | "invoice_number" | "total_cents" | 
 export interface ContractSummary {
   id: string;
   contract_number: number;
+  /** A practice contract: listed under Practice only, and left out of every count. */
+  practice: boolean;
   client_name: string;
   client_email: string;
   service_label: string;
@@ -48,6 +50,7 @@ export function summarizeContract({ contract }: ContractRecord, today: string, i
   return {
     id: contract.id,
     contract_number: contract.contract_number,
+    practice: contract.is_practice === true,
     client_name: contract.client_name,
     client_email: contract.client_email,
     service_label: contract.service_label,
@@ -64,7 +67,8 @@ export function summarizeContract({ contract }: ContractRecord, today: string, i
   };
 }
 
-export function contractMetrics(summaries: readonly ContractSummary[]): ContractMetrics {
+export function contractMetrics(all: readonly ContractSummary[]): ContractMetrics {
+  const summaries = all.filter((summary) => !summary.practice);
   return {
     drafts: summaries.filter((summary) => summary.status === "draft").length,
     awaiting: summaries.filter((summary) => AWAITING_SIGNATURE_STATUSES.includes(summary.status)).length,

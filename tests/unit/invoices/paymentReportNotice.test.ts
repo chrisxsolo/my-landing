@@ -90,7 +90,7 @@ describe("the notice", () => {
 
   it("is excluded from searches that are not limited to a payment provider", () => {
     expect(excludePaymentReportNotices('"Ana Synthetic" (paid OR venmo)')).toBe(
-      '"Ana Synthetic" (paid OR venmo) -subject:"client reported payment" -"soloxsnaps-unverified-payment-report"',
+      '"Ana Synthetic" (paid OR venmo) -subject:"client reported payment" -"soloxsnaps-unverified-payment-report" -"this is not a real booking and no money is owed"',
     );
   });
 });

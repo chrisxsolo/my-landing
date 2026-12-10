@@ -4,15 +4,18 @@
 import type { ContractSummary } from "@/lib/contracts/adminView";
 import { AWAITING_SIGNATURE_STATUSES } from "@/lib/contracts/constants";
 
-export type ContractFilter = "all" | "draft" | "awaiting" | "countersign" | "signed" | "declined" | "expired" | "void" | "superseded";
+export type ContractFilter = "all" | "draft" | "awaiting" | "countersign" | "signed" | "declined" | "expired" | "void" | "superseded" | "practice";
 
 export const CONTRACT_FILTERS: readonly { key: ContractFilter; label: string }[] = [
   { key: "all", label: "All" }, { key: "draft", label: "Draft" }, { key: "awaiting", label: "Awaiting signature" },
   { key: "countersign", label: "Needs your signature" }, { key: "signed", label: "Signed" }, { key: "declined", label: "Declined" },
   { key: "expired", label: "Expired" }, { key: "void", label: "Void" }, { key: "superseded", label: "Superseded" },
+  { key: "practice", label: "Practice" },
 ];
 
+/** Practice contracts are listed under Practice and nowhere else, so no other filter or count mixes them with real ones. */
 function matchesFilter(row: ContractSummary, filter: ContractFilter): boolean {
+  if (filter === "practice" || row.practice) return filter === "practice" && row.practice;
   if (filter === "all") return true;
   if (filter === "awaiting") return AWAITING_SIGNATURE_STATUSES.includes(row.status);
   if (filter === "countersign") return row.needs_countersignature;

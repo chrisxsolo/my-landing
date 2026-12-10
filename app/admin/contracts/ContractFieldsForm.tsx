@@ -7,7 +7,8 @@ import { T } from "@/app/admin/adminTheme";
 import { MAX_CONTRACT_BODY_CHARS, MAX_VARIABLE_CHARS } from "@/lib/contracts/constants";
 import type { ContractFieldDef } from "@/lib/contracts/variables";
 import { formatCents } from "@/lib/invoices/money";
-import { Button, DateField, Field, inputClass, inputStyle, Notice, TextField } from "../invoices/ui";
+import { DeadlineField } from "../invoices/DeadlineField";
+import { Button, Field, inputClass, inputStyle, Notice, TextField } from "../invoices/ui";
 import type { ContractDetailResponse } from "./contractsApi";
 import { editableFields, type ContractForm } from "./editorState";
 import { CheckboxField } from "./ui";
@@ -18,6 +19,8 @@ interface PartiesProps {
   photographerName: string;
   invoice: ContractDetailResponse["invoice"];
   onOpenSettings: () => void;
+  /** A practice contract: its client is the practice client at the practice inbox, and the server keeps it that way. */
+  locked?: boolean;
 }
 
 function LinkedInvoice({ form, set, invoice }: Pick<PartiesProps, "form" | "set" | "invoice">) {
@@ -31,13 +34,15 @@ function LinkedInvoice({ form, set, invoice }: Pick<PartiesProps, "form" | "set"
   );
 }
 
-export function PartiesFields({ form, set, photographerName, invoice, onOpenSettings }: PartiesProps) {
+export function PartiesFields({ form, set, photographerName, invoice, onOpenSettings, locked = false }: PartiesProps) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
-        <TextField label="Client name" value={form.client_name} onChange={(value) => set({ client_name: value })} hint="As it should read in the contract." />
-        <TextField label="Client email" type="email" value={form.client_email} onChange={(value) => set({ client_email: value })} hint="The sign-in code is sent here when they sign." />
-        <DateField label="Sign by" value={form.sign_by} onChange={(value) => set({ sign_by: value })} hint="Optional. After this date the client can no longer sign." />
+        <TextField label="Client name" value={form.client_name} onChange={(value) => set({ client_name: value })} readOnly={locked}
+          hint={locked ? "The practice client. It cannot be changed." : "As it should read in the contract."} />
+        <TextField label="Client email" type="email" value={form.client_email} onChange={(value) => set({ client_email: value })} readOnly={locked}
+          hint={locked ? "Your connected Gmail. Practice emails and the sign-in code go here and nowhere else." : "The sign-in code is sent here when they sign."} />
+        <DeadlineField label="Sign by" value={form.sign_by} onChange={(value) => set({ sign_by: value })} hint="Optional. After this date the client can no longer sign." />
       </div>
       <CheckboxField label="Photographer also signs" checked={form.countersign_required} onChange={(next) => set({ countersign_required: next })}
         hint="When ticked, the contract is complete only once you have signed it after the client." />

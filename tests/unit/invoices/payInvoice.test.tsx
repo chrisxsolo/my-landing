@@ -19,7 +19,7 @@ const ZELLE = { method: "zelle" as const, label: "Zelle", recipientName: "Synthe
 const VENMO = { method: "venmo" as const, label: "Venmo", recipientName: "Synthetic Studio Owner", handle: "@synthetic-studio", link: "https://venmo.com/u/synthetic-studio", qrUrl: null };
 
 const doc = (over: Partial<InvoiceDocument> = {}): InvoiceDocument => ({
-  number: 2001, status: "unpaid", statusLabel: "Unpaid", preview: false,
+  number: 2001, status: "unpaid", statusLabel: "Unpaid", preview: false, practice: false,
   business: { name: "SoloXSnaps", contactEmail: "studio@example.com", contactPhone: "", bannerImageUrl: "" },
   client: { name: "Ana Synthetic", firstName: "Ana" }, issueDate: "2027-03-10", dueDate: "2027-06-12",
   session: { service: "Engagement photography", date: "2027-06-12", time: "", location: "Pier 7" },
@@ -30,7 +30,7 @@ const doc = (over: Partial<InvoiceDocument> = {}): InvoiceDocument => ({
   ...over,
 });
 
-interface ViewOptions { reports?: PublicPaymentReports; payMode?: "live" | "draft_preview" | "photographer_preview" | "reports_off" }
+interface ViewOptions { reports?: PublicPaymentReports; payMode?: "live" | "draft_preview" | "photographer_preview" | "reports_off" | "practice" }
 const view = (document: InvoiceDocument, { reports = NONE, payMode = "live" }: ViewOptions = {}) =>
   render(<InvoiceView doc={document} pdfHref="/pdf" previewNote={null} token={TOKEN} reports={reports} payMode={payMode} />);
 
@@ -347,5 +347,20 @@ describe("after a reload", () => {
     cleanup();
     view(doc(), { reports: { pending: [], closed: waiting.pending[0], canReport: true } });
     expect(screen.getByText(/closed your report of \$250\.00 by Venmo/)).toBeTruthy();
+  });
+});
+
+describe("a practice invoice", () => {
+  const practice = doc({ practice: true, instructions: { methods: [{ ...VENMO, handle: "@practice-only", recipientName: "Practice only" }], note: "Practice only. Do not send money.", reference: "" } });
+
+  it("says it is practice, shows no payment link and offers no report, even with a link in the data", () => {
+    view(practice, { payMode: "practice", reports: { pending: [], closed: null, canReport: false } });
+    expect(screen.getByRole("note").textContent).toContain("This is not a real booking and no money is owed.");
+    fireEvent.click(screen.getByRole("button", { name: /Pay invoice/ }));
+    expect(screen.getByText(/the details below are placeholders\. Do not send money\./)).toBeTruthy();
+    expect(screen.getByText(/A practice invoice takes no reports/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /sent my payment/ })).toBeNull();
+    expect(screen.queryByText(/waiting to be verified/)).toBeNull();
+    expect(document.querySelector('a[href*="venmo.com"]')).toBeNull();
   });
 });

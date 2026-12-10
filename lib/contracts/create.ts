@@ -9,7 +9,7 @@ import { listInvoicesForInquiry } from "../invoices/store";
 import type { InvoiceRecord } from "../invoices/types";
 import { ContractError, throwContractError } from "./errors";
 import { contractServicesFor, type ContractServices } from "./serviceDescription";
-import { listContractsForInquiry, saveContract, type SavedContract } from "./store";
+import { createPracticeContract, listContractsForInquiry, saveContract, type SavedContract } from "./store";
 import { listTemplates, loadTemplate, templateForService } from "./templates";
 import type { ContractFieldsInput, ContractRecord, ContractSettings, ContractTemplateRow } from "./types";
 import { variablesFromDraft, variablesFromInvoice } from "./variables";
@@ -53,7 +53,7 @@ function servicesFor(inquiry: InvoiceInquiry, { draft, facts }: Resolved): Contr
   }
 }
 
-async function pickTemplate(db: SupabaseClient, templateId: string | null, serviceKey: string): Promise<ContractTemplateRow> {
+export async function pickTemplate(db: SupabaseClient, templateId: string | null, serviceKey: string): Promise<ContractTemplateRow> {
   const template = templateId ? await loadTemplate(db, templateId) : templateForService(await listTemplates(db), serviceKey);
   if (!template) throw new ContractError("contract_no_template", 409, NO_TEMPLATE);
   return template;
@@ -66,7 +66,7 @@ function signBy(today: string, settings: ContractSettings): string | null {
   return date.toISOString().slice(0, 10);
 }
 
-function templateFields(template: ContractTemplateRow): Pick<ContractFieldsInput, "template_id" | "template_version" | "title" | "body" | "countersign_required"> {
+export function templateFields(template: ContractTemplateRow): Pick<ContractFieldsInput, "template_id" | "template_version" | "title" | "body" | "countersign_required"> {
   return { template_id: template.id, template_version: template.version, title: template.name, body: template.body, countersign_required: template.countersign_required };
 }
 
@@ -141,10 +141,12 @@ export async function createBlankContract(db: SupabaseClient, templateId: string
 export async function createReplacementContract(db: SupabaseClient, { contract }: ContractRecord): Promise<SavedContract> {
   if (contract.status === "draft") throw new ContractError("contract_draft_not_replaceable", 409, "A draft can simply be edited.");
   if (contract.superseded_by_id) throw new ContractError("contract_already_replaced", 409, "This contract has already been replaced.");
-  return saveContract(db, null, 0, {
+  const fields: ContractFieldsInput = {
     inquiry_id: contract.inquiry_id, invoice_id: contract.invoice_id, template_id: contract.template_id, template_version: contract.template_version,
     title: contract.title, client_name: contract.client_name, client_email: contract.client_email, service_key: contract.service_key,
     service_label: contract.service_label, session_date: contract.session_date, variables: contract.variables, body: contract.body,
     countersign_required: contract.countersign_required, review_reasons: [], sign_by: null,
-  }, contract.id);
+  };
+  // A practice contract's replacement is practice too: the flag is set by the database, never copied by hand.
+  return contract.is_practice ? createPracticeContract(db, fields, contract.id) : saveContract(db, null, 0, fields, contract.id);
 }

@@ -4,6 +4,7 @@
 
 import { useMemo, useState } from "react";
 import { T } from "@/app/admin/adminTheme";
+import { PracticeBadge } from "../practice/PracticeBadge";
 import type { ContractMetrics, ContractSummary } from "@/lib/contracts/adminView";
 import { Button, inputClass, inputStyle, Panel } from "../invoices/ui";
 import { CONTRACT_FILTERS, contractFilterCounts, visibleContracts, type ContractFilter } from "./dashboardState";
@@ -42,7 +43,7 @@ function Row({ row, onOpen }: { row: ContractSummary; onOpen: (id: string) => vo
         style={{ borderTop: `1px solid ${T.rowBorder}` }}>
         <span className="text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.contract_number}</span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold" style={{ color: T.ink }}>{row.client_name || "No client yet"}</span>
+          <span className="flex items-center gap-2 text-sm font-semibold" style={{ color: T.ink }}><span className="truncate">{row.client_name || "No client yet"}</span>{row.practice && <PracticeBadge />}</span>
           <span className="block truncate text-xs" style={{ color: T.inkSoft }}>
             {row.client_email || "No email yet"}
             {row.needs_countersignature && <span style={{ color: T.amber }}> · needs your signature</span>}
@@ -83,9 +84,11 @@ export interface ContractDashboardProps {
   onNew: () => void;
   onTemplates: () => void;
   onSettings: () => void;
+  /** Opens the practice client: a rehearsal contract that only ever goes to the photographer. */
+  onPractice: () => void;
 }
 
-export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplates, onSettings }: ContractDashboardProps) {
+export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplates, onSettings, onPractice }: ContractDashboardProps) {
   const [filter, setFilter] = useState<ContractFilter>("all");
   const [query, setQuery] = useState("");
   const counts = useMemo(() => contractFilterCounts(contracts), [contracts]);
@@ -101,6 +104,7 @@ export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplat
         <div className="flex flex-wrap gap-2">
           <Button onClick={onSettings}>Contract settings</Button>
           <Button onClick={onTemplates}>Templates</Button>
+          <Button onClick={onPractice}>Practice contract</Button>
           <Button kind="primary" onClick={onNew}>New contract</Button>
         </div>
       </div>

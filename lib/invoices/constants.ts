@@ -9,6 +9,9 @@ export const INVOICE_EMAILS_TABLE = "invoice_emails";
 export const INVOICE_SETTINGS_TABLE = "invoice_settings";
 export const INVOICE_PAYMENT_REPORTS_TABLE = "invoice_payment_reports";
 export const LEDGER_TABLE = "payments";
+/** Simulated payments on practice invoices. Never the ledger. */
+export const INVOICE_PRACTICE_PAYMENTS_TABLE = "invoice_practice_payments";
+export const PRACTICE_PAYMENT_SOURCE = "practice";
 
 export const INVOICE_STORED_STATUSES = ["draft", "sent", "void"] as const;
 export type InvoiceStoredStatus = (typeof INVOICE_STORED_STATUSES)[number];

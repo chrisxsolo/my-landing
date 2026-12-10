@@ -4,6 +4,7 @@
 // resolver output, no ledger ids.
 
 import { CLIENT_STATUS_LABELS, type ClientInvoiceStatus } from "./constants";
+import { practicePaymentInstructions } from "../practice/constants";
 import { lineAmountCents } from "./money";
 import type { InstallmentStatus } from "./schedule";
 import { paymentInstructionsFor, type PaymentInstructions } from "./settings";
@@ -35,6 +36,8 @@ export interface InvoiceDocument {
   statusLabel: string;
   /** True for a draft the photographer is previewing; a client is never shown one. */
   preview: boolean;
+  /** True for a practice invoice: not a real booking, nothing owed, placeholder payment details. */
+  practice: boolean;
   business: { name: string; contactEmail: string; contactPhone: string; bannerImageUrl: string };
   client: { name: string; firstName: string };
   issueDate: string;
@@ -97,6 +100,7 @@ export function buildInvoiceDocument(record: InvoiceRecord, settings: InvoiceSet
     status: standing.client,
     statusLabel: statusLabelFor(standing),
     preview: invoice.status === "draft",
+    practice: invoice.is_practice === true,
     business: {
       name: settings.business_name, contactEmail: settings.contact_email, contactPhone: settings.contact_phone, bannerImageUrl: settings.banner_image_url,
     },
@@ -124,6 +128,7 @@ export function buildInvoiceDocument(record: InvoiceRecord, settings: InvoiceSet
     settlement: standing.settlement,
     next: nextPaymentFor(standing),
     notes: invoice.notes,
-    instructions: paymentInstructionsFor(settings, invoice.invoice_number),
+    // A practice invoice never shows the studio's real payment details, links or QR codes.
+    instructions: invoice.is_practice === true ? practicePaymentInstructions(invoice.invoice_number) : paymentInstructionsFor(settings, invoice.invoice_number),
   };
 }

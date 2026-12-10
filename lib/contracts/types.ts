@@ -92,6 +92,8 @@ export const contractEmailSchema = z.object({
 export interface ContractRow extends Omit<ContractFieldsInput, "review_reasons" | "variables"> {
   id: string;
   contract_number: number;
+  /** Set by the database when the contract is created, never afterwards. A practice contract only ever goes to the photographer. */
+  is_practice: boolean;
   status: ContractStoredStatus;
   variables: Record<string, string>;
   review_reasons: string[];

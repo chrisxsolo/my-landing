@@ -8,6 +8,7 @@ import { InvoiceError } from "@/lib/invoices/errors";
 import { adminInvoiceRoute, parseInvoiceBody, placesForChecks, requireInvoiceRecord, type InvoiceRouteContext } from "@/lib/invoices/http";
 import { loadInvoiceSettings, paymentSettingsProblems } from "@/lib/invoices/settings";
 import { issueInvoice, rotateInvoiceLink, voidInvoice } from "@/lib/invoices/store";
+import { assertPracticeRecipient } from "@/lib/practice/inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,11 @@ async function issueChecked({ db, today }: InvoiceRouteContext, id: string): Pro
   const record = await requireInvoiceRecord(db, id);
   if (record.invoice.status === "draft") {
     const [places, settings] = await Promise.all([placesForChecks(db), loadInvoiceSettings(db)]);
-    const problems = [...checkOf(record, today, places).blockers, ...paymentSettingsProblems(settings)];
+    // A practice invoice shows placeholder payment details, so it does not wait for the real ones.
+    const problems = [...checkOf(record, today, places).blockers, ...(record.invoice.is_practice ? [] : paymentSettingsProblems(settings))];
     if (problems.length) throw new InvoiceError("invoice_blocked", 400, problems[0]);
+    // Its link is only ever opened for the photographer's own inbox.
+    if (record.invoice.is_practice) await assertPracticeRecipient(record.invoice.client_email);
   }
   await issueInvoice(db, id);
 }

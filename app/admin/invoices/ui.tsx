@@ -3,7 +3,7 @@
 // labelled inputs, a money input that only ever hands back whole cents, a
 // status chip and a dialog.
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { T } from "@/app/admin/adminTheme";
 import { INVOICE_STATUS_LABELS, type InvoiceDisplayStatus } from "@/lib/invoices/constants";
@@ -86,12 +86,13 @@ export function Field({ label, hint, children, className = "" }: { label: string
   );
 }
 
-export function TextField({ label, value, onChange, hint, className, type = "text", placeholder }: {
-  label: string; value: string; onChange: (value: string) => void; hint?: string; className?: string; type?: string; placeholder?: string;
+export function TextField({ label, value, onChange, hint, className, type = "text", placeholder, readOnly = false }: {
+  label: string; value: string; onChange: (value: string) => void; hint?: string; className?: string; type?: string; placeholder?: string; readOnly?: boolean;
 }) {
   return (
     <Field label={label} hint={hint} className={className}>
-      {(id) => <input id={id} type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={inputClass} style={inputStyle} />}
+      {(id) => <input id={id} type={type} value={value} placeholder={placeholder} readOnly={readOnly} onChange={(event) => onChange(event.target.value)} className={inputClass}
+        style={readOnly ? { ...inputStyle, opacity: 0.7 } : inputStyle} />}
     </Field>
   );
 }
@@ -141,23 +142,48 @@ export function MoneyInput({ cents, onChange, ariaLabel, id, className = "" }: {
   );
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab inside the dialog: past the last control it returns to the first, and back again. */
+function keepTabInside(event: KeyboardEvent, panel: HTMLElement) {
+  const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE));
+  if (!items.length) return;
+  const [first, last] = [items[0], items[items.length - 1]];
+  const active = document.activeElement;
+  // The panel itself holds the focus just after opening: from there Tab enters the dialog, either way round.
+  const outside = !panel.contains(active) || active === panel;
+  if (event.shiftKey && (active === first || outside)) { event.preventDefault(); last.focus(); }
+  if (!event.shiftKey && (active === last || outside)) { event.preventDefault(); first.focus(); }
+}
+
 export function Dialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  // Read while rendering, before a field inside takes the focus for itself.
+  const [opener] = useState(() => (typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null));
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      if (event.key === "Tab" && panel.current) keepTabInside(event, panel.current);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  // Focus moves into the dialog when it opens and back to whatever opened it when it closes.
+  useEffect(() => {
+    if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus();
+    return () => opener?.focus();
+  }, [opener]);
   // On the body, not in place: the admin's animated content area keeps a
   // transform, which would pin a fixed overlay to the page instead of the screen.
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-4" style={{ background: T.scrim, color: T.ink }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl p-5 sm:rounded-2xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl p-5 outline-none sm:rounded-2xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
         style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 id={titleId} className="text-xl leading-tight" style={{ color: T.ink, fontFamily: T.display }}>{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full px-2 text-lg leading-none" style={{ color: T.inkSoft }}>×</button>
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg leading-none" style={{ color: T.inkSoft }}>×</button>
         </div>
         {children}
       </div>

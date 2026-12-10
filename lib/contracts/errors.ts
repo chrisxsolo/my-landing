@@ -3,7 +3,7 @@
 // route answers with. Contracts and invoices share one error class, so the
 // admin route wrapper answers both the same way.
 
-import { InvoiceError } from "../invoices/errors";
+import { InvoiceError, invoiceErrorFrom } from "../invoices/errors";
 
 export { InvoiceError as ContractError };
 
@@ -37,7 +37,10 @@ export function contractErrorFrom(error: { message?: string } | null | undefined
   // Whole codes only: "contract_void" must not answer for "contract_void_needs_reason".
   const raised = new Set((error?.message ?? "").match(/\bcontract_[a-z_]+\b/g) ?? []);
   const code = Object.keys(MESSAGES).find((key) => raised.has(key));
-  return code ? new InvoiceError(code, MESSAGES[code].status, MESSAGES[code].message) : null;
+  if (code) return new InvoiceError(code, MESSAGES[code].status, MESSAGES[code].message);
+  // The practice rules are shared with invoices and worded once, there.
+  const shared = /\bpractice_[a-z_]+\b/.test(error?.message ?? "") ? invoiceErrorFrom(error) : null;
+  return shared?.code.startsWith("practice_") ? shared : null;
 }
 
 /** Throws the readable error for a failed contract call; anything unrecognised is logged and reported plainly. */

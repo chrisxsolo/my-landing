@@ -5,6 +5,7 @@
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { pdfSafeText } from "../invoices/pdf";
+import { PRACTICE_NOTICE } from "../practice/constants";
 import { formatSignedAt, type ContractDocument, type ContractDocumentSignature } from "./document";
 import { clauseLead, type ContractBlock } from "./template";
 import type { ContractEventRow } from "./types";
@@ -102,6 +103,7 @@ function drawHeader(sheet: Sheet, doc: ContractDocument): void {
   const { fonts } = sheet;
   sheet.line(doc.business.name.toUpperCase(), fonts.bold, { size: 8.5, color: ACCENT });
   sheet.line(`Contract #${doc.number}  ·  ${statusLine(doc)}`, fonts.regular, { size: 8.5, color: SOFT });
+  if (doc.practice) sheet.line(PRACTICE_NOTICE.toUpperCase(), fonts.bold, { size: 8.5, color: ACCENT });
   sheet.rule();
   sheet.gap(6);
 }

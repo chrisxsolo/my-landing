@@ -20,7 +20,7 @@ export const VARIABLES: Record<string, string> = {
 
 export function contractRow(over: Partial<ContractRow> = {}): ContractRow {
   return {
-    id: CONTRACT_ID, contract_number: 3001, inquiry_id: null, invoice_id: null, template_id: null, template_version: null, status: "draft",
+    id: CONTRACT_ID, contract_number: 3001, is_practice: false, inquiry_id: null, invoice_id: null, template_id: null, template_version: null, status: "draft",
     title: "Portrait Photography Services Agreement", client_name: "Ana Synthetic", client_email: "ana@example.com",
     service_key: "graduation", service_label: "Graduation Session", session_date: "2027-05-16", variables: VARIABLES, body: STARTER_TEMPLATE_BODY,
     countersign_required: true, review_reasons: [], sign_by: null, document_text: null, document_sha256: null, link_version: 1, link_expires_at: null,

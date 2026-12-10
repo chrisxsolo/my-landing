@@ -15,6 +15,8 @@ import { deleteDraftContract, loadContractEmails, loadContractEvents, saveContra
 import { normalizeContractText } from "@/lib/contracts/template";
 import { contractSaveSchema } from "@/lib/contracts/types";
 import { adminInvoiceRoute, parseInvoiceBody } from "@/lib/invoices/http";
+import { lockPracticeContractFields } from "@/lib/practice/documents";
+import { resolvePracticeInbox } from "@/lib/practice/inbox";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -41,8 +43,10 @@ export async function PUT(req: NextRequest, { params }: Params) {
   const { id } = await params;
   return adminInvoiceRoute(req, async ({ db, today }) => {
     const body = await parseInvoiceBody(req, contractSaveSchema);
-    await requireContractRecord(db, id);
-    await saveContract(db, id, body.expected_revision, { ...body.fields, body: normalizeContractText(body.fields.body) });
+    const { contract } = await requireContractRecord(db, id);
+    // A practice contract keeps the practice client and inbox, and no booking, whatever was sent.
+    const fields = contract.is_practice ? lockPracticeContractFields(body.fields, contract, await resolvePracticeInbox()) : body.fields;
+    await saveContract(db, id, body.expected_revision, { ...fields, body: normalizeContractText(fields.body) });
     return detailResponse(db, id, today);
   });
 }

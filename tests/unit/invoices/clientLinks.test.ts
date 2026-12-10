@@ -21,7 +21,7 @@ beforeAll(() => {
 });
 
 const invoice = (overrides: Partial<InvoiceRow>): InvoiceRow => ({
-  id: ANA, invoice_number: 2001, status: "sent", currency: "USD", inquiry_id: 501, client_session_id: null,
+  id: ANA, invoice_number: 2001, is_practice: false, status: "sent", currency: "USD", inquiry_id: 501, client_session_id: null,
   client_name: "Ana Synthetic", client_email: "ana@example.com", client_phone: "", service_key: "engagement",
   service_label: "Engagement photography", session_date: "2027-06-12", session_time: "", location: "Pier 7, San Francisco",
   city: "San Francisco", county: "San Francisco County", issue_date: "2027-03-10", due_date: "2027-06-12", notes: "Thank you!",

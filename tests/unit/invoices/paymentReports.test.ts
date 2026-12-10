@@ -26,7 +26,7 @@ const settings = (over: Record<string, unknown> = {}): InvoiceSettings => invoic
 });
 
 const invoiceRow = (over: Partial<InvoiceRow> = {}): InvoiceRow => ({
-  id: INVOICE, invoice_number: 2001, status: "sent", currency: "USD", inquiry_id: 501, client_session_id: null,
+  id: INVOICE, invoice_number: 2001, is_practice: false, status: "sent", currency: "USD", inquiry_id: 501, client_session_id: null,
   client_name: "Ana Synthetic", client_email: "ana@example.com", client_phone: "", service_key: "engagement", service_label: "Engagement photography",
   session_date: "2027-06-12", session_time: "", location: "Pier 7", city: "San Francisco", county: "San Francisco County", issue_date: TODAY,
   due_date: "2027-06-12", notes: "", internal_notes: "", tax_rate_bps: 0, subtotal_cents: 50000, discount_cents: 0, tax_cents: 0, total_cents: 50000,

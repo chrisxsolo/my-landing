@@ -7,9 +7,13 @@ import { formatCents, parseMoneyToCents } from "@/lib/invoices/money";
 import type { PublicPaymentReports } from "@/lib/invoices/paymentReports";
 
 /** Why the pay and report actions are switched off, or "live" when they are on. */
-export type PayMode = "live" | "draft_preview" | "photographer_preview" | "reports_off";
+export type PayMode = "live" | "draft_preview" | "photographer_preview" | "reports_off" | "practice";
 
-export const PAY_MODE_NOTES: Record<Exclude<PayMode, "live" | "reports_off">, string> = {
+/** A practice invoice: placeholder details, no payment link, and no report to file. */
+export const PRACTICE_PAY_INTRO = "This is a practice invoice, so the details below are placeholders. Do not send money.";
+export const PRACTICE_PAY_AFTER = "A real invoice lets the client report a payment here. A practice invoice takes no reports: record a practice payment from the invoice in the admin instead.";
+
+export const PAY_MODE_NOTES: Record<Exclude<PayMode, "live" | "reports_off" | "practice">, string> = {
   draft_preview: "Draft preview. Payment links and reporting are off until this invoice is issued.",
   photographer_preview: "Photographer preview. Payment links and reporting are off while you are signed in; open the client link in a private window to test them.",
 };

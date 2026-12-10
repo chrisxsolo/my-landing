@@ -4,6 +4,7 @@
 
 import { useMemo, useState } from "react";
 import { T } from "@/app/admin/adminTheme";
+import { PracticeBadge } from "../practice/PracticeBadge";
 import type { InvoiceMetrics, InvoiceSummary } from "@/lib/invoices/adminView";
 import { formatLongDate } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";
@@ -48,7 +49,7 @@ function Row({ row, onOpen }: { row: InvoiceSummary; onOpen: (id: string) => voi
         style={{ borderTop: `1px solid ${T.rowBorder}` }}>
         <span className="text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.number}</span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-semibold" style={{ color: T.ink }}>{row.clientName || "No client yet"}</span>
+          <span className="flex items-center gap-2 text-sm font-semibold" style={{ color: T.ink }}><span className="truncate">{row.clientName || "No client yet"}</span>{row.practice && <PracticeBadge />}</span>
           <span className="block truncate text-xs" style={{ color: T.inkSoft }}>
             {[row.serviceLabel, row.sessionDate && `Session ${shortDate(row.sessionDate)}`].filter(Boolean).join(" · ") || "No session details"}
             {row.blocked && <span style={{ color: T.amber }}> · needs attention</span>}
@@ -107,10 +108,12 @@ export interface InvoiceDashboardProps {
   onOpen: (id: string) => void;
   onNew: () => void;
   onSettings: () => void;
+  /** Opens the practice client: a rehearsal invoice that only ever goes to the photographer. */
+  onPractice: () => void;
   exportUrl: string;
 }
 
-export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings, exportUrl }: InvoiceDashboardProps) {
+export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings, onPractice, exportUrl }: InvoiceDashboardProps) {
   const [filter, setFilter] = useState<DashboardFilter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<DashboardSort>("newest");
@@ -127,6 +130,7 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
         <div className="flex flex-wrap gap-2">
           <Button onClick={onSettings}>Payment settings</Button>
           <a href={exportUrl} className="rounded-full px-4 py-2 text-sm font-semibold" style={{ background: T.inset, color: T.ink, border: `1px solid ${T.borderStrong}` }}>Export CSV</a>
+          <Button onClick={onPractice}>Practice invoice</Button>
           <Button kind="primary" onClick={onNew}>New invoice</Button>
         </div>
       </div>

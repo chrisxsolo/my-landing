@@ -4,6 +4,7 @@
 
 import PortalStyleTag from "@/app/components/portal-style-tag";
 import { G } from "@/lib/portalTheme";
+import { PracticeBanner } from "./PracticeBanner";
 import type { ClientInvoiceStatus } from "@/lib/invoices/constants";
 import { formatLongDate, NOTHING_DUE_LABEL, type InvoiceDocument, type InvoiceDocumentPayment } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";
@@ -208,6 +209,7 @@ export function InvoiceView({ doc, pdfHref, previewNote, token, reports, payMode
     <div className="gp-root">
       <PortalStyleTag />
       <style>{PAGE_STYLES}</style>
+      {doc.practice && <PracticeBanner />}
       {previewNote && <p role="status" className="px-4 py-2 text-center text-xs font-semibold" style={{ background: G.dark, color: G.paperText }}>{previewNote}</p>}
       <main className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
         <Masthead doc={doc} />

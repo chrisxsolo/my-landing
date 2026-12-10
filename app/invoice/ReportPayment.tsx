@@ -15,7 +15,7 @@ import type { PublicPaymentReports } from "@/lib/invoices/paymentReports";
 import type { PaymentMethodInstructions } from "@/lib/invoices/settings";
 import { MethodPicker } from "./PaymentInstructions";
 import {
-  centsToAmountText, PAY_MODE_NOTES, reportAmountProblem, reportTextProblem, sendPaymentReport, type PayMode, type ReportRequest, type ReportResult,
+  centsToAmountText, PAY_MODE_NOTES, PRACTICE_PAY_AFTER, reportAmountProblem, reportTextProblem, sendPaymentReport, type PayMode, type ReportRequest, type ReportResult,
 } from "./reportPaymentState";
 
 type Failure = Extract<ReportResult, { ok: false }>;
@@ -100,6 +100,7 @@ interface IdleProps extends Pick<ReportPaymentProps, "mode" | "reports" | "busin
 
 function IdleStep({ mode, reports, businessName, startRef, onStart }: IdleProps) {
   const noteId = useId();
+  if (mode === "practice") return <p className="text-sm" style={{ color: G.inkSoft }}>{PRACTICE_PAY_AFTER}</p>;
   if (mode === "reports_off") {
     return <p className="text-sm" style={{ color: G.inkSoft }}>{businessName} confirms each payment once it arrives, and this invoice updates then.</p>;
   }

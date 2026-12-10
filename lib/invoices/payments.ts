@@ -77,6 +77,23 @@ async function updateBooking(db: SupabaseClient, record: InvoiceRecord, amountCe
 }
 
 /**
+ * A simulated payment on a practice invoice. It is written to the practice
+ * payments table and nowhere else: no ledger row, no look-alike search in the
+ * ledger, no booking to mark paid.
+ */
+async function recordPracticePayment(db: SupabaseClient, record: InvoiceRecord, amountCents: number, input: RecordPaymentInput): Promise<RecordPaymentResult> {
+  const paidBefore = record.payments.filter((payment) => payment.status === "active").reduce((total, payment) => total + payment.amount_cents, 0);
+  const { data, error } = await db.rpc("record_practice_invoice_payment", {
+    p_invoice_id: record.invoice.id, p_amount_cents: amountCents, p_method: input.method, p_paid_at: receivedAt(input.received_on),
+    p_payment_type: paymentTypeFor(record, amountCents, paidBefore), p_note: ledgerNote(record, input),
+    p_idempotency_key: input.idempotency_key, p_allow_overpayment: input.allow_overpayment, p_actor: ADMIN_ACTOR,
+  });
+  if (error) throwInvoiceError("record practice payment", error);
+  const saved = data as { payment_id: number; duplicate: boolean; paid_cents: number };
+  return { outcome: saved.duplicate ? "already_recorded" : "recorded", paymentId: saved.payment_id, paidCents: saved.paid_cents, bookingUpdated: false, bookingFailed: [] };
+}
+
+/**
  * Records one payment. The same idempotency key always yields the same
  * ledger row, so a double click or a retried request cannot count money
  * twice; a payment that merely looks like one already in the ledger is
@@ -84,6 +101,7 @@ async function updateBooking(db: SupabaseClient, record: InvoiceRecord, amountCe
  */
 export async function recordInvoicePayment(db: SupabaseClient, record: InvoiceRecord, input: RecordPaymentInput): Promise<RecordPaymentResult> {
   const amountCents = parsedAmount(input);
+  if (record.invoice.is_practice) return recordPracticePayment(db, record, amountCents, input);
   if (!input.confirm_duplicate) {
     const matches = await lookAlikes(db, record, amountCents, input);
     if (matches.length) return { outcome: "possible_duplicate", matches };
@@ -106,8 +124,8 @@ export async function recordInvoicePayment(db: SupabaseClient, record: InvoiceRe
 }
 
 /** Takes a wrongly recorded payment off the invoice. The ledger row stays, voided, with the reason in the invoice's history. */
-export async function reverseInvoicePayment(db: SupabaseClient, invoiceId: string, paymentId: number, reason: string): Promise<{ bookingReverted: boolean }> {
-  const { data, error } = await db.rpc("reverse_invoice_payment", { p_invoice_id: invoiceId, p_payment_id: paymentId, p_reason: reason, p_actor: ADMIN_ACTOR });
+export async function reverseInvoicePayment(db: SupabaseClient, invoiceId: string, paymentId: number, reason: string, practice = false): Promise<{ bookingReverted: boolean }> {
+  const { data, error } = await db.rpc(practice ? "reverse_practice_invoice_payment" : "reverse_invoice_payment", { p_invoice_id: invoiceId, p_payment_id: paymentId, p_reason: reason, p_actor: ADMIN_ACTOR });
   if (error) throwInvoiceError("reverse payment", error);
   const inquiryId = (data as { inquiry_id: number | null }).inquiry_id;
   return { bookingReverted: inquiryId ? await revertBookingWithoutPayments(db, inquiryId) : false };

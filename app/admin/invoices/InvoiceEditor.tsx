@@ -2,7 +2,7 @@
 // One invoice: its content on the left, the money and the history on the
 // right, and what can be done with it across the top.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { T } from "@/app/admin/adminTheme";
 import { computeInvoiceTotals, formatCents } from "@/lib/invoices/money";
 import type { EditorForm } from "./editorState";
@@ -20,11 +20,14 @@ import type { InvoicePaymentReportRow } from "@/lib/invoices/types";
 import { RecordPaymentDialog } from "./RecordPaymentDialog";
 import { Notice, Panel, PanelTitle, StatusChip } from "./ui";
 import { useInvoiceEditor, type InvoiceEditorState } from "./useInvoiceEditor";
+import { PracticeBadge, PracticeNotice } from "../practice/PracticeBadge";
 
 interface Props {
   id: string;
   showToast: (msg: string, ok?: boolean) => void;
   onBack: () => void;
+  /** Opens another invoice in this editor (a copy just made). */
+  onOpen: (id: string) => void;
   onChanged: () => void;
   onOpenSettings: () => void;
 }
@@ -49,25 +52,27 @@ function Totals({ form }: { form: EditorForm }) {
   );
 }
 
-function FormPanels({ editor, form }: { editor: InvoiceEditorState; form: EditorForm }) {
+function FormPanels({ editor, form, practice }: { editor: InvoiceEditorState; form: EditorForm; practice: boolean }) {
   return (
     <>
-      <Panel><PanelTitle kicker="Billed to" title="Client" /><ClientFields fields={form.fields} set={editor.setFields} /></Panel>
+      <Panel><PanelTitle kicker="Billed to" title="Client" /><ClientFields fields={form.fields} set={editor.setFields} locked={practice} /></Panel>
       <Panel><PanelTitle kicker="What this invoice covers" title="Session" /><SessionFields fields={form.fields} set={editor.setFields} /></Panel>
       <Panel>
         <PanelTitle kicker="Whole cents, no rounding" title="Items" />
         <InvoiceItemsEditor items={form.items} serviceKey={form.fields.service_key} onChange={editor.setItems} />
         <Totals form={form} />
       </Panel>
-      <Panel><PanelTitle kicker="Must add up to the total" title="Payment schedule" /><InvoiceScheduleEditor form={form} onChange={editor.setSchedule} /></Panel>
       <Panel><PanelTitle kicker="Dates and notes" title="Details" /><InvoiceDatesAndNotes fields={form.fields} set={editor.setFields} /></Panel>
+      <Panel><PanelTitle kicker="Must add up to the total" title="Payment schedule" /><InvoiceScheduleEditor form={form} onChange={editor.setSchedule} /></Panel>
     </>
   );
 }
 
 function useHandlers(editor: InvoiceEditorState, props: Props, openEmail: (kind: EmailKind) => void): InvoiceActionHandlers {
-  const { id, showToast, onBack, onChanged } = props;
+  const { id, showToast, onBack, onChanged, onOpen } = props;
   const linkPath = editor.detail?.linkPath ?? null;
+  // One copy per click, however fast the second click comes.
+  const copying = useRef(false);
   return {
     save: () => void editor.save(),
     discard: editor.discard,
@@ -80,6 +85,12 @@ function useHandlers(editor: InvoiceEditorState, props: Props, openEmail: (kind:
     recalculate: () => void editor.act(() => invoicesApi.recalculate(id), "Recalculated from the booking ✓"),
     rotateLink: () => {
       if (window.confirm("Replace the client link? The link already sent to the client will stop working.")) void editor.act(() => invoicesApi.rotateLink(id), "Client link replaced. Send the client the new one.");
+    },
+    duplicate: () => {
+      if (copying.current) return;
+      copying.current = true;
+      invoicesApi.duplicate(id).then((copy) => { showToast(`Draft #${copy.number} created as a copy. Nothing was sent.`); onChanged(); onOpen(copy.id); }, (failure: Error) => showToast(failure.message, false))
+        .finally(() => { copying.current = false; });
     },
     voidInvoice: (reason) => void editor.act(() => invoicesApi.voidInvoice(id, reason), "Invoice voided"),
     remove: () => {
@@ -114,6 +125,7 @@ function EditorNotices({ detail, dirty }: { detail: InvoiceDetailResponse; dirty
   const issued = invoice.status === "sent";
   return (
     <>
+      {invoice.is_practice && <PracticeNotice kind="invoice" inbox={invoice.client_email} />}
       {invoice.status === "void" && <Notice tone="red">This invoice is void{invoice.void_reason ? `: ${invoice.void_reason}` : ""}. It is kept for the record and cannot be changed.</Notice>}
       {issued && detail.standing.settlement === "schedule_missing" && (
         <Notice tone="red">
@@ -159,7 +171,7 @@ export function InvoiceEditor(props: Props) {
         <div>
           <button type="button" onClick={back} className="text-xs font-semibold" style={{ color: T.inkSoft }}>← Invoices</button>
           <h2 className="flex flex-wrap items-center gap-3 text-3xl" style={{ color: T.ink, fontFamily: T.display }}>
-            Invoice #{invoice.invoice_number} <StatusChip status={detail.standing.display} />
+            Invoice #{invoice.invoice_number} <StatusChip status={detail.standing.display} />{invoice.is_practice && <PracticeBadge />}
           </h2>
           <p className="text-sm" style={{ color: T.inkSoft }}>{invoice.client_name || "No client yet"}{editor.dirty ? " · unsaved changes" : ""}</p>
         </div>
@@ -173,7 +185,7 @@ export function InvoiceEditor(props: Props) {
               resolverWarnings={invoice.status === "draft" ? invoice.pricing_snapshot?.warnings ?? [] : []}
               onResolve={(reason) => editor.setFields({ review_reasons: form.fields.review_reasons.filter((entry) => entry !== reason) })} />
           )}
-          <FormPanels editor={editor} form={form} />
+          <FormPanels editor={editor} form={form} practice={invoice.is_practice === true} />
         </fieldset>
         <MoneyColumn id={id} detail={detail} editor={editor} onRecord={(report) => setRecording({ report })} />
       </div>

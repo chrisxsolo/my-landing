@@ -20,6 +20,7 @@ import { CountersignDialog } from "./CountersignDialog";
 import type { ContractForm } from "./editorState";
 import { ContractStatusChip } from "./ui";
 import { useContractEditor, type ContractEditorState } from "./useContractEditor";
+import { PracticeBadge, PracticeNotice } from "../practice/PracticeBadge";
 
 interface Props {
   id: string;
@@ -91,7 +92,7 @@ function DraftForm({ editor, detail, form, onOpenSettings }: { editor: ContractE
         onResolve={(reason) => editor.setFields({ review_reasons: form.review_reasons.filter((entry) => entry !== reason) })} onOpenSettings={onOpenSettings} />
       <Panel>
         <PanelTitle kicker="Who signs, and by when" title="Client and signing" />
-        <PartiesFields form={form} set={editor.setFields} photographerName={detail.photographerName} invoice={detail.invoice} onOpenSettings={onOpenSettings} />
+        <PartiesFields form={form} set={editor.setFields} photographerName={detail.photographerName} invoice={detail.invoice} onOpenSettings={onOpenSettings} locked={detail.contract.is_practice === true} />
       </Panel>
       <Panel>
         <PanelTitle kicker="Filled into the wording" title="Fields" />
@@ -121,7 +122,7 @@ function Header({ detail, dirty, onBack, children }: { detail: ContractDetailRes
       <div>
         <button type="button" onClick={onBack} className="text-xs font-semibold" style={{ color: T.inkSoft }}>← Contracts</button>
         <h2 className="flex flex-wrap items-center gap-3 text-3xl" style={{ color: T.ink, fontFamily: T.display }}>
-          Contract #{contract.contract_number} <ContractStatusChip status={summary.status} />
+          Contract #{contract.contract_number} <ContractStatusChip status={summary.status} />{contract.is_practice && <PracticeBadge />}
         </h2>
         <p className="text-sm" style={{ color: T.inkSoft }}>{subtitle.filter(Boolean).join(" · ")}{dirty ? " · unsaved changes" : ""}</p>
       </div>
@@ -160,6 +161,7 @@ export function ContractEditor(props: Props) {
           <Button small className="ml-2" onClick={() => void editor.reload()}>Reload contract</Button>
         </Notice>
       )}
+      {contract.is_practice && <PracticeNotice kind="contract" inbox={contract.client_email} />}
       <RelatedNotices detail={detail} onOpen={(other) => leave(() => onOpen(other))()} />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         {draft ? <DraftForm editor={editor} detail={detail} form={form} onOpenSettings={openSettings} /> : <div className="min-w-0"><TextPanel detail={detail} dirty={false} /></div>}

@@ -137,6 +137,8 @@ export type InvoiceSettings = z.infer<typeof invoiceSettingsSchema>;
 export interface InvoiceRow extends Omit<InvoiceFieldsInput, "review_reasons"> {
   id: string;
   invoice_number: number;
+  /** Set by the database when the invoice is created, never afterwards. A practice invoice only ever goes to the photographer and never counts as money. */
+  is_practice: boolean;
   status: InvoiceStoredStatus;
   currency: "USD";
   subtotal_cents: number;

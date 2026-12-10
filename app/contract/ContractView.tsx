@@ -8,6 +8,7 @@ import { formatSignedAt, type ContractDocument, type ContractDocumentSignature }
 import type { ClientContractStatus } from "@/lib/contracts/status";
 import { formatLongDate } from "@/lib/invoices/document";
 import { G } from "@/lib/portalTheme";
+import { PracticeBanner } from "../invoice/PracticeBanner";
 import { AgreementText } from "./AgreementText";
 import { PrintButton } from "./PrintButton";
 
@@ -148,6 +149,7 @@ export function ContractView({ doc, pdfHref, previewNote, children }: Props) {
     <div className="gp-root">
       <PortalStyleTag />
       <style>{PAGE_STYLES}</style>
+      {doc.practice && <PracticeBanner />}
       {previewNote && <p role="status" className="sxs-no-print px-4 py-2 text-center text-xs font-semibold" style={{ background: G.dark, color: G.paperText }}>{previewNote}</p>}
       <main className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
         <Masthead doc={doc} />

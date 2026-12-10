@@ -13,6 +13,8 @@ export interface InvoiceSummary {
   id: string;
   number: number;
   status: InvoiceDisplayStatus;
+  /** A practice invoice: listed under Practice only, and left out of every total. */
+  practice: boolean;
   clientName: string;
   clientEmail: string;
   serviceLabel: string;
@@ -72,6 +74,7 @@ export function summarizeInvoice(record: InvoiceRecord, today: string, places?: 
     id: invoice.id,
     number: invoice.invoice_number,
     status: standing.display,
+    practice: invoice.is_practice === true,
     clientName: invoice.client_name,
     clientEmail: invoice.client_email,
     serviceLabel: invoice.service_label,
@@ -93,8 +96,11 @@ export function summarizeInvoice(record: InvoiceRecord, today: string, places?: 
   };
 }
 
-export function invoiceMetrics(records: readonly InvoiceRecord[], summaries: readonly InvoiceSummary[], today: string): InvoiceMetrics {
+/** What is owed and what came in. Practice invoices and their simulated payments are never counted. */
+export function invoiceMetrics(allRecords: readonly InvoiceRecord[], allSummaries: readonly InvoiceSummary[], today: string): InvoiceMetrics {
   const month = today.slice(0, 7);
+  const records = allRecords.filter((record) => record.invoice.is_practice !== true);
+  const summaries = allSummaries.filter((row) => !row.practice);
   const received = records
     .filter((record) => record.invoice.status !== "void")
     .flatMap(activePayments)

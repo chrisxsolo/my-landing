@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import { isPrivateClientPath } from "@/app/SiteAnalytics";
 import * as settingsRoute from "@/app/api/admin/invoice-settings/route";
 import * as detailRoute from "@/app/api/admin/invoices/[id]/route";
+import * as duplicateRoute from "@/app/api/admin/invoices/[id]/duplicate/route";
 import * as emailRoute from "@/app/api/admin/invoices/[id]/email/route";
 import * as reportsRoute from "@/app/api/admin/invoices/[id]/payment-reports/route";
 import * as paymentsRoute from "@/app/api/admin/invoices/[id]/payments/route";
@@ -40,7 +41,7 @@ const context = { params: Promise.resolve({ id: ID }) };
 const ADMIN_ROUTES: [string, string, Handler][] = [
   ["list", "GET", listRoute.GET as unknown as Handler], ["create", "POST", listRoute.POST as unknown as Handler],
   ["bookings", "GET", bookingsRoute.GET as unknown as Handler], ["export", "GET", exportRoute.GET as unknown as Handler],
-  ["detail", "GET", detailRoute.GET], ["save", "PUT", detailRoute.PUT], ["recalculate", "POST", detailRoute.POST], ["delete", "DELETE", detailRoute.DELETE],
+  ["detail", "GET", detailRoute.GET], ["save", "PUT", detailRoute.PUT], ["recalculate", "POST", detailRoute.POST], ["delete", "DELETE", detailRoute.DELETE], ["duplicate", "POST", duplicateRoute.POST],
   ["status", "POST", statusRoute.POST], ["payments", "POST", paymentsRoute.POST], ["payment reports", "POST", reportsRoute.POST], ["email", "POST", emailRoute.POST], ["pdf", "GET", adminPdfRoute.GET],
   ["settings read", "GET", settingsRoute.GET as unknown as Handler], ["settings write", "PUT", settingsRoute.PUT as unknown as Handler],
 ];

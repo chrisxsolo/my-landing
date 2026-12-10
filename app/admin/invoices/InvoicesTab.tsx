@@ -8,6 +8,7 @@ import { InvoiceEditor } from "./InvoiceEditor";
 import { errorMessage, invoicesApi, type InvoiceListResponse } from "./invoicesApi";
 import { NewInvoiceDialog } from "./NewInvoiceDialog";
 import { PaymentSettingsPanel } from "./PaymentSettingsPanel";
+import { PracticeDialog } from "../practice/PracticeDialog";
 import { Button, Notice } from "./ui";
 
 type View = { name: "list" } | { name: "invoice"; id: string } | { name: "settings" };
@@ -44,6 +45,7 @@ export default function InvoicesTab({ showToast: parentToast }: { showToast: (ms
   const openInvoice = useCallback((id: string) => setView({ name: "invoice", id }), []);
   const [list, setList] = useState<InvoiceListResponse | null>(null);
   const [creating, setCreating] = useState(false);
+  const [practicing, setPracticing] = useState(false);
 
   const refresh = useCallback(() => {
     invoicesApi.list().then(setList, (failure) => showToast(errorMessage(failure), false));
@@ -54,7 +56,7 @@ export default function InvoicesTab({ showToast: parentToast }: { showToast: (ms
   const toSettings = useCallback(() => setView({ name: "settings" }), []);
 
   if (view.name === "settings") return <PaymentSettingsPanel onBack={toList} showToast={showToast} />;
-  if (view.name === "invoice") return <InvoiceEditor key={view.id} id={view.id} showToast={showToast} onBack={toList} onChanged={refresh} onOpenSettings={toSettings} />;
+  if (view.name === "invoice") return <InvoiceEditor key={view.id} id={view.id} showToast={showToast} onBack={toList} onOpen={openInvoice} onChanged={refresh} onOpenSettings={toSettings} />;
   if (!list) return <p className="py-10 text-center text-sm" style={{ color: T.inkSoft }}>Loading invoices…</p>;
   return (
     <>
@@ -62,7 +64,8 @@ export default function InvoicesTab({ showToast: parentToast }: { showToast: (ms
         <div key={problem} className="mb-4"><Notice tone="amber">{problem} <Button small className="ml-2" onClick={toSettings}>Open Payment settings</Button></Notice></div>
       ))}
       <InvoiceDashboard invoices={list.invoices} metrics={list.metrics} exportUrl={invoicesApi.exportUrl}
-        onOpen={openInvoice} onNew={() => setCreating(true)} onSettings={toSettings} />
+        onOpen={openInvoice} onNew={() => setCreating(true)} onSettings={toSettings} onPractice={() => setPracticing(true)} />
+      {practicing && <PracticeDialog kind="invoice" onClose={() => setPracticing(false)} onChanged={refresh} showToast={showToast} onOpen={(id) => { setPracticing(false); openInvoice(id); }} />}
       {creating && <NewInvoiceDialog onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); openInvoice(id); refresh(); }} />}
     </>
   );
