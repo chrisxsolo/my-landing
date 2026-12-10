@@ -60,7 +60,7 @@ describe("prompt construction (spec §8.3)", () => {
       { ...facts, service_type: "families" }, photoSummaries, "family", guideLocationKeys("family"), NO_PLACE,
     );
     for (const key of guideLocationKeys("family")) expect(p.userText).toContain(key);
-    expect(p.userText).not.toContain("legion-of-honor"); // couples-only key
+    expect(p.userText).not.toContain("baker-beach"); // portrait-only key
   });
 
   it("guide prompt offers ONLY the resolved location's key — the model never picks the place", () => {

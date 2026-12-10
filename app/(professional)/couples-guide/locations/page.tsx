@@ -1,7 +1,8 @@
 // COUPLES LOCATIONS HUB  →  soloxsnaps.com/couples-guide/locations
 // Server component — metadata + CollectionPage/Breadcrumb JSON-LD. Summarizes each
 // location and routes to the full, indexable location pages. Detailed copy lives on
-// the individual pages, not here. Mirrors the family locations hub.
+// the individual pages, not here. Every location listed has a real couples session
+// behind it, and the description names them from the live list so it can't go stale.
 
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
@@ -18,21 +19,28 @@ const PATH = "/couples-guide/locations";
 const COUPLES_CONTACT = "/contact?sessionType=Couples+Session";
 
 const TITLE = "Best Couples Photo Locations in San Francisco";
-const DESCRIPTION =
-  "Explore romantic and natural couples photo locations in San Francisco, including the Palace of Fine Arts, Crissy Field, Lovers' Lane, the Legion of Honor, and Ocean Beach.";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: TITLE,
-  description: DESCRIPTION,
-  path: PATH,
-  keywords: [
-    "best couples photo locations San Francisco",
-    "couples photography locations Bay Area",
-    "couples photo locations San Francisco",
-    "San Francisco couples photographer",
-    "engagement photo locations San Francisco",
-  ],
-});
+type ListedLocation = Awaited<ReturnType<typeof getCouplesLocationListing>>[number];
+
+function describeLocations(locations: ListedLocation[]): string {
+  const names = new Intl.ListFormat("en", { type: "conjunction" }).format(locations.map(locationDisplayName));
+  return `Couples photo locations I've photographed in San Francisco and along the Bay Area coast: ${names}. Each guide covers the light, outfits, and timing from a real session.`;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: TITLE,
+    description: describeLocations(await getCouplesLocationListing()),
+    path: PATH,
+    keywords: [
+      "best couples photo locations San Francisco",
+      "couples photography locations Bay Area",
+      "couples photo locations San Francisco",
+      "San Francisco couples photographer",
+      "engagement photo locations San Francisco",
+    ],
+  });
+}
 
 // ISR: database guides (approved Content Engine proposals) join the hand-written
 // ones; publishing a guide revalidates this page.
@@ -52,7 +60,7 @@ export default async function CouplesLocationsHubPage() {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: TITLE,
-    description: DESCRIPTION,
+    description: describeLocations(locations),
     isPartOf: { "@type": "WebSite", name: "soloxsnaps", url: SITE_URL },
     mainEntity: {
       "@type": "ItemList",
@@ -88,11 +96,11 @@ export default async function CouplesLocationsHubPage() {
           <p className="fg-kicker fg-afu1"><span className="fg-kicker-dot fg-dot" /> Couples Photo Locations</p>
           <h1 className="fg-h1 fg-afu2">Best Couples Photo Locations in San Francisco</h1>
           <p className="fg-sub fg-afu3">
-            The right spot depends on the two of you — the atmosphere you want, architecture
-            versus nature, how much privacy you&rsquo;d like, how far you want to walk, and the
-            time of day. The best location comes from your personalities and visual goals, not
-            just the most famous landmark. Whether you want elegant architecture, open beach,
-            quiet greenery, or a waterfront view, there&rsquo;s a fit here. I guide the posing,
+            Every location on this page is somewhere I&rsquo;ve photographed a couples session, so
+            the photos and the advice come from real shoots. The right spot depends on the two of
+            you: the atmosphere you want, architecture versus nature, how much privacy you&rsquo;d
+            like, and how far you want to walk. Whether that&rsquo;s grand columns, a eucalyptus
+            grove, a city pier, or a coastal bluff, there&rsquo;s a fit here. I guide the posing,
             movement, and pacing throughout, so the session stays natural and relaxed.
           </p>
           <div className="fg-actions fg-afu4">
@@ -112,7 +120,7 @@ export default async function CouplesLocationsHubPage() {
                   {covers[loc.slug] ? (
                     <OptimizedPhoto src={covers[loc.slug].image_url} alt={covers[loc.slug].alt || loc.heroAlt} sizes="(max-width: 700px) 100vw, 460px" loading="lazy" quality={75} />
                   ) : (
-                    <div className="fg-loc-ph"><span aria-hidden="true">💞</span><p>Photos coming soon</p></div>
+                    <div className="fg-loc-ph"><span aria-hidden="true">💞</span><p>{locationDisplayName(loc)}</p></div>
                   )}
                 </div>
                 <div className="fg-loc-body">

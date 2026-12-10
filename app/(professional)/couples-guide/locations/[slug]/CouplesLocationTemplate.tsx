@@ -2,6 +2,7 @@
 // Receives a typed CouplesLocationData config + server-fetched photos, and renders
 // all sections (hero, why, variety, time, seasons, wardrobe, movement, parking,
 // gallery, related links, CTA) plus Breadcrumb + ProfessionalService JSON-LD.
+// The hero photo and gallery render only when photos exist — no placeholders.
 // Adding a location is a new config object — no new template code. Mirrors the
 // family location template (shared fg-* design system).
 
@@ -23,7 +24,7 @@ function contactHref(name: string) {
 const relatedLinks = [
   { href: "/couples-guide", title: "Bay Area Couples Photography Guide", desc: "Locations, outfits, light, posing, and pricing in one place." },
   { href: "/portfolio/couples", title: "Couples Portfolio", desc: "Recent couples sessions across the Bay Area." },
-  { href: "/couples-guide/locations", title: "All Couples Photo Locations", desc: "Compare San Francisco couples spots." },
+  { href: "/couples-guide/locations", title: "All Couples Photo Locations", desc: "Every spot I've photographed couples at." },
   { href: "/couples-guide/what-to-wear", title: "What to Wear", desc: "Coordinate without matching." },
   { href: "/couples-guide/how-to-prepare", title: "How to Prepare", desc: "Show up relaxed and ready." },
   { href: "/couples-guide/what-to-expect", title: "What to Expect", desc: "How a guided session flows." },
@@ -92,13 +93,11 @@ export default function CouplesLocationTemplate({
             <Link href="/couples-guide/locations" className="fg-btn fg-btn--ghost">All couples locations</Link>
           </div>
 
-          <div className="fg-lhero-media">
-            {hero ? (
+          {hero && (
+            <div className="fg-lhero-media">
               <OptimizedPhoto src={hero.image_url} alt={hero.alt_text || data.heroAlt} sizes="(max-width: 960px) 92vw, 960px" priority quality={85} />
-            ) : (
-              <div className="fg-lhero-ph"><span aria-hidden="true">📷</span><p>A featured couples photo from this location appears here soon.</p></div>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="fg-info">
             <div className="fg-info-item"><p className="fg-info-label">Where</p><p className="fg-info-value">{data.area}</p></div>
@@ -161,11 +160,11 @@ export default function CouplesLocationTemplate({
       </section>
 
       {/* ── 9. Example gallery ───────────────────────────────────────────── */}
-      <section className="fg-section">
-        <div className="fg-shell">
-          <p className="fg-sec-kicker" data-reveal>Gallery</p>
-          <h2 className="fg-sec-title" data-reveal>{name} couples photos</h2>
-          {photos.length > 0 ? (
+      {photos.length > 0 && (
+        <section className="fg-section">
+          <div className="fg-shell">
+            <p className="fg-sec-kicker" data-reveal>Gallery</p>
+            <h2 className="fg-sec-title" data-reveal>{name} couples photos</h2>
             <div className="fg-gallery">
               {photos.map((photo) => (
                 <div key={photo.id} className="fg-photo" data-reveal data-delay="1">
@@ -179,16 +178,9 @@ export default function CouplesLocationTemplate({
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="fg-empty" data-reveal>
-              <p style={{ fontSize: 34, margin: "0 0 10px" }} aria-hidden="true">📷</p>
-              <p style={{ fontWeight: 760, color: "var(--ink)" }}>
-                {name} couples sessions will appear here as soon as Chris adds them.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* ── 10. Related couples resources ────────────────────────────────── */}
       <section className="fg-section fg-section--alt">
