@@ -3,8 +3,8 @@
 // The family_location_photos table is locked down (service-role only), so these
 // run on the server via createSupabaseServerClient() and the results are passed
 // into the (server-rendered) templates — images land in the initial HTML, and no
-// anon read policy is needed. Galleries stay empty (neutral placeholder) until
-// Chris uploads work, so nothing here ever blocks a page from rendering.
+// anon read policy is needed. A location with no photos renders without a
+// hero or gallery, so nothing here ever blocks a page from rendering.
 
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { withMatchedGuidePhotos } from "@/lib/pagePhotos/publicPages";

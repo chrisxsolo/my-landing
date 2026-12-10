@@ -20,13 +20,13 @@ const redwoodGrove: FamilyLocationData = {
     "redwood family photos Bay Area",
     "Bay Area forest family photography",
   ],
-  published: false,
+  published: true,
 
   cardSummary:
-    "A green, redwood-shaded preserve in Los Altos that offers South Bay families a quiet, natural setting close to home.",
+    "A redwood preserve in Los Altos with a wooden boardwalk and footbridge, where I've photographed South Bay families with toddlers, babies, and young kids.",
   bestFor: "South Bay families who want redwoods, greenery, and a softer, intimate feel",
-  lightingChar: "Lower, soft light beneath the trees; bring patience for shaded conditions",
-  accessNote: "Natural pathways; stay on approved paths; verify access and hours beforehand",
+  lightingChar: "Soft shade under the redwoods, with patches of sun on the boardwalk",
+  accessNote: "Wooden boardwalk and natural paths; stay on the paths and check current hours",
   heroAlt: "Family standing together among redwood trees at Redwood Grove Nature Preserve in Los Altos",
 
   heroTagline:
@@ -35,19 +35,19 @@ const redwoodGrove: FamilyLocationData = {
   whyItWorks: [
     "Redwood Grove suits families who want redwoods and forest greenery in their photos and prefer a calmer, nature-focused setting over architecture or open coastline.",
     "As a South Bay option, it's convenient for families on the Peninsula and in the San Jose area who'd rather not travel into San Francisco for a wooded look.",
-    "The softer, shaded setting lends itself to quiet parent-and-child portraits and candid family interactions — the kind of relaxed, intimate moments that feel natural among the trees.",
+    "The families in the gallery below all had little ones: a toddler and a baby, a toddler on his own, and two young brothers. The boardwalk and footbridge gave the kids something to walk along, and a log under a redwood made a place for everyone to sit close together.",
   ],
   photoVariety: [
     "Expect a soft, earthy, green-toned look — environmental frames that show the redwoods and pathways, and closer photos that center on your family.",
-    "Quiet, candid interactions tend to shine here, alongside calmer posed portraits when we settle into a spot with nice light.",
+    "Most of what I photograph here is simple and close: parents crouching to the kids' level, a toddler held on a hip, a son on dad's shoulders, and the whole family standing together on the boardwalk.",
   ],
   photoVarietyList: [
-    "Environmental portraits among the redwoods and greenery",
-    "Quiet parent-and-child portraits",
-    "Candid family interactions along the pathways",
-    "Closer, intimate family groupings",
-    "Sibling and individual child portraits",
-    "Natural, textured detail frames",
+    "The whole family on the wooden boardwalk, with the redwoods behind",
+    "Parents holding little ones on the footbridge",
+    "Parents crouching at the kids' level",
+    "Seated together on a log under a redwood",
+    "A shoulder ride along the path",
+    "Parent-and-child portraits by the split-rail fence",
   ],
   bestTimeOfDay: [
     "Light under the redwoods is generally lower and softer than in the open, which can be gentle and flattering but also dim, so timing and placement matter more here than at a bright, open location.",
@@ -58,7 +58,7 @@ const redwoodGrove: FamilyLocationData = {
     "Seasonal ground conditions and weather change what the paths and light look like, so treat these as general tendencies rather than fixed conditions. We plan footwear and timing around the forecast as the date nears.",
   ],
   whatToWear: [
-    "Against the deep greens and earthy browns, soft warm tones and gentle contrast help your family stand out. Very dark clothing can blend into the shade.",
+    "Families I've photographed here wore navy, sage, tan, white, and soft pink: two brothers in matching navy striped sweaters, a toddler in a pink dress, another in a sage sweater, parents in a navy knit dress and a tan sweater. Those colors read clearly against the redwood bark and the greenery.",
     "Coordinate without matching, layer in some texture, and wear practical, closed shoes suited to natural pathways. A light layer is smart since shaded areas can feel cooler.",
   ],
   familyConsiderations: [

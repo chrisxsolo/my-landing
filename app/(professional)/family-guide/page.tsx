@@ -8,7 +8,7 @@ import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import FamilyGuideContent from "./FamilyGuideContent";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { getPortfolioData } from "@/lib/professionalData";
-import { getFamilyLocationListing } from "@/lib/locations/guideListings";
+import { getPhotographedFamilyLocations } from "@/lib/familyGuide/photographedLocations";
 import { familyJournalHasPosts } from "@/lib/familyGuide/journalPosts";
 import { businessRef, personRef } from "@/lib/seo/schema";
 
@@ -51,7 +51,7 @@ export default async function FamilyGuidePage() {
     .slice(0, 6)
     .map((img) => ({ image_url: img.image_url, alt: img.alt }));
 
-  const [locations, journalHasPosts] = await Promise.all([getFamilyLocationListing(), familyJournalHasPosts()]);
+  const [locations, journalHasPosts] = await Promise.all([getPhotographedFamilyLocations(), familyJournalHasPosts()]);
 
   const articleLd = {
     "@context": "https://schema.org",

@@ -95,13 +95,11 @@ export default function FamilyLocationTemplate({
             <Link href="/family-guide/locations" className="fg-btn fg-btn--ghost">All family locations</Link>
           </div>
 
-          <div className="fg-lhero-media">
-            {hero ? (
+          {hero && (
+            <div className="fg-lhero-media">
               <OptimizedPhoto src={hero.image_url} alt={hero.alt_text || data.heroAlt} sizes="(max-width: 960px) 92vw, 960px" priority quality={85} />
-            ) : (
-              <div className="fg-lhero-ph"><span aria-hidden="true">📷</span><p>A featured family photo from this location appears here soon.</p></div>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="fg-info">
             <div className="fg-info-item"><p className="fg-info-label">Where</p><p className="fg-info-value">{data.area}</p></div>
@@ -163,12 +161,12 @@ export default function FamilyLocationTemplate({
         </div>
       </section>
 
-      {/* ── 9. Example gallery ───────────────────────────────────────────── */}
-      <section className="fg-section">
-        <div className="fg-shell">
-          <p className="fg-sec-kicker" data-reveal>Gallery</p>
-          <h2 className="fg-sec-title" data-reveal>{name} family photos</h2>
-          {photos.length > 0 ? (
+      {/* ── 9. Example gallery (only when the location has photos) ───────── */}
+      {photos.length > 0 && (
+        <section className="fg-section">
+          <div className="fg-shell">
+            <p className="fg-sec-kicker" data-reveal>Gallery</p>
+            <h2 className="fg-sec-title" data-reveal>{name} family photos</h2>
             <div className="fg-gallery">
               {photos.map((photo) => (
                 <div key={photo.id} className="fg-photo" data-reveal data-delay="1">
@@ -182,16 +180,9 @@ export default function FamilyLocationTemplate({
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="fg-empty" data-reveal>
-              <p style={{ fontSize: 34, margin: "0 0 10px" }} aria-hidden="true">📷</p>
-              <p style={{ fontWeight: 760, color: "var(--ink)" }}>
-                {name} family sessions will appear here as soon as Chris adds them.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* ── 10. Related family resources ─────────────────────────────────── */}
       <section className="fg-section fg-section--alt">

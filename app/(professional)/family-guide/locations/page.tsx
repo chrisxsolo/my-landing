@@ -9,35 +9,42 @@ import Link from "next/link";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { FAMILY_GUIDE_CSS } from "@/lib/familyGuide/styles";
 import { locationDisplayName } from "@/lib/familyGuide/types";
-import { getFamilyLocationListing } from "@/lib/locations/guideListings";
+import OptimizedPhoto from "@/app/components/OptimizedPhoto";
+import { getPhotographedFamilyLocations, type PhotographedFamilyLocation } from "@/lib/familyGuide/photographedLocations";
 
 const SITE_URL = "https://www.soloxsnaps.com";
 const PATH = "/family-guide/locations";
 const FAMILY_CONTACT = "/contact?sessionType=Family+Session";
 
 const TITLE = "Best Family Photo Locations in San Francisco and the Bay Area";
-const DESCRIPTION =
-  "Explore beautiful family photo locations in San Francisco and the Bay Area, including the Palace of Fine Arts, Crissy Field, Lovers' Lane, and Redwood Grove.";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: TITLE,
-  description: DESCRIPTION,
-  path: PATH,
-  keywords: [
-    "best family photo locations in San Francisco",
-    "family photography locations Bay Area",
-    "family photo locations San Francisco",
-    "San Francisco family photographer",
-    "Bay Area family photographer",
-  ],
-});
+/** Names only the locations that have family photos, so the description stays true. */
+function describeLocations(locations: PhotographedFamilyLocation[]): string {
+  const names = new Intl.ListFormat("en", { type: "conjunction" }).format(locations.map(locationDisplayName));
+  return `Family photo locations I've photographed in San Francisco and the Bay Area: ${names}. Each guide covers the fit, light, and what to wear.`;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    title: TITLE,
+    description: describeLocations(await getPhotographedFamilyLocations()),
+    path: PATH,
+    keywords: [
+      "best family photo locations in San Francisco",
+      "family photography locations Bay Area",
+      "family photo locations San Francisco",
+      "San Francisco family photographer",
+      "Bay Area family photographer",
+    ],
+  });
+}
 
 // ISR: database guides (approved Content Engine proposals) join the hand-written
 // ones; publishing a guide revalidates this page.
 export const revalidate = 3600;
 
 export default async function FamilyLocationsHubPage() {
-  const locations = await getFamilyLocationListing();
+  const locations = await getPhotographedFamilyLocations();
 
   const breadcrumbLd = buildBreadcrumbJsonLd([
     { name: "Home", path: "/" },
@@ -49,7 +56,7 @@ export default async function FamilyLocationsHubPage() {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: TITLE,
-    description: DESCRIPTION,
+    description: describeLocations(locations),
     isPartOf: { "@type": "WebSite", name: "soloxsnaps", url: SITE_URL },
     mainEntity: {
       "@type": "ItemList",
@@ -87,8 +94,8 @@ export default async function FamilyLocationsHubPage() {
           <p className="fg-sub fg-afu3">
             The right spot depends on your family — the ages of your kids, how much walking feels
             comfortable, any accessibility needs, the scenery you love, and the time of year. Weather,
-            wind, and light shift things too. Whether you want recognizable architecture, open beach,
-            quiet greenery, or redwoods, there&rsquo;s a fit here. I provide posing and activity
+            wind, and light shift things too. Every location below is somewhere I&rsquo;ve
+            photographed a family session, with its own gallery. I provide posing and activity
             guidance throughout while keeping the session natural, candid, and lifestyle-focused.
           </p>
           <div className="fg-actions fg-afu4">
@@ -105,7 +112,7 @@ export default async function FamilyLocationsHubPage() {
             {locations.map((loc) => (
               <Link key={loc.slug} href={loc.canonicalPath} className="fg-loc" data-reveal data-delay="1">
                 <div className="fg-loc-media">
-                  <div className="fg-loc-ph"><span aria-hidden="true">🌿</span><p>Photos coming soon</p></div>
+                  <OptimizedPhoto src={loc.cover.image_url} alt={loc.cover.alt} sizes="(max-width: 700px) 100vw, 460px" quality={75} />
                 </div>
                 <div className="fg-loc-body">
                   <span className="fg-loc-region">{loc.region}</span>

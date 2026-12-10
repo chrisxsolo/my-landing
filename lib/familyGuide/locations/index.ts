@@ -21,8 +21,8 @@ export const FAMILY_LOCATIONS: FamilyLocationData[] = [
 ];
 
 // Publishing model (per the "don't index thin pages" directive):
-//   - Every location is LISTED on the hubs and REACHABLE by URL (the written copy
-//     is genuinely useful), and is statically generated.
+//   - Every location is REACHABLE by URL and statically generated. The hubs LIST
+//     a location only once it has family photos (photographedLocations.ts).
 //   - `published` controls SEARCH visibility only: a location is added to the
 //     sitemap and is indexable ONLY when published === true. Unpublished pages
 //     render with a noindex robots tag and are kept out of the sitemap until they

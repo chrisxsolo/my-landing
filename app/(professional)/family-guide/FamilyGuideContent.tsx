@@ -2,14 +2,14 @@
 // internal links live here so they exist in the initial HTML for search engines
 // and AI crawlers — no JS execution required to read the page. Family
 // photographs are passed in from the page (server-fetched from Supabase) and
-// rendered with OptimizedPhoto; the gallery shows a neutral placeholder until
-// Chris adds work.
+// rendered with OptimizedPhoto. Only locations with family photos are listed,
+// each with its own cover, and the gallery section renders only with photos.
 
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { FAMILY_GUIDE_CSS, FG_MARQUEE } from "@/lib/familyGuide/styles";
 import { locationDisplayName } from "@/lib/familyGuide/types";
-import type { FamilyLocationSummary } from "@/lib/familyGuide/types";
+import type { PhotographedFamilyLocation } from "@/lib/familyGuide/photographedLocations";
 import { SUPPORTING_TOPICS } from "@/lib/familyGuide/supporting";
 import { FAMILY_JOURNAL_PATH } from "@/lib/familyGuide/journal";
 import FamilyJournalStrip from "./FamilyJournalStrip";
@@ -29,7 +29,7 @@ type HubImage = { image_url: string; alt: string };
 // Guide cards — each routes to a dedicated, indexable page (no anchor-only nav).
 // The journal card is dropped while the archive is empty (it renders noindex then).
 const cards = [
-  { href: "/family-guide/locations", title: "Family Photo Locations", desc: "Beautiful San Francisco and Bay Area spots, with the best fit, light, and access for each.", emoji: "📍" },
+  { href: "/family-guide/locations", title: "Family Photo Locations", desc: "San Francisco and Bay Area spots where I've photographed families, with the fit, light, and access for each.", emoji: "📍" },
   { href: "/family-guide/what-to-wear", title: "What to Wear", desc: "Coordinate without matching — colors, layers, and comfort that photograph well outdoors.", emoji: "👕" },
   { href: "/family-guide/how-to-prepare", title: "How to Prepare", desc: "Simple steps with kids, snacks, and timing so the session feels easy from the start.", emoji: "✅" },
   { href: "/family-guide/what-to-expect", title: "What to Expect", desc: "From inquiry to gallery delivery — the guided, relaxed way a session actually flows.", emoji: "🧭" },
@@ -56,7 +56,7 @@ export default function FamilyGuideContent({
   galleryImages,
   journalHasPosts,
 }: {
-  locations: FamilyLocationSummary[];
+  locations: PhotographedFamilyLocation[];
   galleryImages: HubImage[];
   journalHasPosts: boolean;
 }) {
@@ -180,15 +180,16 @@ export default function FamilyGuideContent({
         </div>
       </section>
 
-      {/* ── BY LOCATION (hub-and-spoke) ────────────────────────────────────── */}
+      {/* ── BY LOCATION (only photographed locations) ────────────────────────────────────── */}
+      {locations.length > 0 && (
       <section className="fg-section">
         <div className="fg-shell">
           <p className="fg-sec-kicker" data-reveal>By location</p>
           <h2 className="fg-sec-title" data-reveal>Family photo locations in San Francisco and the Bay Area</h2>
           <p className="fg-prose-lead" data-reveal>
             The best location depends on your family — the ages of your kids, how much walking feels
-            comfortable, and whether you want architecture, beach, greenery, or redwoods. Here are a
-            few favorites; the{" "}
+            comfortable, and the scenery you want. These are places where I&rsquo;ve photographed
+            families; the{" "}
             <Link href="/family-guide/locations" className="fg-inline-link">full locations guide</Link>{" "}
             covers the fit, light, and access for each.
           </p>
@@ -196,7 +197,7 @@ export default function FamilyGuideContent({
             {locations.map((loc) => (
               <Link key={loc.slug} href={loc.canonicalPath} className="fg-loc" data-reveal data-delay="1">
                 <div className="fg-loc-media">
-                  <div className="fg-loc-ph"><span aria-hidden="true">🌿</span><p>Photos coming soon</p></div>
+                  <OptimizedPhoto src={loc.cover.image_url} alt={loc.cover.alt} sizes="(max-width: 700px) 100vw, 460px" quality={75} />
                 </div>
                 <div className="fg-loc-body">
                   <span className="fg-loc-region">{loc.region}</span>
@@ -210,8 +211,10 @@ export default function FamilyGuideContent({
           </div>
         </div>
       </section>
+      )}
 
       {/* ── GALLERY ────────────────────────────────────────────────────────── */}
+      {galleryImages.length > 0 && (
       <section className="fg-section fg-section--alt">
         <div className="fg-shell" style={{ textAlign: "center" }}>
           <p className="fg-kicker" style={{ margin: "0 auto 14px" }} data-reveal>
@@ -219,22 +222,16 @@ export default function FamilyGuideContent({
           </p>
           <h2 className="fg-sec-title" data-reveal>Bay Area family sessions</h2>
           <p className="fg-sec-sub" data-reveal>A look at the natural, relaxed style I aim for.</p>
-          {galleryImages.length > 0 ? (
-            <div className="fg-gallery">
-              {galleryImages.map((img, i) => (
-                <div key={`${img.image_url}-${i}`} className="fg-photo" data-reveal data-delay="1">
-                  <OptimizedPhoto src={img.image_url} alt={img.alt} sizes="(max-width: 620px) 50vw, 30vw" quality={75} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="fg-empty" data-reveal>
-              <p style={{ fontSize: 34, margin: "0 0 10px" }} aria-hidden="true">📷</p>
-              <p style={{ fontWeight: 760, color: "var(--ink)" }}>Family session photos appear here soon.</p>
-            </div>
-          )}
+          <div className="fg-gallery">
+            {galleryImages.map((img, i) => (
+              <div key={`${img.image_url}-${i}`} className="fg-photo" data-reveal data-delay="1">
+                <OptimizedPhoto src={img.image_url} alt={img.alt} sizes="(max-width: 620px) 50vw, 30vw" quality={75} />
+              </div>
+            ))}
+          </div>
         </div>
       </section>
+      )}
 
       {/* ── FAMILY JOURNAL (renders only when family posts exist) ──────────── */}
       <FamilyJournalStrip />

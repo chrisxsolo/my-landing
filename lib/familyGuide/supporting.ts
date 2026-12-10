@@ -47,6 +47,7 @@ export const SUPPORTING_TOPICS: Record<string, SupportingTopic> = {
         paras: [
           "Matching outfits (everyone in the same shirt and jeans) tend to look dated and flatten the group. Coordinating looks more natural: pick a palette of two to four colors that sit well together, then let each person wear a different piece within it.",
           "Soft neutrals and earth tones — cream, sand, sage, denim, muted blues, warm browns — photograph beautifully against Bay Area greenery, stone, and shoreline. Add gentle contrast so no one disappears into the background.",
+          "Families in my portfolio have done this with cream sweaters on a beach, navy stripes and sage among the redwoods, and red and black plaid for a holiday session at the Palace of Fine Arts.",
         ],
       },
       {
