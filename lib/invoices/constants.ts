@@ -77,3 +77,5 @@ export const DEFAULT_LINK_DAYS = 365;
 
 /** The first segment of every private client document path. */
 export const CLIENT_INVOICE_PATH = "/invoice";
+
+export const DEFAULT_RETAINER_DUE_DAYS = 7;

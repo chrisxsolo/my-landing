@@ -3,6 +3,8 @@
 // the payment schedule follows the total. No React here, so every rule is
 // tested on its own (tests/unit/invoices/editorState.test.ts).
 
+import { addCalendarDays } from "@/lib/invoices/deadlinePresets";
+import { DEFAULT_RETAINER_DUE_DAYS } from "@/lib/invoices/constants";
 import type { InvoiceSummary } from "@/lib/invoices/adminView";
 import type { InvoiceDisplayStatus } from "@/lib/invoices/constants";
 import { computeInvoiceTotals } from "@/lib/invoices/money";
@@ -63,7 +65,48 @@ export function scheduleFollowingTotal(schedule: readonly ScheduleLine[], previo
 /** Replaces the lines (or the tax rate) and lets the schedule follow the new total. */
 export function withItems(form: EditorForm, items: InvoiceItemInput[], taxRateBps: number = form.fields.tax_rate_bps): EditorForm {
   const next = { ...form, items, fields: { ...form.fields, tax_rate_bps: taxRateBps } };
-  return { ...next, schedule: scheduleFollowingTotal(form.schedule, totalOf(form), totalOf(next)) };
+  const schedule = !form.schedule.length && totalOf(form) === 0
+    ? presetSchedule(next, "retainer")
+    : scheduleFollowingTotal(form.schedule, totalOf(form), totalOf(next));
+  return { ...next, schedule };
+}
+
+/** Add a payment by splitting the remaining balance, keeping earlier agreements intact. */
+export function addPayment(form: EditorForm): InvoiceScheduleInput[] {
+  const last = form.schedule.at(-1);
+  if (!last || last.amount_cents < 2) return form.schedule;
+  const amount = Math.ceil(last.amount_cents / 2);
+  return [...form.schedule.slice(0, -1),
+    { kind: "installment", label: `Payment ${form.schedule.length}`, amount_cents: amount, due_date: form.schedule[0].due_date },
+    { ...last, kind: "balance", label: "Remaining balance", amount_cents: last.amount_cents - amount }];
+}
+
+/** Session changes follow the existing automatic deadline; explicit deadlines remain yours. */
+export function withFields(form: EditorForm, patch: Partial<InvoiceFieldsInput>): EditorForm {
+  const followsSession = !form.fields.due_date || form.fields.due_date === form.fields.session_date;
+  const due = patch.due_date !== undefined ? patch.due_date
+    : patch.session_date !== undefined && followsSession ? patch.session_date : form.fields.due_date;
+  const fields = { ...form.fields, ...patch, due_date: due };
+  const standard = addCalendarDays(form.fields.issue_date, DEFAULT_RETAINER_DUE_DAYS);
+  const oldFirst = form.fields.due_date && form.fields.due_date < standard ? form.fields.due_date : standard;
+  const syncDates = patch.due_date !== undefined || due !== form.fields.due_date;
+  const schedule = !syncDates ? form.schedule : form.schedule.map((row, index) => {
+    if (index === form.schedule.length - 1) {
+      const followsFinal = row.due_date === null || row.due_date === form.fields.due_date;
+      return patch.due_date !== undefined || followsFinal ? { ...row, due_date: due } : row;
+    }
+    if (index === 0 && row.due_date === oldFirst) return { ...row, due_date: due && due < standard ? due : standard };
+    return row;
+  });
+  const next = { ...form, fields: { ...fields, tax_rate_bps: form.fields.tax_rate_bps }, schedule };
+  return withItems(next, form.items, fields.tax_rate_bps);
+}
+
+/** Editing an earlier amount keeps the remaining balance in step. */
+export function editPayment(form: EditorForm, index: number, patch: Partial<InvoiceScheduleInput>): InvoiceScheduleInput[] {
+  const updated = replaceAt(form.schedule, index, { ...form.schedule[index], ...patch });
+  if (patch.amount_cents === undefined || index === updated.length - 1) return updated;
+  return rebalanceSchedule(updated, totalOf(form)) ?? updated;
 }
 
 export function replaceAt<T>(list: readonly T[], index: number, value: T): T[] {
@@ -94,10 +137,11 @@ export type SchedulePreset = "retainer" | "full" | "two" | "three";
 /** A fresh schedule for the current total, keeping the first and last due dates already chosen. */
 export function presetSchedule(form: EditorForm, preset: SchedulePreset): ScheduleLine[] {
   const total = totalOf(form);
-  const first = form.schedule[0]?.due_date ?? null;
-  const last = form.schedule.length > 1 ? form.schedule[form.schedule.length - 1].due_date : form.fields.session_date;
+  const last = form.fields.due_date ?? form.fields.session_date ?? form.schedule.at(-1)?.due_date ?? null;
+  const standard = addCalendarDays(form.fields.issue_date, DEFAULT_RETAINER_DUE_DAYS);
+  const first = form.schedule.length > 1 ? form.schedule[0].due_date : last && last < standard ? last : standard;
   if (preset === "retainer") return retainerSchedule(total, { retainerDue: first, balanceDue: last });
-  if (preset === "full") return fullPaymentSchedule(total, first ?? last);
+  if (preset === "full") return fullPaymentSchedule(total, last);
   return preset === "two" ? evenInstallments(total, 2, [first, last]) : evenInstallments(total, 3, [first, null, last]);
 }
 

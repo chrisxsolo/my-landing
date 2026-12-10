@@ -2,7 +2,7 @@
 // What stands between this invoice and a client: blockers that must be
 // fixed, review items a person must settle, and things worth a glance.
 
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import type { InvoiceCheck } from "@/lib/invoices/validate";
 import { Button, Panel, PanelTitle } from "./ui";
 

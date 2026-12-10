@@ -11,8 +11,10 @@ import type { InvoiceContent, InvoiceRecord, InvoiceSettings } from "./types";
 
 const THREAD_UNREADABLE = "The email thread could not be read, so this invoice was built from the inquiry form alone. Check the date, location and price against what was agreed.";
 
-async function loadInquiry(db: SupabaseClient, inquiryId: number): Promise<InvoiceInquiry> {
-  const { data, error } = await db.from(INQUIRIES_TABLE).select(BOOKING_INQUIRY_COLUMNS).eq("id", inquiryId).maybeSingle<InvoiceInquiry>();
+type InvoiceBooking = InvoiceInquiry & { phone?: string | null };
+
+async function loadInquiry(db: SupabaseClient, inquiryId: number): Promise<InvoiceBooking> {
+  const { data, error } = await db.from(INQUIRIES_TABLE).select(`${BOOKING_INQUIRY_COLUMNS},phone`).eq("id", inquiryId).maybeSingle<InvoiceBooking>();
   if (error) throwInvoiceError("load booking", error);
   if (!data) throw new InvoiceError("invoice_booking_not_found", 404, "That booking was not found.");
   return data;
@@ -34,7 +36,7 @@ export async function contentForInquiry(db: SupabaseClient, inquiryId: number, t
   const inquiry = await loadInquiry(db, inquiryId);
   const { draft, threadRead } = await draftFor(db, inquiry);
   const content = invoiceFromDraft(draft, {
-    today, inquiryMessage: inquiry.message, retainerDueDays: settings.retainer_due_days, taxRateBps: settings.default_tax_rate_bps,
+    today, inquiryMessage: inquiry.message, clientPhone: inquiry.phone, retainerDueDays: settings.retainer_due_days, taxRateBps: settings.default_tax_rate_bps,
   });
   if (threadRead) return content;
   return { ...content, fields: { ...content.fields, review_reasons: [THREAD_UNREADABLE, ...content.fields.review_reasons] } };

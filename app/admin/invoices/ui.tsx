@@ -5,7 +5,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import { INVOICE_STATUS_LABELS, type InvoiceDisplayStatus } from "@/lib/invoices/constants";
 import { parseMoneyToCents } from "@/lib/invoices/money";
 
@@ -47,7 +47,7 @@ export function Button({ kind = "ghost", small = false, className = "", ...props
   return (
     <button type="button" {...props}
       className={`rounded-full font-semibold transition-opacity disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 ${small ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm"} ${className}`}
-      style={{ ...BUTTON_STYLES[kind], ...props.style }} />
+      style={{ ...BUTTON_STYLES[kind], borderRadius: "var(--invoice-input-radius, 9999px)", ...props.style }} />
   );
 }
 
@@ -72,7 +72,7 @@ export function PanelTitle({ kicker, title, right }: { kicker?: string; title: s
   );
 }
 
-export const inputStyle: React.CSSProperties = { background: T.inset, border: `1px solid ${T.border}`, color: T.ink };
+export const inputStyle: React.CSSProperties = { borderRadius: "var(--invoice-input-radius, 0.75rem)", background: T.inset, border: `1px solid ${T.border}`, color: T.ink };
 export const inputClass = "w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-amber-500/60 placeholder:opacity-40";
 
 export function Field({ label, hint, children, className = "" }: { label: string; hint?: string; children: (id: string) => ReactNode; className?: string }) {
@@ -103,7 +103,7 @@ export function DateField({ label, value, onChange, hint, className }: {
 }) {
   return (
     <Field label={label} hint={hint} className={className}>
-      {(id) => <input id={id} type="date" value={value ?? ""} onChange={(event) => onChange(event.target.value || null)} className={inputClass} style={{ ...inputStyle, colorScheme: "dark" }} />}
+      {(id) => <input id={id} type="date" value={value ?? ""} onChange={(event) => onChange(event.target.value || null)} className={inputClass} style={{ ...inputStyle, colorScheme: "var(--invoice-color-scheme, dark)" }} />}
     </Field>
   );
 }

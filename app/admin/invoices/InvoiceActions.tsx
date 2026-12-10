@@ -3,7 +3,7 @@
 // the link, download, and the rarely used things behind "More".
 
 import { useState } from "react";
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import type { InvoiceDetailResponse, EmailKind } from "./invoicesApi";
 import { Button, Dialog, TextField } from "./ui";
 
@@ -30,7 +30,7 @@ interface Props {
   on: InvoiceActionHandlers;
 }
 
-const linkStyle = { background: T.inset, color: T.ink, border: `1px solid ${T.borderStrong}` } as const;
+const linkStyle = { borderRadius: "var(--invoice-input-radius, 9999px)", background: T.inset, color: T.ink, border: `1px solid ${T.borderStrong}` } as const;
 const linkClass = "rounded-full px-4 py-2 text-sm font-semibold";
 
 function VoidDialog({ number, onClose, onConfirm }: { number: number; onClose: () => void; onConfirm: (reason: string) => void }) {
@@ -54,7 +54,7 @@ function MoreMenu({ detail, busy, dirty, on, onVoid }: Pick<Props, "detail" | "b
   const draft = invoice.status === "draft";
   return (
     <details className="relative">
-      <summary className={`${linkClass} cursor-pointer list-none`} style={linkStyle}>More</summary>
+      <summary className={`${linkClass} cursor-pointer list-none`} style={linkStyle}>Actions ▾</summary>
       <div className="absolute right-0 z-20 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
         {draft && invoice.inquiry_id !== null && <Button small kind="quiet" className="text-left" disabled={busy || dirty} onClick={on.recalculate}>Recalculate from the booking</Button>}
         {invoice.status === "sent" && <Button small kind="quiet" className="text-left" disabled={busy} onClick={on.rotateLink}>Replace the client link</Button>}
@@ -74,7 +74,7 @@ export function InvoiceActions({ detail, dirty, busy, ready, remindersEnabled, p
   const sendable = !dirty && !busy && ready;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {dirty && <Button kind="primary" disabled={busy} onClick={on.save}>{busy ? "Saving…" : "Save changes"}</Button>}
+      {dirty && <Button kind="primary" disabled={busy} onClick={on.save}>{busy ? "Saving…" : "Done · save changes"}</Button>}
       {dirty && <Button kind="quiet" disabled={busy} onClick={on.discard}>Discard</Button>}
       {status === "draft" && !dirty && (
         <>

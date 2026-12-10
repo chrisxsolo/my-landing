@@ -5,7 +5,7 @@
 // on the studio's calendar at the moment it is picked.
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from "react";
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import { businessToday, deadlineInDays, deadlinePresets, formatDeadlineDate, MAX_CUSTOM_DEADLINE_DAYS, parseCustomDays } from "@/lib/invoices/deadlinePresets";
 import { inputClass, inputStyle } from "./ui";
 
@@ -168,7 +168,7 @@ export function DeadlineField({ label, value, onChange, hint, className = "", ba
       {!bare && <label htmlFor={inputId} className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em]" style={{ color: T.inkFaint }}>{label}</label>}
       <div ref={wrapper} className="relative flex items-stretch gap-1" onKeyDown={(event) => { if (open && event.key === "Escape") { event.stopPropagation(); finish(); } }}>
         <input ref={input} id={inputId} aria-label={bare ? label : undefined} type="date" value={value ?? ""} onChange={(event) => onChange(event.target.value || null)}
-          className={`${inputClass} min-w-0 [&::-webkit-calendar-picker-indicator]:hidden`} style={{ ...inputStyle, colorScheme: "dark" }} />
+          className={`${inputClass} min-w-0 [&::-webkit-calendar-picker-indicator]:hidden`} style={{ ...inputStyle, colorScheme: "var(--invoice-color-scheme, dark)" }} />
         <button ref={trigger} type="button" aria-label={`Quick dates for ${label}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popoverId : undefined}
           onClick={toggle} className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg px-2.5 outline-none focus-visible:ring-1 focus-visible:ring-amber-500/60 disabled:opacity-40"
           style={{ background: open ? T.insetStrong : T.inset, border: `1px solid ${T.border}`, color: T.amber }}>

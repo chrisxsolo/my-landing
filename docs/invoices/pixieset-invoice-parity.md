@@ -22,7 +22,7 @@ No client data, private links or payment details are recorded here.
 
 ## Deliberately not copied
 
-- Pixieset's layout, colours, icons and wording. The CRM keeps its own components and brand.
+- Pixieset's proprietary branding and payment integrations. The editor now follows the owner's December 10 reference layout using the CRM's own components.
 - "On receipt" and the 21 / 30 / 60 / 90-day shortcuts: the owner asked for 3, 4, 6, 7 and 14 days.
 - Card payments. The CRM takes Zelle and Venmo and records payments by hand.
 
@@ -38,3 +38,27 @@ or a real payment, which this inspection did not do.
 One contact ("Practice Client TEST", the owner's own address), draft invoice #1427
 ("PRACTICE session (test only)", $100) and one blank draft contract. None was sent.
 They can be deleted from Pixieset at any time.
+
+## December 10 editor update
+
+The invoice editor follows the supplied screenshots: Bill to, full-width item rows,
+subtotal/discount/tax/total, Notes, Final Payment Due, Payment Schedule, and Advanced
+options. Client and session details remain editable; payment history is below the form.
+
+New priced invoices default to a 50% retainer and remaining balance. The studio's
+`invoice_settings.retainer_due_days` is configured to 7 for new booking invoices;
+the blank-invoice editor and resolver fallback also use seven calendar days.
+The final payment follows the confirmed session date. Sessions within seven days
+cap the initial deadline at the session date. Unknown session dates remain empty.
+Stored invoices are not rewritten by this change.
+
+Changing the first amount adjusts the balance. The schedule can be switched to a
+single payment, changed to equal installments, or extended and reduced. Editing the
+final deadline updates the final installment, and changing a session date preserves
+a separately chosen final deadline. Creation continues to use the booking resolver
+for inquiry and linked email facts, and now also copies the inquiry phone number.
+
+Payment methods and reminder drafts continue to use studio Payment settings. This
+change does not add automatic email reminders, tipping, or additional currencies.
+Verification: invoice unit and component tests, desktop/phone browser interaction,
+TypeScript and ESLint checks. No client email or real payment is needed to test it.

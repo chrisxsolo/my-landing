@@ -70,7 +70,7 @@ describe("the schedule follows the total", () => {
       expect(scheduleTotalCents(presetSchedule(form(), preset)), preset).toBe(65000);
     }
     expect(presetSchedule(form(), "three").map((row) => row.due_date)).toEqual(["2027-03-12", null, "2027-06-12"]);
-    expect(presetSchedule(form(), "full")[0].due_date).toBe("2027-03-12");
+    expect(presetSchedule(form(), "full")[0].due_date).toBe("2027-06-12");
   });
 
   it("knows when the form changed", () => {

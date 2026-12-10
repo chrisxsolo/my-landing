@@ -2,7 +2,7 @@
 // The invoice's audit trail: every change, payment, view and email, newest
 // first. Read-only: the database does not allow this history to be edited.
 
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import { formatCents } from "@/lib/invoices/money";
 import type { InvoiceEmailRow, InvoiceEventRow } from "@/lib/invoices/types";
 import { Panel, PanelTitle } from "./ui";

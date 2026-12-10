@@ -4,7 +4,7 @@
 // is reversed with a reason, never deleted.
 
 import { useState } from "react";
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import { formatLongDate } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";
 import type { InstallmentState, InstallmentStatus } from "@/lib/invoices/schedule";

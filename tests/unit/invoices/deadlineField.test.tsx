@@ -270,13 +270,13 @@ describe("a payment's share of the total", () => {
   });
   const share = () => screen.getByLabelText("Payment 1 percent of total") as HTMLInputElement;
 
-  it("sets the amount in whole cents when a share is typed", () => {
+  it("sets the amount in whole cents and rebalances the final payment when a share is typed", () => {
     const onChange = vi.fn();
     render(<InvoiceScheduleEditor form={form()} onChange={onChange} />);
     expect(share().value).toBe("33.33");
     fireEvent.change(share(), { target: { value: "50" } });
     fireEvent.blur(share());
-    expect(onChange).toHaveBeenCalledExactlyOnceWith(thirds.map((row, at) => (at === 0 ? { ...row, amount_cents: 21250 } : row)));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(thirds.map((row, at) => ({ ...row, amount_cents: [21250, 14167, 7083][at] })));
   });
 
   it("changes nothing when the rounded share is typed back, or when it is not a share at all", () => {

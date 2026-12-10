@@ -4,7 +4,7 @@
 // nothing until a real payment is recorded or the report is dismissed.
 
 import { useState } from "react";
-import { T } from "@/app/admin/adminTheme";
+import { T } from "./editorTheme";
 import { LEDGER_METHOD_FOR, type PaymentReportNoticeStatus } from "@/lib/invoices/constants";
 import { formatLongDate } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";

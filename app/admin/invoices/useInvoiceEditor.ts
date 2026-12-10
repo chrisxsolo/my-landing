@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { InvoiceFieldsInput, InvoiceItemInput, InvoiceScheduleInput } from "@/lib/invoices/types";
 import { checkInvoice, type InvoiceCheck } from "@/lib/invoices/validate";
-import { formFromRecord, formsDiffer, withItems, type EditorForm } from "./editorState";
+import { formFromRecord, formsDiffer, withFields, withItems, type EditorForm } from "./editorState";
 import { errorMessage, invoicesApi, type InvoiceDetailResponse } from "./invoicesApi";
 
 type Toast = (msg: string, ok?: boolean) => void;
@@ -75,11 +75,7 @@ export function useInvoiceEditor(id: string, showToast: Toast, onChanged: () => 
 
   return {
     detail, form, dirty, busy, check, reload, save,
-    setFields: (patch) => setForm((current) => {
-      if (!current) return current;
-      const fields = { ...current.fields, ...patch };
-      return patch.tax_rate_bps === undefined ? { ...current, fields } : withItems({ ...current, fields: { ...fields, tax_rate_bps: current.fields.tax_rate_bps } }, current.items, patch.tax_rate_bps);
-    }),
+    setFields: (patch) => setForm((current) => current ? withFields(current, patch) : current),
     setItems: (items) => setForm((current) => (current ? withItems(current, items) : current)),
     setSchedule: (schedule) => setForm((current) => (current ? { ...current, schedule } : current)),
     discard: () => setForm(saved),

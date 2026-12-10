@@ -3,6 +3,8 @@
 // resolver stays the only place a booking is priced; this only lays its
 // answer out as lines, a schedule and the reasons a person must look first.
 
+import { addCalendarDays } from "./deadlinePresets";
+import { DEFAULT_RETAINER_DUE_DAYS } from "./constants";
 import { DUE_DATE_UNCHANGED } from "../invoiceDraft/build";
 import { DESCRIPTION_LINE_LABELS } from "../invoiceDraft/descriptionLines";
 import type { InvoiceDraft } from "../invoiceDraft/types";
@@ -33,12 +35,6 @@ const DETAIL_LINE = new RegExp(`^(?:${DESCRIPTION_LINE_LABELS.join("|")}):`);
 /** The services paragraph without the Location / Date / Time lines: a native invoice has fields for those. */
 function servicesText(description: string): string {
   return description.split("\n").filter((line) => !DETAIL_LINE.test(line.trim())).join("\n").trim();
-}
-
-function addDays(isoDate: string, days: number): string {
-  const date = new Date(`${isoDate}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
 }
 
 function packageLine(draft: InvoiceDraft): InvoiceItemInput {
@@ -77,9 +73,9 @@ function requestedLines(draft: InvoiceDraft, message: string): { lines: InvoiceI
 }
 
 function scheduleFor(totalCents: number, draft: InvoiceDraft, options: FromDraftOptions): ScheduleLine[] {
-  const retainerDue = addDays(options.today, options.retainerDueDays ?? 0);
-  // The balance is due by the session, and only a confirmed session date is a date.
-  const balanceDue = draft.dueDate && draft.dueDate >= retainerDue ? draft.dueDate : null;
+  const standardDue = addCalendarDays(options.today, options.retainerDueDays ?? DEFAULT_RETAINER_DUE_DAYS);
+  const balanceDue = draft.dueDate;
+  const retainerDue = balanceDue && balanceDue < standardDue ? balanceDue : standardDue;
   return retainerSchedule(totalCents, { retainerDue, balanceDue }, draft.pricing.retainerPercent);
 }
 

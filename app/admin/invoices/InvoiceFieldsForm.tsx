@@ -29,7 +29,7 @@ export function SessionFields({ fields, set }: Props) {
     <div className="grid gap-4 md:grid-cols-3">
       <Field label="Service">
         {(id) => (
-          <select id={id} value={fields.service_key} onChange={(event) => service(event.target.value)} className={inputClass} style={{ ...inputStyle, colorScheme: "dark" }}>
+          <select id={id} value={fields.service_key} onChange={(event) => service(event.target.value)} className={inputClass} style={{ ...inputStyle, colorScheme: "var(--invoice-color-scheme, dark)" }}>
             <option value="">Other</option>
             {Object.entries(INVOICE_SERVICE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
