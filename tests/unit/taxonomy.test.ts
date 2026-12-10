@@ -188,6 +188,15 @@ describe("service-aware additions (2026-07-02)", () => {
     for (const l of links) expect(isCanonicalInternalLink(l)).toBe(true);
   });
 
+  it("family journals link only to published family location pages", () => {
+    const familyLinks = internalLinksForService("families");
+    expect(familyLinks).toContain("/family-guide/locations/palace-of-fine-arts");
+    expect(familyLinks).toContain("/family-guide/locations/redwood-grove-nature-preserve");
+    expect(familyLinks).not.toContain("/family-guide/locations/crissy-field");
+    expect(CANONICAL_INTERNAL_LINKS).not.toContain("/family-guide/locations/lovers-lane");
+    expect(isGuideLocationKey("family", "crissy-field")).toBe(true);
+  });
+
   it("internalLinksForService: families and other services never see grad pages", () => {
     const familyLinks = internalLinksForService("families");
     expect(familyLinks.some((l) => l.startsWith("/grads/"))).toBe(false);

@@ -3,7 +3,7 @@
 // derive from the existing guide registries, and the internal-link list is the
 // CLOSED set the generator may reference. Every engine create/update path
 // validates against this module so invalid slugs are unstorable.
-import { getAllFamilyLocations } from "@/lib/familyGuide/locations";
+import { getAllFamilyLocations, getPublishedFamilyLocations } from "@/lib/familyGuide/locations";
 import { getAllCouplesLocations } from "@/lib/couplesGuide/locations";
 import { getAllPortraitLocations } from "@/lib/portraitGuide/locations";
 import { parseGuideLocationPath } from "@/lib/locations/guideCoverage";
@@ -87,6 +87,9 @@ export const SPOT_SCHOOL_IDS: Partial<Record<SchoolSlug, string>> = {
 // from the guide pages). Includes unpublished locations: publication targeting
 // is independent of a location's search-visibility flag.
 const FAMILY_LOCATION_KEYS: string[] = getAllFamilyLocations().map((l) => l.slug);
+// Journal posts link only to published family pages: an unpublished one with no
+// photos yet is off the site (404), so a link to it would be broken.
+const FAMILY_LOCATION_LINKS: string[] = getPublishedFamilyLocations().map((l) => l.canonicalPath);
 const COUPLES_LOCATION_KEYS: string[] = getAllCouplesLocations().map((l) => l.slug);
 const PORTRAIT_LOCATION_KEYS: string[] = getAllPortraitLocations().map((l) => l.slug);
 
@@ -121,7 +124,7 @@ export const CANONICAL_INTERNAL_LINKS: readonly string[] = [
   "/family-guide",
   "/couples-guide",
   "/portrait-guide",
-  ...FAMILY_LOCATION_KEYS.map((k) => `/family-guide/locations/${k}`),
+  ...FAMILY_LOCATION_LINKS,
   ...COUPLES_LOCATION_KEYS.map((k) => `/couples-guide/locations/${k}`),
   ...PORTRAIT_LOCATION_KEYS.map((k) => `/portrait-guide/locations/${k}`),
   "/pricing",
@@ -158,7 +161,7 @@ export function internalLinksForService(serviceType: ServiceType): readonly stri
   if (serviceType === "families") {
     return [
       "/family-guide",
-      ...FAMILY_LOCATION_KEYS.map((k) => `/family-guide/locations/${k}`),
+      ...FAMILY_LOCATION_LINKS,
       "/pricing/families",
       "/pricing",
     ];
@@ -166,7 +169,7 @@ export function internalLinksForService(serviceType: ServiceType): readonly stri
   if (serviceType === "maternity") {
     return [
       "/family-guide",
-      ...FAMILY_LOCATION_KEYS.map((k) => `/family-guide/locations/${k}`),
+      ...FAMILY_LOCATION_LINKS,
       "/pricing/maternity",
       "/pricing",
     ];
