@@ -1,0 +1,74 @@
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--g-lightbox);
+  color: var(--g-white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 65px;
+}
+.lightboxImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.lightboxTop {
+  position: absolute;
+  top: 18px;
+  left: 25px;
+  right: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.lightbox button {
+  color: inherit;
+}
+.lightboxClose {
+  font-size: 29px;
+  padding: 4px 12px;
+}
+.arrow {
+  position: absolute;
+  top: 50%;
+  padding: 18px;
+  font-size: 27px;
+  transform: translateY(-50%);
+}
+.previous {
+  left: 5px;
+}
+.next {
+  right: 5px;
+}
+.caption {
+  position: absolute;
+  bottom: 18px;
+  font-size: 11px;
+  color: var(--g-white);
+  letter-spacing: 1px;
+}
+@media (max-width: 700px) {
+  .lightbox {
+    padding: 65px 20px;
+  }
+  .arrow {
+    padding: 12px;
+    background: var(--g-lightbox);
+  }
+  .previous {
+    left: 0;
+  }
+  .next {
+    right: 0;
+  }
+  .lightboxTop {
+    left: 15px;
+    right: 15px;
+  }
+}

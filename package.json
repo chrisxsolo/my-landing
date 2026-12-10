@@ -10,12 +10,22 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "test:legacy": "node --test tests/*.test.mjs"
+    "test:legacy": "node --test tests/*.test.mjs",
+    "gallery:storage": "tsx scripts/gallery-storage.ts",
+    "gallery:worker": "tsx scripts/gallery-worker.ts",
+    "gallery:maintenance": "tsx scripts/gallery-maintenance.ts",
+    "test:galleries": "vitest run --config vitest.gallery.config.ts",
+    "test:galleries:browser": "playwright test --config playwright.gallery.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.89.0",
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/lib-storage": "3.1189.0",
+    "@aws-sdk/s3-request-presigner": "3.1189.0",
     "@supabase/supabase-js": "^2.101.1",
     "@vercel/analytics": "^2.0.1",
+    "archiver": "8.0.0",
+    "exif-reader": "2.0.3",
     "heic-to": "^1.5.2",
     "next": "16.2.2",
     "openai": "^6.42.0",
@@ -27,9 +37,11 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "@types/archiver": "8.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -38,7 +50,13 @@
     "eslint-config-next": "16.2.2",
     "jsdom": "^31.0.0",
     "tailwindcss": "^4",
+    "tsx": "4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.8"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "11.0.12"
+    }
   }
 }

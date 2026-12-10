@@ -1,0 +1,48 @@
+.downloadOptions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+.downloadOption {
+  padding: 20px;
+  border: 1px solid var(--g-border);
+  flex: 1;
+  text-align: left;
+}
+.downloadOption[aria-pressed="true"] {
+  border-color: var(--g-ink);
+  background: var(--g-inset);
+}
+.downloadOption strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.downloadOption span {
+  font-size: 11px;
+  color: var(--g-muted);
+}
+.downloadParts {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+.downloadParts a {
+  display: block;
+  padding: 14px;
+  border: 1px solid var(--g-border);
+  font-size: 13px;
+  text-decoration: underline;
+}
+.saving {
+  font-size: 12px;
+  color: var(--g-muted);
+  line-height: 1.8;
+  margin-top: 22px;
+}
+.progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--g-ink);
+  margin: 20px 0;
+}

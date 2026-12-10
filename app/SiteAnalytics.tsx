@@ -6,7 +6,7 @@
 
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
 
-const PRIVATE_PATHS = /^\/(?:invoice|contract|booking)\//;
+const PRIVATE_PATHS = /^\/(?:invoice|contract|booking|gallery)\//;
 
 export function isPrivateClientPath(url: string): boolean {
   try {

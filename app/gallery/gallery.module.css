@@ -1,0 +1,362 @@
+.page {
+  min-height: 100vh;
+  background: var(--g-panel);
+  color: var(--g-ink);
+  font-family: var(--font-dm-sans), sans-serif;
+}
+.page button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.page button:not(:disabled) {
+  cursor: pointer;
+}
+.page :focus-visible {
+  outline: 2px solid var(--g-ink);
+  outline-offset: 5px;
+}
+.hero {
+  min-height: 92svh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--g-hero);
+  color: var(--g-white);
+  isolation: isolate;
+  padding: 50px 22px;
+}
+.heroImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.hero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--g-shade);
+  z-index: -1;
+}
+.brand {
+  font-size: 11px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.heroBrand {
+  position: absolute;
+  top: 35px;
+  left: 0;
+  right: 0;
+}
+.hero h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(42px, 6.5vw, 86px);
+  letter-spacing: -1.8px;
+  line-height: 1.12;
+  max-width: 900px;
+  margin: 25px auto;
+}
+.date {
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 22px;
+}
+.viewButton {
+  display: inline-flex;
+  border: 1px solid var(--g-white);
+  padding: 14px 34px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-size: 10px;
+  margin-top: 42px;
+  text-decoration: none;
+  background: transparent;
+  color: inherit;
+}
+.heroFooter {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  right: 0;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+.content {
+  padding: 0 clamp(15px, 4vw, 68px) 70px;
+  max-width: 2100px;
+  margin: auto;
+}
+.intro {
+  text-align: center;
+  padding: 68px 20px 44px;
+}
+.intro h2 {
+  font-family: Georgia, serif;
+  font-size: 31px;
+  margin: 18px 0;
+  font-weight: 400;
+}
+.intro p {
+  max-width: 620px;
+  margin: 0 auto;
+  color: var(--g-muted);
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+.toolbar {
+  position: sticky;
+  top: 0;
+  background: var(--g-panel);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--g-border);
+  border-bottom: 1px solid var(--g-border);
+  padding: 18px 0;
+  margin-bottom: 25px;
+}
+.sets {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  max-width: 100%;
+  align-items: center;
+}
+.sets button {
+  white-space: nowrap;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-bottom: 1px solid transparent;
+  padding: 6px 0;
+}
+.sets button[aria-pressed="true"] {
+  border-color: var(--g-ink);
+}
+.actions {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.textButton {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 6px 0;
+}
+.masonry {
+  columns: 4;
+  column-gap: 15px;
+}
+.photo {
+  break-inside: avoid;
+  margin: 0 0 15px;
+  position: relative;
+  overflow: hidden;
+  background: var(--g-inset);
+}
+.photoOpen {
+  display: block;
+  width: 100%;
+  background: transparent;
+}
+.photo img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.select {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--g-panel);
+  color: var(--g-ink);
+  box-shadow: var(--g-shadow);
+  cursor: pointer;
+}
+.select input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--g-ink);
+}
+.downloadIcon {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 7px 12px;
+  background: var(--g-panel);
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.photo:hover .downloadIcon,
+.photo:focus-within .downloadIcon {
+  opacity: 1;
+}
+.status {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--g-muted);
+  font-size: 13px;
+}
+.banner {
+  padding: 11px 20px;
+  text-align: center;
+  background: var(--g-inset);
+  border-bottom: 1px solid var(--g-border);
+  font-size: 12px;
+}
+.gate {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 30px;
+}
+.gateCard {
+  width: 100%;
+  max-width: 390px;
+  text-align: center;
+}
+.gate h1 {
+  font-size: 36px;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  margin: 35px 0 15px;
+}
+.gate p {
+  font-size: 13px;
+  color: var(--g-muted);
+  line-height: 1.8;
+  margin: 15px 0 25px;
+}
+.input {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid var(--g-border);
+  background: var(--g-panel);
+  color: var(--g-ink);
+  font-size: 14px;
+  min-height: 44px;
+}
+.button {
+  padding: 13px 23px;
+  background: var(--g-ink);
+  color: var(--g-panel);
+  border: 1px solid var(--g-ink);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  min-height: 44px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  text-align: left;
+  margin-bottom: 18px;
+}
+.error {
+  background: var(--g-error-bg);
+  color: var(--g-red);
+  padding: 13px 16px;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 15px 0;
+}
+.footer {
+  text-align: center;
+  border-top: 1px solid var(--g-border);
+  padding: 36px;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--g-muted);
+}
+.loadMore {
+  display: block;
+  margin: 32px auto;
+}
+@media (max-width: 1100px) {
+  .masonry {
+    columns: 3;
+  }
+}
+@media (max-width: 700px) {
+  .masonry {
+    columns: 2;
+    column-gap: 8px;
+  }
+  .photo {
+    margin-bottom: 8px;
+  }
+  .hero {
+    min-height: 85svh;
+  }
+  .hero h1 {
+    font-size: 49px;
+  }
+  .heroBrand {
+    top: 28px;
+  }
+  .intro {
+    padding: 42px 14px 30px;
+  }
+  .intro h2 {
+    font-size: 28px;
+  }
+  .toolbar {
+    padding: 14px 0;
+    gap: 12px;
+  }
+  .sets {
+    gap: 18px;
+  }
+  .downloadIcon {
+    opacity: 1;
+    bottom: 7px;
+    right: 7px;
+    padding: 7px 10px;
+  }
+  .select {
+    top: 8px;
+    right: 8px;
+    width: 27px;
+    height: 27px;
+  }
+  .actions {
+    gap: 12px;
+  }
+  .textButton {
+    font-size: 10px;
+  }
+  .brand {
+    letter-spacing: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

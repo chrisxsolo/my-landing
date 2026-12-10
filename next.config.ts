@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { galleryStorageOrigin } from "./lib/galleries/csp";
 
 const SUPABASE_ORIGIN = "https://dmtslzwglpezympptqls.supabase.co";
 
@@ -24,13 +25,14 @@ type CspMode = "report-only" | "enforce";
 const CSP_MODE = "enforce" as CspMode;
 
 export function buildContentSecurityPolicy({ dev = false, enforce = CSP_MODE === "enforce" }: { dev?: boolean; enforce?: boolean } = {}): string {
+  const galleryOrigin = galleryStorageOrigin(dev);
   return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https:",
-    `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https://", "wss://")} https://va.vercel-scripts.com https://api.sunrise-sunset.org`,
+    `img-src 'self' data: blob: https:${dev && galleryOrigin ? ` ${galleryOrigin}` : ""}`,
+    `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https://", "wss://")} https://va.vercel-scripts.com https://api.sunrise-sunset.org${galleryOrigin ? ` ${galleryOrigin}` : ""}`,
     "frame-src 'self'",
     "frame-ancestors 'self'",
     "object-src 'none'",
@@ -40,7 +42,7 @@ export function buildContentSecurityPolicy({ dev = false, enforce = CSP_MODE ===
     "media-src 'self' https:",
     "manifest-src 'self'",
     // Browsers ignore (and log) this directive in a report-only policy.
-    ...(enforce ? ["upgrade-insecure-requests"] : []),
+    ...(enforce && !dev ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
 
@@ -104,6 +106,8 @@ const nextConfig: NextConfig = {
       { source: "/api/invoice/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
       { source: "/contract/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
       { source: "/api/contract/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
+      { source: "/gallery/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
+      { source: "/api/galleries/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
     ];
   },
   async redirects() {
