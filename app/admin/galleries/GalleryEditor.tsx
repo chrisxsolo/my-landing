@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdminGallery, GallerySet } from "@/lib/galleries/types";
 import { galleryApi, errorMessage } from "@/lib/galleries/client/api";
+import { uploadStore } from "@/lib/galleries/client/uploadStore";
 import PurgeProgress from "./PurgeProgress";
 import EditorTabs from "./EditorTabs";
 import { Shell, Modal, s } from "./ui";
@@ -29,6 +30,7 @@ export default function GalleryEditor({ id }: { id: string }) {
   }, []);
   const load = useCallback(async () => {
     const result = await galleryApi<EditorData>(`/api/admin/galleries/${id}`);
+    if (["deleted", "archived"].includes(result.gallery.status)) uploadStore.cancelGallery(id);
     setData(result);
   }, [id]);
   useEffect(() => {

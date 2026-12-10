@@ -1,4 +1,5 @@
 import { GalleryApiError } from "./api";
+import { readUploadFile } from "./readUploadFile";
 export async function withRetry<T>(
   operation: () => Promise<T>,
   wait = (ms: number) =>
@@ -62,8 +63,10 @@ export function uploadBlob(
     xhr.send(blob);
   });
 }
-export async function fileChecksum(file: File) {
-  const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+export async function fileChecksum(file: File, signal?: AbortSignal) {
+  const bytes = await readUploadFile(file, signal);
+  if (signal?.aborted) throw new DOMException("Upload canceled", "AbortError");
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");

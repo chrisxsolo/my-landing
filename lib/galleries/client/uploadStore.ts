@@ -167,6 +167,17 @@ export const uploadStore = {
       }
     }
   },
+  cancelGallery(galleryId: string) {
+    const ids = new Set(rows.filter(row => row.galleryId === galleryId &&
+      !["ready", "canceled"].includes(row.state)).map(row => row.id));
+    if (!ids.size) return;
+    ids.forEach(id => {
+      controllers.get(id)?.abort();
+      files.delete(id);
+    });
+    rows = rows.map(row => ids.has(row.id) ? { ...row, state: "canceled", error: undefined, speed: 0 } : row);
+    emit();
+  },
   retry(id: string, duplicate = false) {
     if (!files.has(id)) {
       update(id, {
@@ -214,7 +225,7 @@ function pump() {
 async function processFile(row: UploadRow, control: AbortController) {
   try {
     const file = files.get(row.id)!;
-    const checksum = await serializedImageTask(() => fileChecksum(file));
+    const checksum = await serializedImageTask(() => fileChecksum(file, control.signal));
     if (control.signal.aborted) return;
     if (row.checksum && row.checksum !== checksum)
       throw new Error(
@@ -307,6 +318,7 @@ async function pollProcessing() {
         const result = await galleryApi<Instructions>(endpoint(row), {
           action: "resume",
         });
+        if (rows.find(item => item.id === row.id) !== row) continue;
         if (result.status === "ready") {
           update(row.id, { state: "ready", error: undefined });
           window.dispatchEvent(
@@ -327,7 +339,8 @@ async function pollProcessing() {
             error: "Image processing failed. Select the file again to retry.",
           });
       } catch (error) {
-        update(row.id, { error: errorMessage(error) });
+        if (rows.find(item => item.id === row.id) === row)
+          update(row.id, { error: errorMessage(error) });
       }
     }
   } finally {

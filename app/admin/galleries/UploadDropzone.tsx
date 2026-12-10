@@ -31,6 +31,10 @@ export default function UploadDropzone({ galleryId }: { galleryId: string }) {
       <p className={`${s.muted} ${s.small}`}>
         Drop photographs here · JPEG, PNG, WebP
       </p>
+      <p className={`${s.muted} ${s.small}`} style={{ marginTop: 8 }}>
+        Using Dropbox or iCloud? Download the photographs to this computer
+        first and wait until they are available offline.
+      </p>
       <div
         className={s.actions}
         style={{ justifyContent: "center", marginTop: 17 }}
