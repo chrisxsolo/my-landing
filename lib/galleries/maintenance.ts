@@ -38,19 +38,20 @@ export async function expireGalleryArchives(
   }
   return removed;
 }
-async function referencedKeys(db: SupabaseClient) {
+export async function referencedKeys(db: SupabaseClient) {
   const keys = new Set<string>();
   for (let offset = 0; ; offset += 500) {
     const rows = checked(
       await db
         .from(T.photos)
-        .select("original_key,derivatives")
+        .select("original_key,derivatives,browser_attempt")
         .order("id")
         .range(offset, offset + 499),
-    ) as Pick<GalleryPhoto, "original_key" | "derivatives">[];
+    ) as Pick<GalleryPhoto, "original_key" | "derivatives" | "browser_attempt">[];
     for (const p of rows) {
       keys.add(p.original_key);
       for (const d of Object.values(p.derivatives)) if (d) keys.add(d.key);
+      for (const d of Object.values(p.browser_attempt?.derivatives ?? {})) keys.add(d.key);
     }
     if (rows.length < 500) break;
   }

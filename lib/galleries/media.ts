@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { designSchema, proofingSchema } from "./settings";
 import {
   GALLERY_PAGE_SIZE,
   GALLERY_TABLES as T,
@@ -34,6 +35,8 @@ export async function publicGallery(
     : null;
   return {
     id: gallery.id,
+    design: designSchema.parse(gallery.design ?? {}),
+    proofing: proofingSchema.parse(gallery.proofing ?? {}),
     title: gallery.title,
     slug: gallery.slug,
     session_date: gallery.session_date,

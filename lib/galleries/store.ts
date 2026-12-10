@@ -93,6 +93,6 @@ export async function activity(
   );
 }
 export function assertEditable(gallery: Gallery) {
-  if (gallery.status === "deleted")
+  if (gallery.status === "deleted" || gallery.purging_at)
     throw new GalleryError("Restore this gallery before editing it.", 409);
 }

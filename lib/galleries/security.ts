@@ -62,6 +62,7 @@ export const uuid = z.uuid();
 const date = z.iso.date().nullable().default(null);
 export const galleryInput = z
   .object({
+    preset_id: z.string().max(100).optional(),
     title: z.string().trim().min(1).max(160),
     slug: z
       .string()

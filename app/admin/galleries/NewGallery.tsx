@@ -5,6 +5,7 @@ import type { ClientSessionContactOption } from "@/lib/clientSessionContacts";
 import { galleryApi, errorMessage, slugify } from "@/lib/galleries/client/api";
 import { Modal, Field, s, type Toast } from "./ui";
 export interface GalleryOptions {
+  presets?: import("@/lib/galleries/presetCatalog").GalleryPreset[];
   clients: ClientSessionContactOption[];
   bookings: {
     id: string;
@@ -40,6 +41,7 @@ export default function NewGallery({
   const [error, setError] = useState("");
   const [source, setSource] = useState("");
   const [form, setForm] = useState({
+    preset_id: "",
     title: "",
     slug: "",
     client_name: "",
@@ -112,6 +114,13 @@ export default function NewGallery({
       inquiry_id: lead?.id ?? null,
     }));
   }
+  const activePreset =
+    form.preset_id === "none"
+      ? undefined
+      : options?.presets?.find((preset) =>
+          form.preset_id ? preset.id === form.preset_id : preset.is_default,
+        );
+  const effectivePrivacy = activePreset?.settings.privacy ?? form.privacy;
   async function create(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -122,8 +131,9 @@ export default function NewGallery({
         "/api/admin/galleries",
         {
           ...fields,
+          preset_id: form.preset_id || undefined,
           session_date: form.session_date || null,
-          ...(password ? { password } : {}),
+          ...(effectivePrivacy === "password" && password ? { password } : {}),
         },
       );
       showToast("Draft gallery created");
@@ -142,6 +152,21 @@ export default function NewGallery({
       </p>
       <form onSubmit={create}>
         <div className={s.form}>
+          <Field label="Collection preset" full>
+            <select
+              className={s.input}
+              value={form.preset_id}
+              onChange={(e) => field("preset_id", e.target.value)}
+            >
+              <option value="">Use default preset</option>
+              <option value="none">No preset</option>
+              {options?.presets?.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.name}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label="Gallery title" full>
             <input
               required
@@ -281,7 +306,8 @@ export default function NewGallery({
           <Field label="Who can view" full>
             <select
               className={s.input}
-              value={form.privacy}
+              value={effectivePrivacy}
+              disabled={!!activePreset}
               onChange={(e) => field("privacy", e.target.value)}
             >
               <option value="client_only">
@@ -291,8 +317,14 @@ export default function NewGallery({
               <option value="unlisted">Anyone with the gallery link</option>
               <option value="public">Public</option>
             </select>
+            {activePreset && (
+              <span className={s.muted}>
+                Access comes from {activePreset.name}. Choose No preset for
+                custom access, or change it in gallery settings after creating.
+              </span>
+            )}
           </Field>
-          {form.privacy === "password" && (
+          {effectivePrivacy === "password" && (
             <Field label="Gallery password · at least 8 characters" full>
               <input
                 type="password"

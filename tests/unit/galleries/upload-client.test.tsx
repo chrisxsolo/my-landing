@@ -120,7 +120,9 @@ describe("persistent upload queue", () => {
           }),
       ),
     );
-    expect(hashing).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(0);
+    // Hash/decode work is serialized even when transfers run concurrently.
+    expect(hashing).toHaveBeenCalledTimes(1);
     expect(
       uploadStore.getSnapshot().filter((row) => row.state === "queued"),
     ).toHaveLength(998);
@@ -244,13 +246,15 @@ describe("persistent upload queue", () => {
       lastModified: 1,
     });
     uploadStore.enqueue("gallery", [file]);
+    await vi.advanceTimersByTimeAsync(0);
     const id = uploadStore.getSnapshot()[0].id;
     await uploadStore.cancel(id);
     uploadStore.enqueue("gallery", [file]);
     await vi.advanceTimersByTimeAsync(0);
-    expect(requests).toHaveLength(1);
+    expect(requests).toHaveLength(0);
     finishFirstHash("a".repeat(64));
     await vi.advanceTimersByTimeAsync(0);
+    expect(requests).toHaveLength(1);
     await uploadStore.cancel(id);
     await vi.advanceTimersByTimeAsync(0);
     expect(requests[0].aborted).toBe(true);

@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { galleryInput, uuid } from "./security";
+import { designSchema, proofingSchema } from "./settings";
 const fields = galleryInput.shape;
 // Creation defaults must never run for PATCH. Zod 4 applies inner defaults even
 // through optional(), so .partial() on the creation schema is unsafe.
 export const galleryUpdate = z
   .object({
+    design: designSchema,
+    proofing: proofingSchema,
     title: fields.title,
     slug: fields.slug,
     client_name: fields.client_name.removeDefault(),

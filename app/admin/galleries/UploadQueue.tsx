@@ -39,8 +39,7 @@ export default function UploadQueue() {
       {open && (
         <>
           <p className={`${s.muted} ${s.small}`} style={{ margin: "10px 0" }}>
-            Keep this browser open. After a refresh, reselect the same files to
-            resume.
+            Keep this browser open until every photograph is ready. Your browser prepares the previews. After a refresh, reselect the same originals to resume.
           </p>
           <div className={s.actions}>
             <label className={s.small}>
@@ -105,7 +104,7 @@ export default function UploadQueue() {
                     )}
                   </div>
                 )}
-                {["queued", "hashing", "uploading", "reselect"].includes(
+                {["queued", "hashing", "uploading", "preparing", "reselect"].includes(
                   row.state,
                 ) && (
                   <button onClick={() => void uploadStore.cancel(row.id)}>

@@ -9,6 +9,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { proofingSchema } from "@/lib/galleries/settings";
 import type { PublicGallery, PublicPhoto } from "@/lib/galleries/types";
 const mocks = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock("@/lib/galleries/client/api", async (importOriginal) => ({
@@ -21,6 +22,7 @@ import ClientGallery from "@/app/gallery/ClientGallery";
 import GalleriesTab from "@/app/admin/galleries/GalleriesTab";
 function gallery(): PublicGallery {
   return {
+    proofing: proofingSchema.parse({ favorites_enabled: false }),
     id: "gallery",
     title: "First private gallery",
     slug: "first",

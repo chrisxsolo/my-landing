@@ -6,6 +6,9 @@ import {
   bytesLabel,
   errorMessage,
 } from "@/lib/galleries/client/api";
+import BrowserDownloadParts, {
+  type BrowserManifest,
+} from "./BrowserDownloadParts";
 import { Modal } from "@/app/admin/galleries/ui";
 import shared from "./gallery.module.css";
 import downloadStyles from "./DownloadDialog.module.css";
@@ -43,6 +46,7 @@ export default function DownloadDialog({
   const [jobId, setJobId] = useState("");
   const [job, setJob] = useState<DownloadJob>();
   const [single, setSingle] = useState("");
+  const [manifest, setManifest] = useState<BrowserManifest>();
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -88,6 +92,7 @@ export default function DownloadDialog({
     setJob(undefined);
     setJobId("");
     setSingle("");
+    setManifest(undefined);
     try {
       const body = {
         resolution,
@@ -106,11 +111,15 @@ export default function DownloadDialog({
           setBusy(false);
         }
       } else {
-        const result = await galleryApi<{ job_id: string }>(
-          url("/downloads"),
-          body,
-        );
-        if (mounted.current) setJobId(result.job_id);
+        const result = await galleryApi<
+          BrowserManifest | { job_id: string; mode?: "worker" }
+        >(url("/downloads"), body);
+        if (mounted.current) {
+          if (result.mode === "browser") {
+            setManifest(result);
+            setBusy(false);
+          } else setJobId(result.job_id);
+        }
       }
     } catch (e) {
       if (mounted.current) {
@@ -122,6 +131,7 @@ export default function DownloadDialog({
   function chooseResolution(value: string) {
     setResolution(value);
     setSingle("");
+    setManifest(undefined);
     setJob(undefined);
     setJobId("");
     setError("");
@@ -205,7 +215,13 @@ export default function DownloadDialog({
             </p>
           </div>
         )}
-        {ready ? (
+        {manifest ? (
+          <BrowserDownloadParts
+            key={manifest.job_id}
+            manifest={manifest}
+            url={url}
+          />
+        ) : ready ? (
           <div className={s.downloadParts}>
             {single ? (
               <a href={single} download>
@@ -229,7 +245,7 @@ export default function DownloadDialog({
                 : "Prepare download"}
           </button>
         )}
-        {ready && (
+        {(ready || manifest) && (
           <button type="submit" className={s.button} disabled={busy}>
             Prepare a fresh download
           </button>

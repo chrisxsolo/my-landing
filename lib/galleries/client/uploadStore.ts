@@ -1,11 +1,17 @@
 "use client";
 import { galleryApi, errorMessage, GalleryApiError } from "./api";
-import { fileChecksum, uploadBlob, withRetry } from "./uploadTransport";
+import { fileChecksum, withRetry } from "./uploadTransport";
+import {
+  serializedImageTask,
+  uploadBrowserDerivatives,
+} from "./imagePreparation";
+import { transfer, type Instructions } from "./uploadTransfer";
 type UploadState =
   | "queued"
   | "hashing"
   | "uploading"
   | "processing"
+  | "preparing"
   | "ready"
   | "failed"
   | "reselect"
@@ -23,15 +29,7 @@ export interface UploadRow {
   speed: number;
   error?: string;
   duplicate?: boolean;
-}
-interface Instructions {
-  photo_id: string;
-  status: string;
-  mode?: "single" | "multipart";
-  upload_url?: string;
-  headers?: Record<string, string>;
-  part_size?: number;
-  parts?: { partNumber: number; bytes: number }[];
+  processing_mode?: "browser" | "worker";
 }
 const STORAGE_KEY = "draft_gallery_uploads";
 const EMPTY: UploadRow[] = [];
@@ -102,9 +100,13 @@ export const uploadStore = {
               ...row,
               loaded: 0,
               speed: 0,
-              state: ["ready", "canceled", "processing"].includes(row.state)
-                ? row.state
-                : "reselect",
+              state:
+                row.processing_mode === "browser" &&
+                !["ready", "canceled"].includes(row.state)
+                  ? "reselect"
+                  : ["ready", "canceled", "processing"].includes(row.state)
+                    ? row.state
+                    : "reselect",
             }))
         : [];
     } catch (error) {
@@ -212,7 +214,7 @@ function pump() {
 async function processFile(row: UploadRow, control: AbortController) {
   try {
     const file = files.get(row.id)!;
-    const checksum = await fileChecksum(file);
+    const checksum = await serializedImageTask(() => fileChecksum(file));
     if (control.signal.aborted) return;
     if (row.checksum && row.checksum !== checksum)
       throw new Error(
@@ -235,24 +237,33 @@ async function processFile(row: UploadRow, control: AbortController) {
     );
     if (control.signal.aborted) return;
     const current = { ...row, photoId: instructions.photo_id };
-    update(row.id, { photoId: current.photoId });
-    if (["ready", "processing"].includes(instructions.status)) {
+    update(row.id, {
+      photoId: current.photoId,
+      processing_mode: instructions.processing_mode,
+    });
+    if (
+      instructions.status === "ready" ||
+      (instructions.status === "processing" &&
+        instructions.processing_mode !== "browser")
+    ) {
       update(row.id, {
         state: instructions.status as UploadState,
         loaded: file.size,
       });
+      files.delete(row.id);
       return;
     }
     update(row.id, { state: "uploading" });
     try {
-      await transfer(current, file, instructions, control.signal);
+      if (instructions.status !== "processing")
+        await transfer(current, file, instructions, control.signal, update);
     } catch (error) {
       if (!(error instanceof GalleryApiError && error.status === 412))
         throw error;
     }
     if (control.signal.aborted) return;
-    await withRetry(() =>
-      galleryApi(
+    const completion = await withRetry(() =>
+      galleryApi<Instructions>(
         endpoint(current),
         { action: "complete" },
         "POST",
@@ -260,74 +271,29 @@ async function processFile(row: UploadRow, control: AbortController) {
       ),
     );
     if (control.signal.aborted) return;
-    update(row.id, { state: "processing", loaded: file.size, speed: 0 });
+    if (completion.processing_mode === "browser") {
+      update(row.id, {
+        state: "preparing",
+        loaded: file.size,
+        speed: 0,
+        processing_mode: "browser",
+      });
+      await uploadBrowserDerivatives(
+        endpoint(current),
+        file,
+        control.signal,
+        completion.derivative_sizes ?? instructions.derivative_sizes,
+      );
+      if (control.signal.aborted) return;
+      update(row.id, { state: "ready", error: undefined });
+      window.dispatchEvent(
+        new CustomEvent("gallery-photos-updated", { detail: row.galleryId }),
+      );
+    } else update(row.id, { state: "processing", loaded: file.size, speed: 0 });
     files.delete(row.id);
   } catch (error) {
     if (!control.signal.aborted)
       update(row.id, { state: "failed", error: errorMessage(error), speed: 0 });
-  }
-}
-async function transfer(
-  row: UploadRow,
-  file: File,
-  instructions: Instructions,
-  signal: AbortSignal,
-) {
-  const started = Date.now();
-  let completed = 0;
-  const progress = (loaded: number) => {
-    if (signal.aborted) return;
-    update(row.id, {
-      loaded: completed + loaded,
-      speed:
-        (completed + loaded) / Math.max(0.25, (Date.now() - started) / 1000),
-    });
-  };
-  if (instructions.mode === "single") {
-    await withRetry(() =>
-      uploadBlob(
-        instructions.upload_url!,
-        file,
-        instructions.headers ?? {},
-        signal,
-        progress,
-      ),
-    );
-    return;
-  }
-  const size = instructions.part_size!;
-  for (let part = 1; part <= Math.ceil(file.size / size); part++) {
-    if (signal.aborted) throw new DOMException("Canceled", "AbortError");
-    const blob = file.slice(
-      (part - 1) * size,
-      Math.min(part * size, file.size),
-    );
-    if (
-      !instructions.parts?.some(
-        (item) => item.partNumber === part && item.bytes === blob.size,
-      )
-    ) {
-      await withRetry(async () => {
-        const signed = await galleryApi<{
-          upload_url: string;
-          headers?: Record<string, string>;
-        }>(
-          endpoint(row),
-          { action: "sign_part", part_number: part },
-          "POST",
-          signal,
-        );
-        await uploadBlob(
-          signed.upload_url,
-          blob,
-          signed.headers ?? {},
-          signal,
-          progress,
-        );
-      });
-    }
-    completed += blob.size;
-    progress(0);
   }
 }
 let polling = false;
@@ -348,7 +314,14 @@ async function pollProcessing() {
               detail: row.galleryId,
             }),
           );
-        } else if (result.status === "failed")
+        } else if (result.requires_browser)
+          update(row.id, {
+            state: "reselect",
+            processing_mode: "browser",
+            error:
+              "Reselect the original photograph to finish preparing its previews.",
+          });
+        else if (result.status === "failed")
           update(row.id, {
             state: "failed",
             error: "Image processing failed. Select the file again to retry.",

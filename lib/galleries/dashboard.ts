@@ -6,6 +6,11 @@ import { adminGallery, requirePhoto } from "./store";
 import { photoUrl } from "./media";
 import type { Gallery } from "./types";
 const filters = z.object({
+  inquiry_id: z
+    .string()
+    .regex(/^$|^\d+$/)
+    .max(16)
+    .default(""),
   q: z.string().max(160).default(""),
   status: z
     .enum(["all", "draft", "published", "archived", "expired", "deleted"])
@@ -90,6 +95,7 @@ function dashboardQuery(db: SupabaseClient, f: z.infer<typeof filters>) {
       `title.ilike.%${q}%,client_name.ilike.%${q}%,client_email.ilike.%${q}%`,
     );
   }
+  if (f.inquiry_id) query = query.eq("inquiry_id", Number(f.inquiry_id));
   if (f.category) query = query.eq("category", f.category);
   if (f.client) query = query.eq("client_email", f.client);
   if (f.year)

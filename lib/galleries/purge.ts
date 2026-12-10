@@ -1,3 +1,4 @@
+import { galleryProcessingMode } from "./mode";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checked } from "./http";
 import { GalleryError } from "./security";
@@ -28,10 +29,10 @@ export async function schedulePurge(
     );
   }
   const id = checked(
-    await db.rpc("gallery_schedule_purge", {
+    await db.rpc(galleryProcessingMode() === "browser" ? "gallery_begin_browser_purge" : "gallery_schedule_purge", {
       p_gallery: gallery.id,
       p_days: days,
     }),
   );
-  return { job_id: id, status: "queued" };
+  return { job_id: id, status: galleryProcessingMode() === "browser" ? "purging" : "queued", requires_continuation: galleryProcessingMode() === "browser" };
 }

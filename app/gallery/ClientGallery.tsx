@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PublicGallery } from "@/lib/galleries/types";
 import {
@@ -9,10 +8,15 @@ import {
 } from "@/lib/galleries/client/api";
 import { useClientPhotos } from "./useClientPhotos";
 import { theme } from "./theme";
+import { galleryPresentation } from "./presentation";
 import GalleryHero from "./GalleryHero";
 import GalleryGate from "./GalleryGate";
 import Lightbox from "./Lightbox";
 import DownloadDialog, { type DownloadSelection } from "./DownloadDialog";
+import { useFavorites } from "./favorites/useFavorites";
+import FavoritesPanel from "./favorites/FavoritesPanel";
+import FavoriteCollection from "./favorites/FavoriteCollection";
+import PhotoGrid from "./favorites/PhotoGrid";
 import s from "./gallery.module.css";
 interface GalleryResponse {
   gallery: PublicGallery;
@@ -35,6 +39,7 @@ export default function ClientGallery({
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [index, setIndex] = useState<number | null>(null);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [download, setDownload] = useState<DownloadSelection>();
   const initial = useRef<Promise<GalleryResponse> | null>(null);
   const shareLink = useRef("");
@@ -90,6 +95,11 @@ export default function ClientGallery({
   }, [slug, url]);
   const { photos, setPhotos, setId, changeSet, next, loadingPhotos, more } =
     useClientPhotos({ data, url, setSelected, setIndex, setError });
+  const favoritesEnabled =
+    !!data &&
+    !data.preview &&
+    data.gallery.proofing?.favorites_enabled !== false;
+  const favorites = useFavorites(url, favoritesEnabled);
   async function unlock(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -159,13 +169,18 @@ export default function ClientGallery({
       </main>
     );
   const gallery = data.gallery;
+  const presentation = galleryPresentation(gallery.design);
   const canDownload =
     gallery.downloads_enabled &&
     (gallery.original_downloads || gallery.web_downloads);
   const individual = canDownload && gallery.individual_downloads;
   const bulk = canDownload && gallery.gallery_downloads;
   return (
-    <main className={s.page} style={theme}>
+    <main
+      {...presentation}
+      className={`${s.page} ${presentation.className}`}
+      style={{ ...theme, ...presentation.style }}
+    >
       {data.preview && (
         <div className={s.banner}>
           Admin preview · this view does not grant client access
@@ -186,7 +201,11 @@ export default function ClientGallery({
             </p>
           )}
         </section>
-        <nav className={s.toolbar} aria-label="Gallery photographs">
+        <nav
+          className={s.toolbar}
+          aria-label="Gallery photographs"
+          data-gallery-toolbar
+        >
           <div className={s.sets}>
             <button aria-pressed={!setId} onClick={() => changeSet("")}>
               All photographs
@@ -236,6 +255,25 @@ export default function ClientGallery({
             )}
           </div>
         </nav>
+        {gallery.proofing?.favorites_enabled !== false && (
+          <FavoritesPanel
+            favorites={favorites}
+            only={favoritesOnly}
+            setOnly={setFavoritesOnly}
+            preview={data.preview}
+            download={
+              bulk && favorites.active?.items.some((item) => item.available)
+                ? () =>
+                    setDownload({
+                      photoIds: favorites
+                        .active!.items.filter((item) => item.available)
+                        .map((item) => item.photo_id),
+                      label: `${favorites.active!.name} · favorites`,
+                    })
+                : undefined
+            }
+          />
+        )}
         {notice && (
           <div className={s.banner} role="status">
             {notice} <button onClick={() => setNotice("")}>Dismiss</button>
@@ -246,65 +284,32 @@ export default function ClientGallery({
             {error} <button onClick={() => void retry()}>Retry</button>
           </p>
         )}
-        <div className={s.masonry}>
-          {photos.map((photo, i) => (
-            <article className={s.photo} key={photo.id}>
-              <button
-                className={s.photoOpen}
-                aria-label={`Open ${photo.filename}`}
-                onClick={() => setIndex(i)}
-              >
-                <img
-                  src={photo.preview_url}
-                  alt={photo.filename}
-                  width={photo.width}
-                  height={photo.height}
-                  loading="lazy"
-                  decoding="async"
-                  onError={() => void refresh(photo.id)}
-                />
-              </button>
-              {bulk && (
-                <label className={s.select}>
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${photo.filename} for download`}
-                    checked={selected.includes(photo.id)}
-                    onChange={(e) =>
-                      setSelected((old) =>
-                        e.target.checked
-                          ? [...old, photo.id]
-                          : old.filter((id) => id !== photo.id),
-                      )
-                    }
-                  />
-                </label>
-              )}
-              {individual && (
-                <button
-                  className={s.downloadIcon}
-                  aria-label={`Download ${photo.filename}`}
-                  onClick={() =>
-                    setDownload({ photoId: photo.id, label: photo.filename })
-                  }
-                >
-                  ↓
-                </button>
-              )}
-            </article>
-          ))}
-        </div>
-        {loadingPhotos && (
+        {favoritesOnly && favoritesEnabled ? (
+          <FavoriteCollection favorites={favorites} url={url} />
+        ) : (
+          <PhotoGrid
+            photos={photos}
+            open={setIndex}
+            refresh={(id) => void refresh(id)}
+            bulk={bulk}
+            individual={individual}
+            selected={selected}
+            select={setSelected}
+            download={setDownload}
+            favorites={favoritesEnabled ? favorites : undefined}
+          />
+        )}
+        {!favoritesOnly && loadingPhotos && (
           <p role="status" className={s.status}>
             Loading photographs…
           </p>
         )}
-        {!loadingPhotos && !photos.length && !error && (
+        {!favoritesOnly && !loadingPhotos && !photos.length && !error && (
           <p className={s.status}>
             There are no photographs in this collection yet.
           </p>
         )}
-        {next !== null && (
+        {!favoritesOnly && next !== null && (
           <button
             disabled={loadingPhotos}
             className={`${s.button} ${s.loadMore}`}
@@ -320,6 +325,26 @@ export default function ClientGallery({
       {index !== null && (
         <Lightbox
           photos={photos}
+          favorite={
+            favoritesEnabled
+              ? {
+                  selected: !!favorites.active?.items.some(
+                    (item) => item.photo_id === photos[index]?.id,
+                  ),
+                  disabled:
+                    favorites.busy || !favorites.editable || !favorites.active,
+                  toggle: () =>
+                    void favorites.write({
+                      action: favorites.active?.items.some(
+                        (item) => item.photo_id === photos[index]?.id,
+                      )
+                        ? "remove_photo"
+                        : "set_photo",
+                      photo_id: photos[index]?.id,
+                    }),
+                }
+              : undefined
+          }
           index={index}
           setIndex={setIndex}
           close={() => setIndex(null)}

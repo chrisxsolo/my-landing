@@ -4,6 +4,7 @@ import type { AdminGallery } from "@/lib/galleries/types";
 import { galleryApi, errorMessage } from "@/lib/galleries/client/api";
 import details from "./details.module.css";
 import { Field, s, type Toast } from "./ui";
+import ExpirationField from "./ExpirationField";
 import type { GalleryOptions } from "./NewGallery";
 export default function GallerySettings({
   gallery,
@@ -181,21 +182,10 @@ export default function GallerySettings({
               <option value="public">Public</option>
             </select>
           </Field>
-          <Field label="Expires at (your local time)">
-            <input
-              type="datetime-local"
-              className={s.input}
-              value={form.expires_at ? localDate(form.expires_at) : ""}
-              onChange={(e) =>
-                field(
-                  "expires_at",
-                  e.target.value
-                    ? new Date(e.target.value).toISOString()
-                    : null,
-                )
-              }
-            />
-          </Field>
+          <ExpirationField
+            value={form.expires_at}
+            onChange={(value) => field("expires_at", value)}
+          />
           <Field
             label={
               gallery.has_password
@@ -298,10 +288,4 @@ export default function GallerySettings({
       </button>
     </form>
   );
-}
-function localDate(value: string) {
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
 }

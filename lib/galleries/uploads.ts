@@ -1,3 +1,5 @@
+import { derivativeSizes } from "./workers/imageSettings";
+import { galleryProcessingMode } from "./mode";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -14,12 +16,15 @@ import type { Gallery, GalleryPhoto } from "./types";
 
 export async function uploadInstructions(photo: GalleryPhoto) {
   const storage = getGalleryStorage();
-  if (photo.status === "ready" || photo.status === "processing")
-    return { photo_id: photo.id, status: photo.status };
+  const processing_mode = galleryProcessingMode();
+  const details = { ...(processing_mode === "browser" ? { derivative_sizes: Object.fromEntries(derivativeSizes()) } : {}), processing_mode, requires_browser: processing_mode === "browser" && photo.status !== "ready", original_uploaded: Boolean(photo.uploaded_at) };
+  if (photo.status === "ready" || photo.status === "processing" || photo.uploaded_at)
+    return { photo_id: photo.id, status: photo.status, ...details, attempt_expires_at: photo.browser_attempt?.expires_at };
   if (photo.upload_id)
     return {
       photo_id: photo.id,
       status: photo.status,
+      ...details,
       mode: "multipart",
       part_size: MULTIPART_PART_BYTES,
       parts: await storage.listParts(photo.original_key, photo.upload_id),
@@ -28,6 +33,7 @@ export async function uploadInstructions(photo: GalleryPhoto) {
   return {
     photo_id: photo.id,
     status: photo.status,
+    ...details,
     mode: "single",
     upload_url: await storage.signUpload(photo.original_key, {
       contentType: photo.mime_type,
@@ -72,8 +78,8 @@ export async function completeUpload(
   photo: GalleryPhoto,
 ) {
   assertEditable(gallery);
-  if (["processing", "ready"].includes(photo.status))
-    return { status: photo.status };
+  if (photo.status === "ready" || (photo.status === "processing" && photo.uploaded_at))
+    return uploadInstructions(photo);
   const storage = getGalleryStorage();
   let info = await storage.head(photo.original_key);
   if (!info && photo.upload_id) {
@@ -108,13 +114,14 @@ export async function completeUpload(
       "Uploaded file size or type does not match. Retry the upload.",
       409,
     );
-  checked(
-    await db.rpc("gallery_queue_processing", {
+  const accepted = checked(
+    await db.rpc(galleryProcessingMode() === "browser" ? "gallery_accept_browser_upload" : "gallery_queue_processing", {
       p_gallery: gallery.id,
       p_photo: photo.id,
     }),
   );
-  return { status: "processing" };
+  if (accepted === false) throw new GalleryError("The gallery or photograph changed. Resume the upload.", 409);
+  return { photo_id: photo.id, status: "processing", derivative_sizes: galleryProcessingMode() === "browser" ? Object.fromEntries(derivativeSizes()) : undefined, processing_mode: galleryProcessingMode(), requires_browser: galleryProcessingMode() === "browser", original_uploaded: true };
 }
 export async function uploadAction(
   db: SupabaseClient,
@@ -126,7 +133,7 @@ export async function uploadAction(
   const photo = await requirePhoto(db, gallery.id, photoId);
   if (input.action === "complete") return completeUpload(db, gallery, photo);
   if (input.action === "resume") {
-    if (photo.status === "failed") return { photo_id: photo.id, status: "failed", error: photo.error };
+    if (photo.status === "failed" && !photo.uploaded_at) return { photo_id: photo.id, status: "failed", error: photo.error };
     return resumeUpload(db, gallery, photo);
   }
   if (["ready", "processing"].includes(photo.status))
@@ -217,9 +224,9 @@ async function signUploadPart(photo: GalleryPhoto, partNumber?: number) {
 }
 
 async function resumeUpload(db: SupabaseClient, gallery: Gallery, photo: GalleryPhoto) {
-  if (!["ready", "processing"].includes(photo.status) && await getGalleryStorage().head(photo.original_key)) {
+  if ((photo.status === "failed" || !["ready", "processing"].includes(photo.status)) && await getGalleryStorage().head(photo.original_key)) {
     const completed = await completeUpload(db, gallery, photo);
-    return { photo_id: photo.id, ...completed };
+    return completed;
   }
   return uploadInstructions(photo);
 }

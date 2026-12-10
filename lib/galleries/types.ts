@@ -1,3 +1,4 @@
+import type { GalleryDesign, ProofingSettings } from "./settings";
 export type GalleryStatus = "draft" | "published" | "archived" | "deleted";
 export type GalleryPrivacy = "password" | "unlisted" | "client_only" | "public";
 export type PhotoStatus =
@@ -5,6 +6,8 @@ export type PhotoStatus =
 export type Derivative = "fullscreen" | "preview" | "thumbnail" | "web";
 export type Resolution = "original" | "web";
 export interface Gallery {
+  design?: GalleryDesign;
+  proofing?: ProofingSettings;
   id: string;
   slug: string;
   title: string;
@@ -39,6 +42,7 @@ export interface Gallery {
   updated_at: string;
 }
 export interface GalleryPhoto {
+  browser_attempt?: import("./browserDerivativeSchema").BrowserAttempt | null;
   id: string;
   gallery_id: string;
   original_filename: string;
@@ -114,6 +118,8 @@ export type AdminGallery = Omit<
   cover_url?: string | null;
 };
 export interface PublicGallery {
+  design?: GalleryDesign;
+  proofing?: ProofingSettings;
   id: string;
   title: string;
   slug: string;

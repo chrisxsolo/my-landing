@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef } from "react";
 import type { PublicPhoto } from "@/lib/galleries/types";
+import FavoriteButton from "./favorites/FavoriteButton";
 import shared from "./gallery.module.css";
 import s from "./Lightbox.module.css";
 export default function Lightbox({
@@ -11,7 +12,9 @@ export default function Lightbox({
   close,
   download,
   refresh,
+  favorite,
 }: {
+  favorite?: { selected: boolean; disabled: boolean; toggle: () => void };
   photos: PublicPhoto[];
   index: number;
   setIndex: (index: number) => void;
@@ -99,6 +102,9 @@ export default function Lightbox({
           {index + 1} / {photos.length}
         </span>
         <div className={shared.actions}>
+          {favorite && (
+            <FavoriteButton {...favorite} filename={photo.filename} />
+          )}
           {download && <button onClick={download}>Download ↓</button>}
           <button
             className={s.lightboxClose}

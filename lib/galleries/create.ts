@@ -10,6 +10,7 @@ import { checked } from "./http";
 import { GalleryError, hashSecret, type GalleryInput } from "./security";
 import { activity, adminGallery } from "./store";
 import type { Gallery } from "./types";
+import { resolvePreset, listPresets } from "./presets";
 
 async function practiceIdentity() {
   const local = process.env.GALLERY_PRACTICE_EMAIL;
@@ -109,7 +110,8 @@ async function linkedDocuments(db: SupabaseClient, input: GalleryInput) {
   };
 }
 export async function createGallery(db: SupabaseClient, input: GalleryInput) {
-  const { password, download_pin, ...fields } = input;
+  const { password, download_pin, preset_id, ...fields } = input;
+  const preset = await resolvePreset(db, preset_id);
   const [booking, documents] = await Promise.all([
     bookingFields(db, input),
     linkedDocuments(db, input),
@@ -130,6 +132,7 @@ export async function createGallery(db: SupabaseClient, input: GalleryInput) {
       .from(T.galleries)
       .insert({
         ...fields,
+        ...(preset ?? {}),
         ...booking,
         ...documents,
         status: "draft",
@@ -189,6 +192,7 @@ export async function galleryOptions(db: SupabaseClient, search = "") {
   ];
   return {
     bookings,
+    presets: await listPresets(db),
     inquiries: leads,
     clients: buildClientSessionContactOptions(contacts),
     categories: checked(categories),

@@ -7,13 +7,20 @@ import NewGallery, { type GalleryOptions } from "./NewGallery";
 import details from "./details.module.css";
 import { Shell, s, type Toast } from "./ui";
 import { useGalleryDashboard } from "./useGalleryDashboard";
-export default function GalleriesTab({ showToast }: { showToast: Toast }) {
+export default function GalleriesTab({
+  showToast,
+  inquiryId = "",
+}: {
+  showToast: Toast;
+  inquiryId?: string;
+}) {
   const [options, setOptions] = useState<GalleryOptions>();
   const [create, setCreate] = useState(false);
   const [list, setList] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [filters, setFilters] = useState({
+    inquiry_id: inquiryId,
     q: "",
     status: "all",
     practice: "false",
@@ -59,7 +66,16 @@ export default function GalleriesTab({ showToast }: { showToast: Toast }) {
           ＋ New gallery
         </button>
       </div>
+      {inquiryId && (
+        <p className={s.notice}>
+          Galleries linked to inquiry #{inquiryId}.{" "}
+          <Link href="/admin/galleries">View all galleries</Link>
+        </p>
+      )}
       <div className={s.actions}>
+        <Link className={s.button} href="/admin/galleries/storage">
+          Storage & costs
+        </Link>
         <button
           className={`${s.button} ${filters.practice === "false" ? s.primary : ""}`}
           onClick={() => change("practice", "false")}

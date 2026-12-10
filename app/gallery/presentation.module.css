@@ -1,0 +1,72 @@
+.presentation h1,
+.presentation h2 {
+  font-family: var(--gallery-heading);
+}
+.presentation [data-gallery-grid] {
+  columns: var(--gallery-columns);
+  column-gap: var(--gallery-gap);
+}
+.presentation [data-gallery-grid] > * {
+  margin-bottom: var(--gallery-gap);
+}
+.presentation[data-navigation="static"] [data-gallery-toolbar] {
+  position: static;
+}
+.presentation[data-layout="uniform"] [data-gallery-grid],
+.presentation[data-layout="editorial"] [data-gallery-grid] {
+  display: grid;
+  grid-template-columns: repeat(var(--gallery-columns), minmax(0, 1fr));
+  gap: var(--gallery-gap);
+  columns: auto;
+  align-items: start;
+}
+.presentation[data-layout="uniform"] [data-gallery-grid] > *,
+.presentation[data-layout="editorial"] [data-gallery-grid] > * {
+  margin: 0;
+}
+.presentation[data-layout="uniform"] [data-gallery-grid] img {
+  height: var(--gallery-row);
+  object-fit: contain;
+}
+.presentation[data-layout="editorial"]
+  [data-gallery-grid]
+  > :nth-child(7n + 1) {
+  grid-column: span 2;
+}
+.presentation[data-layout="justified"] [data-gallery-grid] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gallery-gap);
+  columns: auto;
+}
+.presentation[data-layout="justified"] [data-gallery-grid] > * {
+  flex: var(--photo-ratio) 1 calc(var(--gallery-row) * var(--photo-ratio));
+  margin: 0;
+}
+.presentation[data-layout="justified"] [data-gallery-grid] img {
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 700px) {
+  .presentation [data-gallery-grid] {
+    columns: var(--gallery-mobile-columns);
+  }
+  .presentation[data-layout="uniform"] [data-gallery-grid],
+  .presentation[data-layout="editorial"] [data-gallery-grid] {
+    grid-template-columns: repeat(
+      var(--gallery-mobile-columns),
+      minmax(0, 1fr)
+    );
+  }
+  .presentation[data-layout="editorial"]
+    [data-gallery-grid]
+    > :nth-child(7n + 1) {
+    grid-column: 1 / -1;
+  }
+  .presentation[data-layout="justified"] [data-gallery-grid] {
+    --gallery-row: 150px;
+  }
+  .presentation[data-layout="uniform"] [data-gallery-grid] img {
+    height: min(var(--gallery-row), 50vw);
+  }
+}

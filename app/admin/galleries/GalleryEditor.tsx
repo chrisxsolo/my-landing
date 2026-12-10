@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdminGallery, GallerySet } from "@/lib/galleries/types";
 import { galleryApi, errorMessage } from "@/lib/galleries/client/api";
-import GalleryPhotos from "./GalleryPhotos";
-import GallerySettings from "./GallerySettings";
+import PurgeProgress from "./PurgeProgress";
+import EditorTabs from "./EditorTabs";
 import { Shell, Modal, s } from "./ui";
 interface EditorData {
   gallery: AdminGallery & { purging_at?: string | null };
@@ -233,8 +233,8 @@ export default function GalleryEditor({ id }: { id: string }) {
           {error} <button onClick={() => setError("")}>Dismiss</button>
         </p>
       )}
-      {locked ? (
-        <div className={s.empty}>
+      {locked && (
+        <div className={s.notice}>
           <h2>
             {gallery.purging_at
               ? "Permanent deletion is underway"
@@ -248,39 +248,23 @@ export default function GalleryEditor({ id }: { id: string }) {
               : "Clients cannot access this gallery. Restore it to draft to edit or publish again."}
           </p>
         </div>
-      ) : (
-        <>
-          <nav className={s.tabs} aria-label="Gallery editor">
-            <button
-              className={`${s.tab} ${tab === "photos" ? s.active : ""}`}
-              onClick={() => setTab("photos")}
-            >
-              Photos
-            </button>
-            <button
-              className={`${s.tab} ${tab === "settings" ? s.active : ""}`}
-              onClick={() => setTab("settings")}
-            >
-              Settings
-            </button>
-          </nav>
-          {tab === "photos" ? (
-            <GalleryPhotos
-              gallery={gallery}
-              sets={sets}
-              reload={load}
-              showToast={showToast}
-            />
-          ) : (
-            <GallerySettings
-              key={gallery.id}
-              gallery={gallery}
-              onSave={(updated) => setData({ ...data, gallery: updated })}
-              showToast={showToast}
-            />
-          )}
-        </>
       )}
+      {gallery.purging_at && (
+        <PurgeProgress
+          id={gallery.id}
+          showToast={showToast}
+          complete={() => router.push("/admin/galleries")}
+        />
+      )}
+      <EditorTabs
+        gallery={gallery}
+        sets={sets}
+        tab={tab}
+        setTab={setTab}
+        reload={load}
+        onSave={(updated) => setData({ ...data, gallery: updated })}
+        showToast={showToast}
+      />
       {confirm && (
         <Modal
           title={

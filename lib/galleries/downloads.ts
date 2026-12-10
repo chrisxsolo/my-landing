@@ -1,3 +1,5 @@
+import { galleryDownloadMode } from "./mode";
+import { browserManifest, downloadObject, requireArchive } from "./browserDownloads";
 import { NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -8,7 +10,7 @@ import { GalleryError, uuid, verifySecret } from "./security";
 import { getGalleryStorage } from "./storage";
 import { activity, allPhotos } from "./store";
 import { authorizePhoto } from "./media";
-import type { Gallery, GalleryJob, GalleryPhoto, Resolution } from "./types";
+import type { Gallery, GalleryJob } from "./types";
 
 export const downloadInput = z
   .object({
@@ -46,16 +48,6 @@ export async function checkDownload(
   }
   if (g.require_download_email && !input.email && !access.email)
     throw new GalleryError("Enter your email address to download.", 400);
-}
-function downloadObject(photo: GalleryPhoto, resolution: Resolution) {
-  if (resolution === "original")
-    return { key: photo.original_key, filename: photo.original_filename };
-  if (!photo.derivatives.web)
-    throw new GalleryError("Web download is not ready.", 409);
-  return {
-    key: photo.derivatives.web.key,
-    filename: photo.original_filename.replace(/\.[^.]+$/, "") + ".jpg",
-  };
 }
 export async function singleDownload(
   db: SupabaseClient,
@@ -129,6 +121,7 @@ export async function requestArchive(
   await rateLimit(db, req, access.gallery, "archive", 30);
   const photo_ids = await selectedPhotos(db, access.gallery, input);
   const payload = {
+    mode: galleryDownloadMode(),
     resolution: input.resolution,
     photo_ids,
     revision: access.gallery.revision,
@@ -142,7 +135,10 @@ export async function requestArchive(
       .eq("gallery_id", access.gallery.id)
       .eq("kind", "zip")
       .in("status", ["queued", "running", "ready"])
-      .contains("payload", payload)
+      .contains("payload", {
+        mode: payload.mode, resolution: payload.resolution, revision: payload.revision,
+        access_version: payload.access_version, admin: payload.admin,
+      })
       .order("created_at", { ascending: false })
       .limit(10),
   ) as GalleryJob[];
@@ -151,12 +147,13 @@ export async function requestArchive(
       JSON.stringify(j.payload.photo_ids) === JSON.stringify(photo_ids) &&
       (j.status !== "ready" || Date.parse(j.expires_at ?? "") > Date.now()),
   );
-  if (reusable) return { job_id: reusable.id, status: reusable.status };
+  if (reusable) return payload.mode === "browser" ? browserManifest(db, access, reusable) : { job_id: reusable.id, status: reusable.status };
   const job = checked(
     await db
       .from(T.jobs)
-      .insert({ gallery_id: access.gallery.id, kind: "zip", payload })
-      .select("id,status")
+      .insert({ gallery_id: access.gallery.id, kind: "zip", payload,
+        ...(payload.mode === "browser" ? { status: "ready", progress: 100, result: { mode: "browser" }, expires_at: new Date(Date.now() + 3600_000).toISOString() } : {}) })
+      .select("*")
       .single(),
   );
   await activity(db, access.gallery.id, "gallery_download_requested", {
@@ -165,6 +162,7 @@ export async function requestArchive(
     photos: photo_ids.length,
     admin: access.admin,
   });
+  if (payload.mode === "browser") return browserManifest(db, access, job as GalleryJob);
   return { job_id: job!.id, status: job!.status };
 }
 export async function archiveStatus(
@@ -172,29 +170,10 @@ export async function archiveStatus(
   access: GalleryAccess,
   id: string,
 ) {
-  uuid.parse(id);
-  const job = checked(
-    await db
-      .from(T.jobs)
-      .select("*")
-      .eq("id", id)
-      .eq("gallery_id", access.gallery.id)
-      .eq("kind", "zip")
-      .maybeSingle(),
-  ) as GalleryJob | null;
-  if (!job || (!access.admin && job.payload.admin))
-    throw new GalleryError("Download not found.", 404);
-  if (
-    job.payload.revision !== access.gallery.revision ||
-    (!access.admin &&
-      job.payload.access_version !== access.gallery.access_version)
-  )
-    throw new GalleryError("Gallery changed. Prepare a new download.", 409);
-  if (
-    !access.admin &&
-    (!access.gallery.downloads_enabled || !access.gallery.gallery_downloads)
-  )
-    throw new GalleryError("Downloads are disabled.", 403);
+  const job = await requireArchive(db, access, id);
+  if (job.status === "ready" && job.payload.mode === "browser") return browserManifest(db, access, job);
+  if (galleryDownloadMode() === "browser" && ["queued", "running"].includes(job.status))
+    return { id, status: "failed", error: "Prepare a new download to save it in your browser.", parts: [] };
   if (job.status !== "ready")
     return {
       id,
