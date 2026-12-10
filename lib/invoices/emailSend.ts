@@ -105,7 +105,8 @@ async function claimSend(db: SupabaseClient, record: InvoiceRecord, input: SendE
   throw new InvoiceError("invoice_email_in_progress", 409, "This email was already started and did not finish. Check your Gmail Sent folder before trying again.");
 }
 
-async function deliver(context: EmailContext, tokens: GmailTokens, email: InvoiceEmail, fromName: string): Promise<string> {
+/** Sends one composed email from the photographer's Gmail and returns Gmail's message id. Shared with contract emails. */
+export async function deliverThroughGmail(context: Pick<EmailContext, "gmail">, tokens: GmailTokens, email: Pick<InvoiceEmail, "to" | "subject" | "html" | "text">, fromName: string): Promise<string> {
   const send = context.gmail?.fetch ?? fetch;
   const response = await send(GMAIL_SEND_URL, {
     method: "POST",
@@ -127,7 +128,8 @@ async function finishSend(db: SupabaseClient, record: InvoiceRecord, rowId: stri
   await logInvoiceEvent(db, record.invoice.id, sent ? "email_sent" : "email_failed", { kind, to });
 }
 
-async function gmailTokens(context: EmailContext, to: string): Promise<GmailTokens> {
+/** The photographer's Gmail tokens, refused when Gmail is not connected or when this is not the live site and `to` is not their own address. */
+export async function gmailTokensFor(context: Pick<EmailContext, "gmail">, to: string): Promise<GmailTokens> {
   const tokens = await (context.gmail?.tokens ?? getValidTokens)();
   if (!tokens) throw new InvoiceError("invoice_email_no_gmail", 409, "Gmail is not connected. Connect it from Inquiries, then send again. Nothing was sent.");
   if (!clientEmailsAreLive() && to.toLowerCase() !== tokens.email.toLowerCase()) {
@@ -151,7 +153,7 @@ export async function sendInvoiceEmail(context: EmailContext, record: InvoiceRec
   const previous = lastSent(emails, input.kind);
   if (previous && !input.confirm_resend) return { outcome: "confirm_resend", lastSentAt: previous, to };
 
-  const tokens = await gmailTokens(context, to);
+  const tokens = await gmailTokensFor(context, to);
   const claim = await claimSend(db, record, input, to);
   if (claim.state === "already_sent") return { outcome: "already_sent", to };
 
@@ -159,7 +161,7 @@ export async function sendInvoiceEmail(context: EmailContext, record: InvoiceRec
     if (record.invoice.status === "draft") await issueInvoice(db, record.invoice.id);
     const current = (await loadInvoiceRecord(db, record.invoice.id)) ?? record;
     const email = composed(current, settings, context, input.kind, { subject: input.subject, message: input.message });
-    const messageId = await deliver(context, tokens, email, settings.business_name);
+    const messageId = await deliverThroughGmail(context, tokens, email, settings.business_name);
     await finishSend(db, record, claim.rowId, input.kind, to, { messageId });
     return { outcome: "sent", to };
   } catch (error) {

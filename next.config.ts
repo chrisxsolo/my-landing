@@ -102,6 +102,8 @@ const nextConfig: NextConfig = {
       { source: "/admin/:path*", headers: [{ key: "Permissions-Policy", value: ADMIN_PERMISSIONS_POLICY }] },
       { source: "/invoice/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
       { source: "/api/invoice/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
+      { source: "/contract/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
+      { source: "/api/contract/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
     ];
   },
   async redirects() {

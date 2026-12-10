@@ -27,6 +27,7 @@ export default function robots(): MetadataRoute.Robots {
         "/contact/thanks",
         // Private client documents, opened only with a signed link.
         "/invoice/",
+        "/contract/",
       ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,

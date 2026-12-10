@@ -31,16 +31,17 @@ describe("security headers", () => {
     expect(policy(rules[1])).toBe("camera=(), microphone=(self), geolocation=()");
   });
 
-  // A client's invoice link is its own access: the address must not reach a
-  // font host, a payment app or a search index.
+  // A client's invoice or contract link is its own access: the address must
+  // not reach a font host, a payment app or a search index.
   it("keep private client documents out of referrers, caches and search", async () => {
     const rules = await nextConfig.headers!();
-    for (const source of ["/invoice/:path*", "/api/invoice/:path*"]) {
+    for (const source of ["/invoice/:path*", "/api/invoice/:path*", "/contract/:path*", "/api/contract/:path*"]) {
       const headers = Object.fromEntries((rules.find((rule) => rule.source === source)?.headers ?? []).map((header) => [header.key, header.value]));
       expect(headers, source).toEqual({ "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "private, no-store" });
     }
     // They come after the catch-all, so their Referrer-Policy is the one that applies.
     expect(rules.findIndex((rule) => rule.source === "/invoice/:path*")).toBeGreaterThan(0);
+    expect(rules.findIndex((rule) => rule.source === "/contract/:path*")).toBeGreaterThan(0);
   });
 
   it("the policy allows what the site loads and nothing broader", () => {
