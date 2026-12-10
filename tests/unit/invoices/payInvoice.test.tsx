@@ -15,20 +15,7 @@ const { InvoiceView } = await import("@/app/invoice/InvoiceView");
 
 const TOKEN = "t".repeat(44);
 const NONE: PublicPaymentReports = { pending: [], closed: null, canReport: true };
-const ZELLE = { method: "zelle" as const, label: "Zelle", recipientName: "Synthetic Studio Owner", handle: "pay@example.com", link: null, qrUrl: null };
-const VENMO = { method: "venmo" as const, label: "Venmo", recipientName: "Synthetic Studio Owner", handle: "@synthetic-studio", link: "https://venmo.com/u/synthetic-studio", qrUrl: null };
-
-const doc = (over: Partial<InvoiceDocument> = {}): InvoiceDocument => ({
-  number: 2001, status: "unpaid", statusLabel: "Unpaid", preview: false, practice: false,
-  business: { name: "SoloXSnaps", contactEmail: "studio@example.com", contactPhone: "", bannerImageUrl: "" },
-  client: { name: "Ana Synthetic", firstName: "Ana" }, issueDate: "2027-03-10", dueDate: "2027-06-12",
-  session: { service: "Engagement photography", date: "2027-06-12", time: "", location: "Pier 7" },
-  lines: [{ name: "Engagement Session", description: "", quantity: 1, unitCents: 50000, amountCents: 50000, discount: false }],
-  subtotalCents: 50000, discountCents: 0, taxCents: 0, totalCents: 50000, paidCents: 0, outstandingCents: 50000, payments: [],
-  settlement: "payment_due", next: { label: "Initial retainer", amountCents: 25000, dueDate: "2027-03-12" }, notes: "",
-  instructions: { methods: [ZELLE, VENMO], note: "Payments are verified by hand.", reference: "Include invoice #2001 in your payment note." },
-  ...over,
-});
+import { doc, ZELLE, VENMO } from "./clientDocumentFixtures";
 
 interface ViewOptions { reports?: PublicPaymentReports; payMode?: "live" | "draft_preview" | "photographer_preview" | "reports_off" | "practice" }
 const view = (document: InvoiceDocument, { reports = NONE, payMode = "live" }: ViewOptions = {}) =>
@@ -53,7 +40,11 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-const openPanel = () => fireEvent.click(screen.getByRole("button", { name: "Pay invoice · $250.00" }));
+const openPanel = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Pay invoice · $250.00" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pay $250.00" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "Payment method" })).getAllByRole("radio")[0]);
+};
 const startReport = () => { openPanel(); fireEvent.click(screen.getByRole("button", { name: "I’ve sent my payment" })); };
 const notify = () => fireEvent.click(screen.getByRole("button", { name: "Notify studio" }));
 
@@ -114,7 +105,7 @@ describe("paying", () => {
     view(doc());
     openPanel();
     expect(screen.getByRole("button", { name: "Pay invoice · $250.00" }).getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement?.textContent).toBe("How to pay");
+    expect(document.activeElement?.textContent).toBe("How would you like to pay?");
     expect(screen.queryByRole("tablist")).toBeNull();
     const group = screen.getByRole("group", { name: "Payment method" });
     const [zelle, venmo] = within(group).getAllByRole("radio") as HTMLInputElement[];
@@ -125,7 +116,7 @@ describe("paying", () => {
     expect(venmo.checked).toBe(true);
     expect(screen.getByText("@synthetic-studio")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Open Venmo/ }).getAttribute("href")).toBe("https://venmo.com/u/synthetic-studio");
-    expect(screen.getByText("Invoice #2001")).toBeTruthy();
+    expect(screen.getAllByText("Invoice #2001").length).toBeGreaterThan(0);
   });
 
   it("reports nothing when the client opens the panel, picks a method, copies a detail or opens Venmo", async () => {
@@ -356,7 +347,7 @@ describe("a practice invoice", () => {
   it("says it is practice, shows no payment link and offers no report, even with a link in the data", () => {
     view(practice, { payMode: "practice", reports: { pending: [], closed: null, canReport: false } });
     expect(screen.getByRole("note").textContent).toContain("This is not a real booking and no money is owed.");
-    fireEvent.click(screen.getByRole("button", { name: /Pay invoice/ }));
+    openPanel();
     expect(screen.getByText(/the details below are placeholders\. Do not send money\./)).toBeTruthy();
     expect(screen.getByText(/A practice invoice takes no reports/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /sent my payment/ })).toBeNull();

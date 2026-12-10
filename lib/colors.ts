@@ -27,6 +27,19 @@ const r2 = "232,121,160"
 const r3 = "251,191,36"
 
 export const C = {
+  // Neutral client documents, isolated from the public site and admin palettes.
+  document: {
+    page: "#f3f3f3", panel: white, ink: "#111111", inkSoft: "#444444", inkFaint: "#737373",
+    border: "#e6e6e6", borderStrong: "#cccccc", inset: "#f7f7f7", insetBorder: "#e6e6e6",
+    dark: "#1e1e1e", darkHover: "#353535", paperText: white,
+    accent: "#3568ce", accentBg: "#f3f6fc", accentBorder: "#cbd8f3",
+    green: "#28714b", greenBg: "#edf7f0", greenBorder: "#c5dfcf",
+    red: "#b42318", redBg: "#fff1ef", redBorder: "#edccc8",
+    shadow: "0 3px 14px rgba(0,0,0,0.035)", heroOverlay: "rgba(0,0,0,0.32)",
+    heroFallback: "#426465",
+    display: "var(--font-dm-sans), 'Helvetica Neue', sans-serif",
+    mono: "var(--font-dm-sans), 'Helvetica Neue', sans-serif",
+  },
   // Raw hex stops
   p1, p2, p3,
   page,

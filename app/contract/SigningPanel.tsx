@@ -6,10 +6,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { G } from "@/lib/portalTheme";
+import { C } from "@/lib/colors";
 import { SignatureStep } from "./SignatureStep";
 import { failureMessage, signingApi, type SigningLink } from "./signingApi";
 import { VerifyEmailStep } from "./VerifyEmailStep";
+
+const G = C.document;
 
 interface Props {
   link: SigningLink;

@@ -4,10 +4,12 @@
 // method, copying a detail and opening Venmo are all read-only.
 
 import { useId, useState } from "react";
-import { G } from "@/lib/portalTheme";
+import { C } from "@/lib/colors";
 import type { ClientPaymentMethod } from "@/lib/invoices/constants";
 import { formatCents } from "@/lib/invoices/money";
 import type { PaymentMethodInstructions } from "@/lib/invoices/settings";
+
+const G = C.document;
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -39,14 +41,14 @@ function CopyRow({ label, value, copyValue = value, copyName = label }: CopyRowP
     }
   };
   return (
-    <div className="py-3" style={{ borderTop: `1px dashed ${G.borderStrong}` }}>
+    <div className="py-3" style={{ borderTop: `1px solid ${G.borderStrong}` }}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold" style={{ color: G.inkSoft }}>{label}</p>
           <p className="mt-1 break-all text-base" style={{ color: G.ink, fontFamily: G.mono, userSelect: "all" }}>{value}</p>
         </div>
         <button type="button" onClick={copy} aria-label={`Copy ${copyName}`}
-          className="min-h-[44px] min-w-[64px] shrink-0 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="min-h-[44px] min-w-[64px] shrink-0 px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           style={{ ...COPY_STYLES[state], outlineColor: G.accent }}>
           {state === "copied" ? "Copied" : "Copy"}
         </button>
@@ -60,7 +62,7 @@ function CopyRow({ label, value, copyValue = value, copyName = label }: CopyRowP
 
 interface PickerProps {
   methods: readonly PaymentMethodInstructions[];
-  selected: ClientPaymentMethod;
+  selected: ClientPaymentMethod | null;
   onSelect: (method: ClientPaymentMethod) => void;
   legend: string;
 }
@@ -68,23 +70,12 @@ interface PickerProps {
 /** One labelled radio per method: arrow keys, Space and screen readers all work without any extra wiring. */
 export function MethodPicker({ methods, selected, onSelect, legend }: PickerProps) {
   const name = useId();
-  return (
-    <fieldset className="mb-4">
-      <legend className="mb-2 text-xs font-semibold" style={{ color: G.inkSoft }}>{legend}</legend>
-      <div className="inline-flex flex-wrap gap-2">
-        {methods.map((entry) => {
-          const active = entry.method === selected;
-          return (
-            <label key={entry.method} className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-5 text-sm font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
-              style={active ? { background: G.dark, color: G.paperText, border: `1px solid ${G.dark}`, outlineColor: G.accent } : { background: G.panel, color: G.inkSoft, border: `1px solid ${G.borderStrong}`, outlineColor: G.accent }}>
-              <input type="radio" className="sr-only" name={name} value={entry.method} checked={active} onChange={() => onSelect(entry.method)} />
-              {entry.label}
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
+  return <fieldset>
+    <legend className="sr-only">{legend}</legend>
+    <div className="doc-methods">{methods.map((entry) => <label key={entry.method} className="doc-method-option">
+      <input type="radio" name={name} value={entry.method} checked={entry.method === selected} onChange={() => onSelect(entry.method)} />{entry.label}
+    </label>)}</div>
+  </fieldset>;
 }
 
 interface DetailsProps {

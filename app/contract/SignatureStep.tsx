@@ -4,10 +4,12 @@
 // is signed until the last button is pressed.
 
 import { useCallback, useState } from "react";
-import { G } from "@/lib/portalTheme";
+import { C } from "@/lib/colors";
 import type { SignatureMethod } from "@/lib/contracts/constants";
 import { SignaturePad } from "./SignaturePad";
 import { failureMessage, signingApi, type SigningLink } from "./signingApi";
+
+const G = C.document;
 
 interface Props {
   link: SigningLink;

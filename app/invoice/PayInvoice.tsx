@@ -1,28 +1,24 @@
 "use client";
-// The top of the client's invoice when a payment is due: the amount, a Pay
-// invoice button beside it, and the panel that button opens with the studio's
-// payment details and the "I've sent my payment" report.
-//
-// Opening the panel, choosing a method, copying a detail and opening Venmo
-// send nothing anywhere. Only "Notify studio" files a report, and a report is
-// never a payment: the balance shown here changes only after the studio has
-// verified the money.
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { G } from "@/lib/portalTheme";
-import type { ClientPaymentMethod } from "@/lib/invoices/constants";
-import { formatLongDate } from "@/lib/invoices/document";
+import { C } from "@/lib/colors";
+import { CheckoutFrame } from "@/app/components/client-documents/CheckoutFrame";
+import { formatLongDate, type InvoiceDocumentPayment } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";
+import type { ClientPaymentMethod } from "@/lib/invoices/constants";
 import type { PublicPaymentReport, PublicPaymentReports } from "@/lib/invoices/paymentReports";
-import type { PaymentInstructions, PaymentMethodInstructions } from "@/lib/invoices/settings";
+import type { PaymentInstructions } from "@/lib/invoices/settings";
 import { MethodDetails, MethodPicker } from "./PaymentInstructions";
 import { ReportPayment } from "./ReportPayment";
 import { PAY_MODE_NOTES, PRACTICE_PAY_INTRO, type PayMode } from "./reportPaymentState";
 
+const G = C.document;
+const money = { fontVariantNumeric: "tabular-nums" } as const;
 export interface PayInvoiceProps {
   token: string;
   next: { label: string; amountCents: number; dueDate: string | null };
+  payments: InvoiceDocumentPayment[];
   overdue: boolean;
   outstandingCents: number;
   invoiceNumber: number;
@@ -32,7 +28,6 @@ export interface PayInvoiceProps {
   mode: PayMode;
 }
 
-const money = { fontFamily: G.mono, fontVariantNumeric: "tabular-nums" } as const;
 const STUDIO_TIME_ZONE = "America/Los_Angeles";
 const REFRESH_GAP_MS = 20_000;
 const METHOD_LABELS: Record<PublicPaymentReport["method"], string> = { zelle: "Zelle", venmo: "Venmo" };
@@ -94,74 +89,77 @@ function useReports(fromServer: PublicPaymentReports) {
   return [local ?? fromServer, setLocal] as const;
 }
 
-interface PanelProps extends Pick<PayInvoiceProps, "token" | "next" | "outstandingCents" | "invoiceNumber" | "businessName" | "instructions" | "mode"> {
-  id: string;
-  method: PaymentMethodInstructions;
-  reports: PublicPaymentReports;
+interface MethodStepProps extends PayInvoiceProps {
+  amountCents: number;
+  selected: ClientPaymentMethod | null;
   onSelect: (method: ClientPaymentMethod) => void;
   onReported: (reports: PublicPaymentReports) => void;
 }
 
-/** The studio's details for the chosen method, then the step that tells the studio the money was sent. */
-function PayPanel({ id, method, reports, onSelect, onReported, token, next, outstandingCents, invoiceNumber, businessName, instructions, mode }: PanelProps) {
-  const headingRef = useRef<HTMLHeadingElement | null>(null);
-  useEffect(() => { headingRef.current?.focus(); }, []);
+function MethodStep({ amountCents, selected, onSelect, onReported, ...props }: MethodStepProps) {
+  const { instructions, mode, businessName } = props;
+  const method = instructions.methods.find((entry) => entry.method === selected);
   const preview = mode === "draft_preview" || mode === "photographer_preview";
-  return (
-    <>
-      <div className="sxs-perforation" aria-hidden />
-      <section id={id} aria-labelledby={`${id}-heading`} className="p-6 sm:p-8">
-        <h2 id={`${id}-heading`} ref={headingRef} tabIndex={-1} className="text-base font-semibold outline-none" style={{ color: G.ink }}>How to pay</h2>
-        <p className="mb-4 mt-1 text-sm" style={{ color: G.inkSoft }}>
-          {mode === "practice" ? PRACTICE_PAY_INTRO : <>First send the payment in your own app. Then come back and tell {businessName}, under &ldquo;After you pay&rdquo; below.</>}
-        </p>
-        {preview && <p className="mb-4 rounded-lg px-3 py-2 text-xs font-semibold" style={{ background: G.inset, border: `1px solid ${G.insetBorder}`, color: G.inkSoft }}>{PAY_MODE_NOTES[mode]}</p>}
-        {instructions.methods.length > 1 && <MethodPicker methods={instructions.methods} selected={method.method} onSelect={onSelect} legend="Payment method" />}
-        <MethodDetails method={method} amountCents={next.amountCents} invoiceNumber={invoiceNumber} linksEnabled={!preview && mode !== "practice"} />
+  return <>
+    <div className="doc-card text-xl font-medium">Payment amount: {formatCents(amountCents)}</div>
+    <section className="doc-card">
+      {preview && <p className="mb-5 text-sm">{PAY_MODE_NOTES[mode]}</p>}
+      {mode === "practice" && <p className="mb-5 text-sm">{PRACTICE_PAY_INTRO}</p>}
+      <MethodPicker methods={instructions.methods} selected={selected} onSelect={onSelect} legend="Payment method" />
+      {method && <>
+        <h3 className="text-lg font-medium mt-8">Payment instructions</h3>
+        <div className="doc-instructions"><MethodDetails method={method} amountCents={amountCents} invoiceNumber={props.invoiceNumber} linksEnabled={!preview && mode !== "practice"} /></div>
         <div className="mt-5 space-y-2 text-sm" style={{ color: G.inkSoft }}>
-          {instructions.reference && <p>{instructions.reference}</p>}
-          {instructions.note && <p>{instructions.note}</p>}
-          <p>You pay in your own {instructions.methods.map((entry) => entry.label).join(" or ")} app. This page does not take payments, and opening the app does not tell the studio you paid.</p>
+          {instructions.reference && <p>{instructions.reference}</p>}{instructions.note && <p>{instructions.note}</p>}
+          <p>Send your payment in your own {method.label} app, then notify {businessName} below. Your invoice updates after the studio verifies the payment.</p>
         </div>
-        <ReportPayment token={token} methods={instructions.methods} selectedMethod={method.method} dueNowCents={next.amountCents}
-          outstandingCents={outstandingCents} businessName={businessName} mode={mode} reports={reports} onReported={onReported} />
-      </section>
-    </>
-  );
+        <ReportPayment token={props.token} methods={instructions.methods} selectedMethod={method.method} dueNowCents={amountCents}
+          outstandingCents={props.outstandingCents} businessName={businessName} mode={mode} reports={props.reports} onReported={onReported} />
+      </>}
+    </section>
+  </>;
+}
+
+function AmountStep({ payments, selectedCount, onSelect, amountCents, onContinue }: {
+  payments: PayInvoiceProps["next"][]; selectedCount: number; onSelect: (count: number) => void; amountCents: number; onContinue: () => void;
+}) {
+  return <>
+    <p className="doc-checkout-intro">{payments.length > 1 ? `Your remaining balance is split into ${payments.length} payments. Select a later payment to include the earlier payments too.` : "Review your payment amount below."}</p>
+    <fieldset><legend className="sr-only">Choose payments</legend><div className="doc-payment-options">
+      {payments.map((payment, index) => <label className="doc-payment-choice" key={index}>
+        <input type="checkbox" aria-label={`Payment ${index + 1}: ${payment.label}`} checked={index < selectedCount} onChange={() => onSelect(index < selectedCount ? Math.max(1, index) : index + 1)} />
+        <span>Payment {index + 1}</span><strong>{formatCents(payment.amountCents)}</strong>
+        <small>{payment.dueDate ? `Due ${formatLongDate(payment.dueDate)}` : "Due on receipt"}</small>
+      </label>)}
+    </div></fieldset>
+    <button className="gp-btn w-full sm:max-w-sm" onClick={onContinue}>Pay {formatCents(amountCents)}</button>
+  </>;
+}
+
+function PaymentCheckout({ props, onClose, onReported, active }: { active: boolean; props: PayInvoiceProps; onClose: () => void; onReported: (reports: PublicPaymentReports) => void }) {
+  const [step, setStep] = useState<"amount" | "method">("amount");
+  const [selectedCount, setSelectedCount] = useState(1);
+  const [selected, setSelected] = useState<ClientPaymentMethod | null>(null);
+  const remaining = props.payments.filter((payment) => payment.remainingCents > 0).map((payment) => ({ ...payment, amountCents: payment.remainingCents }));
+  const payments = remaining.length ? remaining : [props.next];
+  const amountCents = Math.min(props.outstandingCents, payments.slice(0, selectedCount).reduce((sum, payment) => sum + payment.amountCents, 0));
+  return <CheckoutFrame active={active} title={step === "amount" ? "Choose your payment amount" : "How would you like to pay?"} invoiceNumber={props.invoiceNumber} onBack={step === "amount" ? onClose : () => setStep("amount")}>
+    <div hidden={step !== "amount"}><AmountStep payments={payments} selectedCount={selectedCount} onSelect={setSelectedCount} amountCents={amountCents} onContinue={() => setStep("method")} /></div>
+    <div hidden={step !== "method"}><MethodStep {...props} amountCents={amountCents} selected={selected} onSelect={setSelected} onReported={onReported} /></div>
+  </CheckoutFrame>;
 }
 
 export function PayInvoice(props: PayInvoiceProps) {
-  const { next, overdue, outstandingCents, businessName, instructions } = props;
   const router = useRefreshOnReturn();
   const [reports, setReports] = useReports(props.reports);
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState(instructions.methods[0]?.method ?? null);
-  const panelId = useId();
-
-  const method = instructions.methods.find((entry) => entry.method === selected) ?? instructions.methods[0];
-  const due = next.dueDate ? `${overdue ? "Was due" : "Due by"} ${formatLongDate(next.dueDate)}` : "Due on receipt";
-  return (
-    <>
-      <section aria-label="Amount due" className="p-6 sm:p-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="gp-mono">Due now · {next.label}</p>
-            <p className="gp-display mt-1 text-4xl sm:text-6xl" style={money}>{formatCents(next.amountCents)}</p>
-            <p className="mt-2 text-sm" style={{ color: overdue ? G.red : G.inkSoft }}>{due}</p>
-          </div>
-          {method && (
-            <button type="button" className="gp-btn w-full sm:w-auto" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen((current) => !current)}>
-              Pay invoice · {formatCents(next.amountCents)}
-            </button>
-          )}
-        </div>
-        {!method && <p className="mt-4 text-sm" style={{ color: G.inkSoft }}>Payment details are on their way. {businessName} will send them to you directly; contact the studio if you need them now.</p>}
-        <ReportedPayments reports={reports} outstandingCents={outstandingCents} businessName={businessName} />
-      </section>
-      {method && open && (
-        <PayPanel {...props} id={panelId} method={method} reports={reports} onSelect={setSelected}
-          onReported={(fresh) => { setReports(fresh); router.refresh(); }} />
-      )}
-    </>
-  );
+  const [hasOpened, setHasOpened] = useState(false);
+  const { next, outstandingCents, businessName, instructions } = props;
+  return <section aria-label="Amount due" className="sxs-no-print">
+    <p className="sr-only">Due now · {next.label}. {formatCents(next.amountCents)}. {next.dueDate ? `Due by ${formatLongDate(next.dueDate)}` : "Due on receipt"}</p>
+    {instructions.methods.length ? <button className="gp-btn w-full" aria-label={`Pay invoice · ${formatCents(next.amountCents)}`} aria-expanded={open} onClick={() => { setHasOpened(true); setOpen(true); }}>Pay now</button>
+      : <p>Payment details are on their way. {businessName} will send them to you directly; contact the studio if you need them now.</p>}
+    <ReportedPayments reports={reports} outstandingCents={outstandingCents} businessName={businessName} />
+    {hasOpened && <PaymentCheckout active={open} props={{ ...props, reports }} onClose={() => setOpen(false)} onReported={(fresh) => { setReports(fresh); router.refresh(); }} />}
+  </section>;
 }

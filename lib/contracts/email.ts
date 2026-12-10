@@ -2,7 +2,9 @@
 // Every message is a draft the photographer can edit before it goes, except
 // the sign-in code, which is the one email a client asks for themselves.
 
-import { escapeHtml, practiceBannerRow, sessionPhrase } from "../invoices/email";
+import { C } from "../colors";
+import { documentEmailShell, emailButton, emailParagraphs, escapeHtml } from "../clientDocumentEmail";
+import { practiceBannerRow, sessionPhrase } from "../invoices/email";
 import { PRACTICE_NOTICE, practiceSubject } from "../practice/constants";
 import { CODE_MINUTES, type ContractEmailKind } from "./constants";
 import type { ContractDocument } from "./document";
@@ -10,7 +12,6 @@ import type { ContractDocument } from "./document";
 export interface ContractEmailDraft { kind: ContractEmailKind; subject: string; message: string }
 export interface ContractEmail { subject: string; message: string; to: string; html: string; text: string }
 
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 const BUTTONS: Record<ContractEmailKind, string> = {
   contract: "Review & Sign Contract", reminder: "Review & Sign Contract", signed: "View contract", completed: "View signed contract",
 };
@@ -62,38 +63,13 @@ function summaryRows(doc: ContractDocument): [string, string][] {
   return rows.filter((row): row is [string, string] => row !== null);
 }
 
-function paragraphs(message: string): string {
-  return message.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean)
-    .map((part) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#2b2724;">${escapeHtml(part).replace(/\n/g, "<br>")}</p>`).join("");
-}
-
-function shell(businessName: string, heading: string, inner: string, footer: string, practice = false): string {
-  return `<!doctype html><html><body style="margin:0;padding:0;background:#f4f1ec;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;padding:32px 12px;font-family:${FONT};">
-<tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6e0d7;">
-<tr><td style="background:#161316;padding:24px 32px;">
-<p style="margin:0;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#e8a04c;font-weight:700;">${escapeHtml(businessName)}</p>
-<p style="margin:6px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#f2efe9;">${escapeHtml(heading)}</p>
-</td></tr>
-${practiceBannerRow(practice)}${inner}
-<tr><td style="padding:0 32px 28px;"><p style="margin:0;font-size:12px;line-height:1.6;color:#8a837a;">${footer}</p></td></tr>
-</table>
-</td></tr></table></body></html>`;
-}
-
 function htmlBody(doc: ContractDocument, draft: ContractEmailDraft, linkUrl: string): string {
-  const rows = summaryRows(doc).map(([label, value]) => (
-    `<tr><td style="padding:8px 0;font-size:13px;color:#7a736b;border-top:1px solid #ece7e0;">${escapeHtml(label)}</td>`
-    + `<td align="right" style="padding:8px 0;font-size:14px;color:#1a1719;font-weight:600;border-top:1px solid #ece7e0;">${escapeHtml(value)}</td></tr>`
-  )).join("");
-  const inner = `<tr><td style="padding:28px 32px 8px;">${paragraphs(draft.message)}</td></tr>
-<tr><td style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr>
-<tr><td align="center" style="padding:28px 32px;">
-<a href="${escapeHtml(linkUrl)}" style="display:inline-block;background:#e8a04c;color:#1a1209;font-size:15px;font-weight:700;text-decoration:none;padding:13px 34px;border-radius:999px;">${escapeHtml(BUTTONS[draft.kind])}</a>
-</td></tr>`;
-  const contact = doc.business.contactEmail ? `Questions? Reply to this email or write to ${escapeHtml(doc.business.contactEmail)}.` : "Questions? Just reply to this email.";
-  return shell(doc.business.name, "Photography agreement", inner, `This link is private to you. Please do not forward it. ${contact}`, doc.practice);
+  const heading = draft.kind === "contract" || draft.kind === "reminder" ? "Your contract to review and sign" : doc.status === "completed" ? "Your signed contract" : "Your signature was received";
+  const summary = `${heading}<br><strong style="font-size:21px;">${escapeHtml(doc.client.name)} Contract</strong>`;
+  const inner = `<tr><td style="padding:0 30px;">${emailParagraphs(draft.message)}</td></tr>${emailButton(BUTTONS[draft.kind], linkUrl)}
+<tr><td align="center" style="padding:0 30px 40px;font-size:12px;line-height:1.7;color:${C.document.ink};">This link is private to you. Please do not forward it.</td></tr>`;
+  const contact = doc.business.contactEmail ? `Questions? Reply to this email or write to ${doc.business.contactEmail}.` : "Questions? Reply to this email.";
+  return documentEmailShell(doc.business.name, summary, inner, contact, practiceBannerRow(doc.practice));
 }
 
 function textBody(doc: ContractDocument, draft: ContractEmailDraft, linkUrl: string): string {
@@ -113,8 +89,8 @@ export function buildCodeEmail(businessName: string, code: string, to: string, p
   const plainSubject = `${code} is your code to sign with ${businessName}`;
   const subject = practice ? practiceSubject(plainSubject) : plainSubject;
   const message = `${practice ? `${PRACTICE_NOTICE} ` : ""}Your code to sign your photography agreement with ${businessName} is ${code}. It works for ${CODE_MINUTES} minutes. If you did not ask for it, you can ignore this email: nothing is signed without it.`;
-  const inner = `<tr><td style="padding:28px 32px 8px;">${paragraphs(`Enter this code on the contract page to confirm your email address:`)}
-<p style="margin:0 0 20px;font-family:'Courier New',monospace;font-size:34px;letter-spacing:0.3em;font-weight:700;color:#1a1719;">${escapeHtml(code)}</p>
-${paragraphs(`It works for ${CODE_MINUTES} minutes.`)}</td></tr>`;
-  return { subject, message, to, html: shell(businessName, "Your sign-in code", inner, "If you did not ask for this code, you can ignore this email: nothing is signed without it.", practice), text: message };
+  const inner = `<tr><td style="padding:28px 32px 8px;">${emailParagraphs(`Enter this code on the contract page to confirm your email address:`)}
+<p style="margin:0 0 20px;font-family:'Courier New',monospace;font-size:34px;letter-spacing:0.3em;font-weight:700;color:${C.document.ink};">${escapeHtml(code)}</p>
+${emailParagraphs(`It works for ${CODE_MINUTES} minutes.`)}</td></tr>`;
+  return { subject, message, to, html: documentEmailShell(businessName, "Your sign-in code", inner, "If you did not ask for this code, you can ignore this email: nothing is signed without it.", practiceBannerRow(practice)), text: message };
 }

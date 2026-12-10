@@ -3,6 +3,9 @@
 // the HTML from the same InvoiceDocument as the page and the PDF. Nothing
 // here sends anything.
 
+import { C } from "../colors";
+import { documentEmailShell, emailButton, emailParagraphs, escapeHtml } from "../clientDocumentEmail";
+export { escapeHtml } from "../clientDocumentEmail";
 import { formatLongDate, type InvoiceDocument } from "./document";
 import { PRACTICE_NOTICE, practiceSubject } from "../practice/constants";
 import { formatCents } from "./money";
@@ -21,12 +24,6 @@ export interface InvoiceEmail extends InvoiceEmailDraft {
   to: string;
   html: string;
   text: string;
-}
-
-const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ESCAPES[char]);
 }
 
 function dueLine(doc: InvoiceDocument): string {
@@ -78,7 +75,7 @@ export function invoiceEmailDraft(doc: InvoiceDocument, kind: InvoiceEmailKind):
 /** The banner a practice email carries above everything else. Shared with contract emails. */
 export function practiceBannerRow(practice: boolean): string {
   return practice
-    ? `<tr><td style="background:#fff4dc;padding:12px 32px;border-bottom:1px solid #f0d9a8;"><p style="margin:0;font-size:13px;line-height:1.5;font-weight:700;color:#7a4b00;">${escapeHtml(PRACTICE_NOTICE)}</p></td></tr>`
+    ? `<tr><td style="background:${C.document.accentBg};padding:12px 32px;border-bottom:1px solid ${C.document.accentBorder};"><p style="margin:0;font-size:13px;line-height:1.5;font-weight:700;color:${C.document.accent};">${escapeHtml(PRACTICE_NOTICE)}</p></td></tr>`
     : "";
 }
 
@@ -94,34 +91,12 @@ function summaryRows(doc: InvoiceDocument): [string, string][] {
   return rows.filter((row): row is [string, string] => row !== null);
 }
 
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
-
 function htmlBody(doc: InvoiceDocument, draft: InvoiceEmailDraft, linkUrl: string): string {
-  const paragraphs = draft.message.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean)
-    .map((part) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#2b2724;">${escapeHtml(part).replace(/\n/g, "<br>")}</p>`).join("");
-  const rows = summaryRows(doc).map(([label, value]) => (
-    `<tr><td style="padding:8px 0;font-size:13px;color:#7a736b;border-top:1px solid #ece7e0;">${escapeHtml(label)}</td>`
-    + `<td align="right" style="padding:8px 0;font-size:14px;color:#1a1719;font-weight:600;border-top:1px solid #ece7e0;">${escapeHtml(value)}</td></tr>`
-  )).join("");
-  const contact = doc.business.contactEmail ? `Questions? Reply to this email or write to ${escapeHtml(doc.business.contactEmail)}.` : "Questions? Just reply to this email.";
-  return `<!doctype html><html><body style="margin:0;padding:0;background:#f4f1ec;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;padding:32px 12px;font-family:${FONT};">
-<tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6e0d7;">
-<tr><td style="background:#161316;padding:24px 32px;">
-<p style="margin:0;font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#e8a04c;font-weight:700;">${escapeHtml(doc.business.name)}</p>
-<p style="margin:6px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#f2efe9;">Invoice #${doc.number}</p>
-</td></tr>
-${practiceBannerRow(doc.practice)}<tr><td style="padding:28px 32px 8px;">${paragraphs}</td></tr>
-<tr><td style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table></td></tr>
-<tr><td align="center" style="padding:28px 32px;">
-<a href="${escapeHtml(linkUrl)}" style="display:inline-block;background:#e8a04c;color:#1a1209;font-size:15px;font-weight:700;text-decoration:none;padding:13px 34px;border-radius:999px;">View invoice</a>
-</td></tr>
-<tr><td style="padding:0 32px 28px;">
-<p style="margin:0;font-size:12px;line-height:1.6;color:#8a837a;">${doc.practice ? escapeHtml(PRACTICE_NOTICE) : `Payments are made by Zelle or Venmo using the details on the invoice, and are confirmed by ${escapeHtml(doc.business.name)} once received.`} ${contact}</p>
-</td></tr>
-</table>
-</td></tr></table></body></html>`;
+  const due = doc.next ? dueLine(doc) : doc.settlement === "void" ? "Cancelled — nothing is owed." : receiptStanding(doc);
+  const summary = `Invoice #${doc.number}<br><strong style="font-size:22px;">${escapeHtml(formatCents(doc.totalCents))}</strong><br>${escapeHtml(due)}`;
+  const inner = `<tr><td style="padding:0 30px;">${emailParagraphs(draft.message)}</td></tr>${emailButton("View invoice", linkUrl)}`;
+  const contact = doc.business.contactEmail ? `Questions? Reply to this email or write to ${doc.business.contactEmail}.` : "Questions? Reply to this email.";
+  return documentEmailShell(doc.business.name, summary, inner, contact, practiceBannerRow(doc.practice));
 }
 
 function textBody(doc: InvoiceDocument, draft: InvoiceEmailDraft, linkUrl: string): string {

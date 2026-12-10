@@ -4,9 +4,11 @@
 // yields a short-lived grant that the signature is submitted with.
 
 import { useState } from "react";
-import { G } from "@/lib/portalTheme";
+import { C } from "@/lib/colors";
 import { CODE_DIGITS, CODE_MINUTES } from "@/lib/contracts/constants";
 import { failureMessage, signingApi, type SigningLink } from "./signingApi";
+
+const G = C.document;
 
 interface Props {
   link: SigningLink;

@@ -8,7 +8,7 @@
 // reports for one payment.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { G } from "@/lib/portalTheme";
+import { C } from "@/lib/colors";
 import type { ClientPaymentMethod } from "@/lib/invoices/constants";
 import { formatCents, parseMoneyToCents } from "@/lib/invoices/money";
 import type { PublicPaymentReports } from "@/lib/invoices/paymentReports";
@@ -17,6 +17,8 @@ import { MethodPicker } from "./PaymentInstructions";
 import {
   centsToAmountText, PAY_MODE_NOTES, PRACTICE_PAY_AFTER, reportAmountProblem, reportTextProblem, sendPaymentReport, type PayMode, type ReportRequest, type ReportResult,
 } from "./reportPaymentState";
+
+const G = C.document;
 
 type Failure = Extract<ReportResult, { ok: false }>;
 type Step = "idle" | "review" | "sent";
