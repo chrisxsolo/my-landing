@@ -19,7 +19,7 @@ import {
   calculatePaymentSchedule,
 } from "@/lib/pricingCatalog";
 import { getGroupRatePerPerson, graduationSessionPrice } from "@/lib/pricing";
-import { asksForShorterSession } from "@/lib/packageCatalog";
+import { asksForShorterSession, namesMiniPackage } from "@/lib/packageCatalog";
 import { resolvePlaybookKey } from "./sessionClassifier";
 import { resolveTravel, type TravelResolution } from "@/lib/travelResolution";
 
@@ -35,8 +35,9 @@ export type PricingFacts = {
   /** Add-on prices, only valid on top of a base. */
   addOnPrices: number[];
   /**
-   * Figures that explain a package without being one: a per-person breakdown
-   * of a group total. Quotable as stated, never summed with a base or an
+   * Figures that explain a package without being this client's price: a
+   * per-person breakdown of a group total, or the longer session beside the
+   * mini they asked for. Quotable as stated, never summed with a base or an
    * add-on. Absent for every service that has none.
    */
   informationalPrices?: number[];
@@ -193,21 +194,46 @@ function couplesFacts(
  * alone, as before. The 30-minute Engagement Mini is not on the website: it
  * is added only when the client's own words ask for a shorter session, so a
  * client looking at the standard session is never told about it.
+ *
+ * A client who asks for "your mini session" BY NAME has picked their session,
+ * so the mini becomes the one base price. Listing it second, as an option
+ * beside the 90-minute rate, is how a booked $350 mini was drafted and
+ * checked at $650. A question about length ("could we do 30 minutes?") has
+ * picked nothing yet and still gets both.
  */
 function engagementFacts(clientText: string): PricingFacts {
   const facts = couplesFacts("engagement");
   if (!asksForShorterSession(clientText)) return facts;
   const mini = PRICING_CATALOG.couples.engagementMini;
+  const full = PRICING_CATALOG.couples.packages.engagement;
   const weeks = mini.deliveryTurnaroundDays / 7;
   const images = mini.minimumImages === null
     ? "Do not promise a number of images for it: say they get the professionally edited images from the session."
     : `It includes ${mini.minimumImages}+ edited images.`;
+  const miniLine = `${mini.label}: ${money(mini.price)}, ${mini.durationMinutes} minutes, ${mini.locations} location and ${mini.outfits} outfit, delivered within ${weeks} weeks through ${mini.deliveryMethod}. ${images} Travel follows the same policy as any session.`;
+  const notProposal = `It is not a proposal rate: a surprise proposal is ${money(PRICING_CATALOG.couples.packages.proposal.price)}.`;
+
+  if (namesMiniPackage(clientText)) {
+    const [fullLine, ...addOnLines] = facts.lines;
+    return {
+      ...facts,
+      lines: [
+        miniLine,
+        `They asked for the mini by name, so the ${mini.label} is their session: the total, retainer and balance for this client are all based on ${money(mini.price)}, never on the ${full.label}. It is not listed on the website: do not call it a published package. ${notProposal}`,
+        `${fullLine} That is the longer option: mention it only if they ask for more time.`,
+        ...addOnLines,
+      ],
+      basePrices: [mini.price],
+      informationalPrices: [full.price],
+    };
+  }
+
   return {
     ...facts,
     lines: [
       ...facts.lines,
-      `${mini.label}: ${money(mini.price)}, ${mini.durationMinutes} minutes, ${mini.locations} location and ${mini.outfits} outfit, delivered within ${weeks} weeks through ${mini.deliveryMethod}. ${images} Travel follows the same policy as any session.`,
-      `They asked for a shorter session, so you may offer the ${mini.label}. It is not listed on the website: do not call it a published package, and do not bring it up again if they choose the ${PRICING_CATALOG.couples.packages.engagement.label}. It is not a proposal rate: a surprise proposal is ${money(PRICING_CATALOG.couples.packages.proposal.price)}.`,
+      miniLine,
+      `They asked for a shorter session, so you may offer the ${mini.label}. It is not listed on the website: do not call it a published package, and do not bring it up again if they choose the ${full.label}. ${notProposal}`,
     ],
     basePrices: [...facts.basePrices, mini.price],
   };

@@ -43,6 +43,19 @@ export function engagementBookingPackages(): CatalogPackage[] {
     .sort((a, b) => (a.durationMinutes ?? 0) - (b.durationMinutes ?? 0));
 }
 
+const MINI_PACKAGE_NAMED = /\bmini[\s-]+(?:session|package|shoot)\b/i;
+const ENGAGEMENT_MINI_LENGTH_NAMED = new RegExp(String.raw`\b${couples.engagementMini.durationMinutes}[\s-]*min`, "i");
+
+/** Whether the text asks for the mini as a package ("your mini session"); "our mini schnauzer" names nothing. */
+export function namesMiniPackage(text: string | null | undefined): boolean {
+  return MINI_PACKAGE_NAMED.test(text ?? "");
+}
+
+/** Whether the text names the engagement mini, as a package or by its length. */
+export function namesEngagementMini(text: string | null | undefined): boolean {
+  return namesMiniPackage(text) || ENGAGEMENT_MINI_LENGTH_NAMED.test(text ?? "");
+}
+
 const SHORTER_SESSION = /\bmini\b|\b30[\s-]*min|\bhalf(?:\s+an)?[\s-]+hour\b|\b(?:short(?:er)?|quick(?:er)?|brief|small(?:er)?)\s+(?:engagement\s+|couples?\s+|photo\s+)?(?:session|shoot|package|option)\b|\bsomething\s+(?:shorter|quicker|smaller)\b|\bless\s+time\b|\bshorter\s+than\b/i;
 
 /**

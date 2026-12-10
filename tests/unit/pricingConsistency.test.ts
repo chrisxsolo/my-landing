@@ -21,7 +21,7 @@ import { catalogSessionTotalCents } from "@/lib/paymentTotalInference";
 import { resolveContractPricing, type ExtractedPricing } from "@/lib/contractPricing";
 import { buildPricingFacts, buildTravelFact } from "@/lib/ai/businessFacts";
 import { buildQuoteInputForInquiry } from "@/lib/ai/inquiryQuote";
-import { authoritativeQuote } from "@/lib/ai/quotePricing";
+import { authoritativeQuote, checkDraftQuote } from "@/lib/ai/quotePricing";
 import { buildEmailContext } from "@/lib/ai/buildEmailContext";
 import { validateEmailDraft } from "@/lib/ai/validateEmailDraft";
 import { generateDraft } from "@/lib/ai/emailOperations";
@@ -197,6 +197,30 @@ describe("couples packages", () => {
     expect(resolveContractPricing(
       { sessionType, school: null, location: "Golden Gate Park", message }, { ...NO_PRICE, sessionPrice: price },
     )).toMatchObject({ status: "ok", total: price });
+  });
+
+  it("prices an engaged couple's mini session as the engagement mini, not the 90-minute session", () => {
+    const message = "My fiancée and I recently got engaged! We're interested in your mini session around sunset.";
+    expect(catalogSessionTotalCents({ session_type: "Couples Session", message, school: null, location: "Pier 7" }))
+      .toBe(couples.engagementMini.price * 100);
+    expect(catalogSessionTotalCents({ session_type: "Engagement", message: "our mini schnauzer is coming along", school: null, location: null }))
+      .toBe(couples.packages.engagement.price * 100);
+  });
+
+  it("makes the mini the rate-card price in Draft AI when an engaged couple asks for it by name", () => {
+    const { engagementMini: mini, packages: { engagement } } = couples;
+    const message = "My fiancée and I recently got engaged! We're interested in your mini session around sunset.";
+    const { input, facts } = buildQuoteInputForInquiry({ sessionType: "Couples Session", message, location: "Pier 7", people: "2" });
+    expect(facts.basePrices).toEqual([mini.price]);
+    // The price card shows the mini even under a draft that states the 90-minute price.
+    expect(authoritativeQuote(input, [engagement.price])?.total).toBe(mini.price);
+    expect(checkDraftQuote(`Your session total is $${engagement.price}.`, input).breakdown?.total).toBe(mini.price);
+    // The longer session may be named as an option without being flagged as an invented price.
+    expect(facts.informationalPrices).toEqual([engagement.price]);
+
+    // "Something shorter" names no package: both stay on offer, as before.
+    expect(buildPricingFacts({ sessionType: "Engagement", message: "do you have something shorter?" }).basePrices)
+      .toEqual([engagement.price, mini.price]);
   });
 
   it("matches the extension's flat rates", () => {

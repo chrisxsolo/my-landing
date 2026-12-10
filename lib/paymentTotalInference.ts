@@ -1,5 +1,6 @@
 import { COUPLES_PACKAGES, detectGraduationDurationMinutes, graduationSessionPrice } from "./pricing";
 import { PRICING_CATALOG, inferTotalFromRetainer } from "./pricingCatalog";
+import { namesEngagementMini } from "./packageCatalog";
 import { classifySession, type PlaybookKey } from "./ai/sessionClassifier";
 import { detectSchoolsInText } from "./schoolDetection";
 import { resolveTravel, travelFeeAmount } from "./travelResolution";
@@ -123,6 +124,10 @@ export function catalogSessionTotalCents(inquiry: PaymentTotalInquiry | null | u
   if (service === "elopement") return 0;
 
   if (service === "family") return familyRate(text) * 100;
+
+  // An engaged couple who asks for the mini booked the 30-minute Engagement
+  // Mini, not the 90-minute session: the same rule the invoice draft follows.
+  if (service === "engagement" && namesEngagementMini(text)) return PRICING_CATALOG.couples.engagementMini.price * 100;
 
   const fixed = service ? FIXED_RATES[service] : undefined;
   if (fixed) return fixed * 100;

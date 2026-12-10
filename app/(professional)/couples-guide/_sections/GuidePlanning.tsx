@@ -1,7 +1,8 @@
 // Couples guide hub — best locations (section 3), what to wear (4), best time
 // (5), and how I help couples pose (6). Server component. Locations are only
-// published guides (lib/couplesGuide/featuredLocations), so no link here can
-// point at a noindex page or a guide that doesn't exist.
+// published guides (lib/couplesGuide/featuredLocations) — places with a real
+// couples session behind them — so no link here can point at a noindex page or
+// a guide that doesn't exist.
 
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
@@ -21,8 +22,9 @@ export function LocationsSection({ locations }: { locations: FeaturedCouplesLoca
         <h2 id="locations-title" className="cg-h2" data-reveal>Best locations for couples photography</h2>
         <p className="fg-prose-lead" data-reveal>
           The right spot depends on the two of you: the mood you want, how much privacy you&rsquo;d like, and whether
-          you&rsquo;re drawn to coastline, gardens, or trees. These are the couples locations with full guides — light,
-          crowds, what to wear, and where I like to shoot at each.
+          you&rsquo;re drawn to coastline, city views, or trees. Every location below is somewhere I&rsquo;ve
+          photographed a couples session, and each guide is written from that shoot: the light, the crowds, what the
+          couple wore, and where we stood.
         </p>
         {locations.length > 0 && (
           <div className="fg-locs">
@@ -109,8 +111,10 @@ export function BestTimeSection() {
         </div>
         <p className="fg-note">
           Every location lights differently. Wooded paths get dark sooner under the trees, so those sessions often start a
-          little earlier; open beaches and west-facing coastline hold the light right up to sunset. Sunset times shift a
-          lot through the year, so I set your start time once we&rsquo;ve picked a date and spot.
+          little earlier; open beaches and west-facing coastline hold the light right up to sunset. That&rsquo;s why a
+          two-stop session often begins at Lovers&rsquo; Lane and ends at the water. Weather counts too: when rain was
+          forecast for a Crissy Field proposal, I moved the start earlier and we finished under a clear umbrella. Sunset
+          times shift a lot through the year, so I set your start time once we&rsquo;ve picked a date and spot.
         </p>
         <p className="cg-more">
           <Link href="/couples-guide/best-time-for-couples-photos" className="fg-inline-link">Read the full guide to timing and light →</Link>

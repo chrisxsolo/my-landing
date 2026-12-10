@@ -9,6 +9,10 @@
 // counts, turnaround, outfit allowances). Those live on the couples pricing page
 // and the FAQ, which pull from PRICING_CATALOG; this page links there instead of
 // restating numbers. Mirrors lib/familyGuide/supporting.ts.
+//
+// Location and outfit examples name only places with a published couples session
+// (see lib/couplesGuide/locations and the database guides) and describe what those
+// couples actually wore and did.
 
 export type SupportingSection = {
   h2: string;
@@ -47,13 +51,13 @@ export const SUPPORTING_TOPICS: Record<string, SupportingTopic> = {
         h2: "Coordinate, don't match",
         paras: [
           "Identical outfits tend to look staged. Coordinating reads more natural: choose a palette of two or three colors that sit well together, then let each of you wear a different piece within it. Think of your outfits as complementing each other rather than matching.",
-          "Soft neutrals and earth tones — cream, sand, sage, denim, muted blues, warm browns — photograph beautifully against Bay Area greenery, stone, and shoreline. A little gentle contrast keeps you both distinct rather than blending together.",
+          "Soft neutrals and earth tones — white, cream, tan, rust, warm browns — are what most couples in my portfolio wore, and they photograph beautifully against Bay Area greenery, stone, and shoreline. A little contrast keeps you both distinct: a white dress next to a dark brown jacket at Pier 7, or a rust top next to a linen shirt at Mori Point.",
         ],
       },
       {
         h2: "Dress for the location",
         paras: [
-          "The setting changes what works. Clean architectural backdrops like the Legion of Honor or the Palace of Fine Arts suit slightly more elevated, structured outfits. Beach and waterfront spots like Ocean Beach or Crissy Field lean casual and windblown. A wooded spot like Lovers' Lane sits nicely with soft, earthy textures.",
+          "The setting changes what works. Against the columns at the Palace of Fine Arts, black, white, and cream stood out from the warm stone. On the lawn and beach at Crissy Field, a floral maxi dress moved well in the breeze. In the eucalyptus at Lovers' Lane, a white sundress with burgundy and khaki fit the earthy tones. On the sand at Shark Fin Cove, white dresses and linen caught the golden light.",
           "If you're unsure, tell me where we're shooting and I'm happy to point you toward a palette that flatters the scenery.",
         ],
       },
@@ -99,7 +103,7 @@ export const SUPPORTING_TOPICS: Record<string, SupportingTopic> = {
       {
         h2: "Choose a location and a mood",
         paras: [
-          "Start with the feeling you want — elegant and classic, playful and casual, cinematic and moody, or quiet and intimate — then pick a setting that fits. The couples location guides walk through what each San Francisco spot does best, and we'll choose together based on your personalities and visual goals.",
+          "Start with the feeling you want — elegant and classic, playful and casual, cinematic and moody, or quiet and intimate — then pick a setting that fits. The couples location guides are each written from a session I photographed there, so you can see what a spot actually looks like before you choose.",
           "If this session marks an anniversary, an engagement, or another milestone, let me know — it helps me plan the pacing and the kinds of moments we focus on.",
         ],
       },
@@ -123,7 +127,7 @@ export const SUPPORTING_TOPICS: Record<string, SupportingTopic> = {
         h2: "Allow time and check the weather",
         paras: [
           "Build in a buffer for parking and walking to the meeting point so you arrive unhurried — rushing sets a frazzled tone. I'll send the exact meeting spot beforehand so there's no guessing on the day.",
-          "Check the forecast the day before and dress for temperature and wind. Fog isn't a problem — it often becomes a soft, romantic part of the photos. If conditions look genuinely bad, we'll talk and make a plan together.",
+          "Check the forecast the day before and dress for temperature and wind. Cloud isn't a problem — overcast light is soft and even. If rain is likely, I'll suggest a new start time; for a proposal at Crissy Field I moved the session earlier, and when a light drizzle arrived near the end we finished under a clear umbrella.",
         ],
       },
       {
@@ -166,7 +170,7 @@ export const SUPPORTING_TOPICS: Record<string, SupportingTopic> = {
         h2: "A guided, relaxed shoot",
         paras: [
           "You don't need to know how to pose — that's my job. I direct where to stand, simple things to do, and small prompts that get you interacting, so it feels like spending time together rather than performing. That's usually when the most natural expressions and genuine moments show up.",
-          "It's a mix, not one note: some classic looking-at-the-camera portraits, some walking and movement, some playful frames, and some quiet, close moments. If you're camera-shy, that's completely normal and something I plan around.",
+          "It's a mix, not one note: some classic looking-at-the-camera portraits, some walking and movement, playful frames like a lift, a dip, or a piggyback, and some quiet, close moments. If you're camera-shy, that's completely normal and something I plan around — some of the couples in my portfolio had never done a photoshoot together.",
         ],
       },
       {
@@ -206,14 +210,14 @@ export const SUPPORTING_TOPICS: Record<string, SupportingTopic> = {
       {
         h2: "Fog, wind, and the seasons",
         paras: [
-          "San Francisco weather is its own variable. Summer often brings afternoon fog and wind near the water, while fall frequently delivers some of the clearest, calmest evenings of the year. Fog isn't a problem — at the coast and the bridge it can become a soft, romantic part of the photos.",
+          "San Francisco weather is its own variable. Summer often brings afternoon fog and wind near the water, while fall frequently delivers some of the clearest, calmest evenings of the year. Cloud isn't a problem: at Pier 7 an evening that started grey turned gold once the sun dipped under the cloud line, and at Crissy Field the Golden Gate Bridge stayed vivid against an overcast sky.",
           "Sunset times shift through the year, so golden-hour sessions start earlier in fall and winter and later in summer. We factor the season's sunset into the start time when we plan.",
         ],
       },
       {
         h2: "Crowds and privacy",
         paras: [
-          "Light isn't the only consideration — privacy matters too, especially if you feel self-conscious. Popular spots like the Palace of Fine Arts and Crissy Field are calmer on weekday mornings and evenings than on sunny weekends. We balance good light against how busy a location is likely to be.",
+          "Light isn't the only consideration — privacy matters too, especially if you feel self-conscious. The Palace of Fine Arts was busy on the weekend I photographed a couple there, so we worked inside the colonnade where fewer people pass through. Lovers' Lane on a weekday was quiet, and Crissy Field was calmer by early evening. We balance good light against how busy a location is likely to be.",
         ],
       },
       {

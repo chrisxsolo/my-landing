@@ -47,7 +47,7 @@ export const FAQS: FAQGroup[] = [
       },
       {
         q: "What happens if it rains?",
-        a: "Light overcast is genuinely beautiful for couples photos — it gives soft, even, flattering light. Heavy rain is the main reason to move a session. If the forecast looks bad, we'll talk ahead of time and agree on a plan together, whether that's adjusting the timing or picking a new date.",
+        a: "Light overcast is genuinely beautiful for couples photos — it gives soft, even, flattering light. Heavy rain is the main reason to move a session. If the forecast looks bad, we'll talk ahead of time and agree on a plan together, whether that's adjusting the timing or picking a new date. For one Crissy Field proposal I moved the start earlier to stay ahead of the rain, and a clear umbrella covered the light drizzle at the end.",
       },
       {
         q: "What happens if San Francisco is foggy?",
@@ -117,7 +117,7 @@ export const FAQS: FAQGroup[] = [
       },
       {
         q: "Can we use two locations?",
-        a: `Sometimes — it depends on the session length and how close the spots are. An additional nearby location can be added (${formatCurrency(couples.addOns.extraLocation.price)}), and engagement sessions are built with one to two nearby locations in mind. Tell me the spots you're considering and I'll let you know what's realistic in the time.`,
+        a: `Sometimes — it depends on the session length and how close the spots are. An additional nearby location can be added (${formatCurrency(couples.addOns.extraLocation.price)}), and engagement sessions are built with one to two nearby locations in mind. Tell me the spots you're considering and I'll let you know what's realistic in the time. A pairing that has worked well: Lovers' Lane first, then Crissy Field or Pier 7 for sunset.`,
       },
       {
         q: "What should we wear?",

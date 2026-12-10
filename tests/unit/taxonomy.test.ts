@@ -70,9 +70,9 @@ describe("taxonomy validators", () => {
     // checked where the DB is reachable (generation + publish preflight)
     expect(isGuideLocationKey("family", "shark-fin-cove-santa-cruz")).toBe(true);
     expect(isGuideLocationKey("family", "Not A Key")).toBe(false);
-    expect(isGuideLocationKey("grad", "legion-of-honor")).toBe(false);
-    expect(isStaticGuideLocationKey("couples", "legion-of-honor")).toBe(true);
-    expect(isStaticGuideLocationKey("family", "legion-of-honor")).toBe(false);
+    expect(isGuideLocationKey("grad", "baker-beach")).toBe(false);
+    expect(isStaticGuideLocationKey("portrait", "baker-beach")).toBe(true);
+    expect(isStaticGuideLocationKey("family", "baker-beach")).toBe(false);
   });
 });
 

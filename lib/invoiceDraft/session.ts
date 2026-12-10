@@ -7,6 +7,7 @@ import {
   COUPLES_PACKAGES, GRAD_PACKAGES, GROUP_MAX_PEOPLE, MINI_MAX_PEOPLE,
   graduationPackageFor, graduationSessionLabel, graduationSessionPrice, includedMinutesFor, isHeadcountPriced,
 } from "../pricing";
+import { namesEngagementMini } from "../packageCatalog";
 import { PRICING_CATALOG } from "../pricingCatalog";
 import { SUPPORTED_SOLO_MINUTES, choosePackage } from "./packageEvidence";
 import { NO_PACKAGE, type PackageEvidence, type SessionFacts } from "./types";
@@ -230,8 +231,6 @@ export function resolveSession(
 }
 
 const ENGAGEMENT_PACKAGES = [PRICING_CATALOG.couples.engagementMini, PRICING_CATALOG.couples.packages.engagement] as const;
-/** The mini named as a package or by its length; "our mini schnauzer" names nothing. */
-const ENGAGEMENT_MINI_NAMED = new RegExp(String.raw`\bmini[\s-]+(?:session|package|shoot)\b|\b${PRICING_CATALOG.couples.engagementMini.durationMinutes}[\s-]*min`, "i");
 
 const engagementOption = (pkg: (typeof ENGAGEMENT_PACKAGES)[number]): BaseOption => ({ label: `${pkg.label} (${pkg.durationMinutes} min)`, baseCents: pkg.price * 100 });
 
@@ -252,7 +251,7 @@ function resolveEngagement(people: number, text: string, packageFromEmail: Packa
     return open("The email thread does not settle the engagement session length. Confirm which package was booked before filling.");
   }
   const agreed = packageFromEmail.status === "selected" ? packageFromEmail.minutes : null;
-  const fromInquiry = agreed === null && ENGAGEMENT_MINI_NAMED.test(text);
+  const fromInquiry = agreed === null && namesEngagementMini(text);
   const pkg = agreed === null
     ? ENGAGEMENT_PACKAGES[fromInquiry ? 0 : 1]
     : ENGAGEMENT_PACKAGES.find((candidate) => candidate.durationMinutes === agreed);
