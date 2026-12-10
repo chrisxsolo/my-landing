@@ -7,6 +7,7 @@ export const INVOICE_SCHEDULE_TABLE = "invoice_schedule";
 export const INVOICE_EVENTS_TABLE = "invoice_events";
 export const INVOICE_EMAILS_TABLE = "invoice_emails";
 export const INVOICE_SETTINGS_TABLE = "invoice_settings";
+export const INVOICE_PAYMENT_REPORTS_TABLE = "invoice_payment_reports";
 export const LEDGER_TABLE = "payments";
 
 export const INVOICE_STORED_STATUSES = ["draft", "sent", "void"] as const;
@@ -51,6 +52,20 @@ export type InvoicePaymentMethod = (typeof INVOICE_PAYMENT_METHODS)[number];
 /** The methods a client can be given instructions for. */
 export const CLIENT_PAYMENT_METHODS = ["zelle", "venmo"] as const;
 export type ClientPaymentMethod = (typeof CLIENT_PAYMENT_METHODS)[number];
+
+/** The ledger's spelling of each method a client can pay by. */
+export const LEDGER_METHOD_FOR: Record<ClientPaymentMethod, InvoicePaymentMethod> = { zelle: "Zelle", venmo: "Venmo" };
+
+/**
+ * Where a client's "I've sent my payment" report stands. Its own vocabulary on
+ * purpose: a report is a claim, never one of the invoice or ledger statuses.
+ */
+export const PAYMENT_REPORT_STATUSES = ["pending", "verified", "dismissed"] as const;
+export type PaymentReportStatus = (typeof PAYMENT_REPORT_STATUSES)[number];
+
+/** Where the studio's email about a report stands. */
+export const PAYMENT_REPORT_NOTICE_STATUSES = ["queued", "sending", "sent", "failed", "exhausted"] as const;
+export type PaymentReportNoticeStatus = (typeof PAYMENT_REPORT_NOTICE_STATUSES)[number];
 
 /** $100,000, the same ceiling the invoice draft uses. */
 export const MAX_INVOICE_CENTS = 10_000_000;

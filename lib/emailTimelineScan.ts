@@ -14,6 +14,7 @@ import {
   normalizeClientSessionStatus,
   type ClientSessionStatus,
 } from "@/lib/clientSessions";
+import { excludePaymentReportNotices } from "@/lib/paymentReportNotice";
 
 const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const MAX_EMAILS_PER_CLIENT = 12;
@@ -89,7 +90,7 @@ export type ThreadEntry = { index: number; iso: string; direction: string; subje
  */
 async function fetchClientThread(auth: string, clientEmail: string): Promise<ThreadEntry[]> {
   const searchRes = await fetch(
-    `${GMAIL_API}/messages?q=${encodeURIComponent(`from:${clientEmail} OR to:${clientEmail}`)}&maxResults=20`,
+    `${GMAIL_API}/messages?q=${encodeURIComponent(excludePaymentReportNotices(`from:${clientEmail} OR to:${clientEmail}`))}&maxResults=20`,
     { headers: { Authorization: auth } },
   );
   if (!searchRes.ok) throw new Error(`Gmail thread search failed (${searchRes.status})`);

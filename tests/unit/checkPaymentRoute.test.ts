@@ -3,12 +3,15 @@
 // application error and writes NOTHING — it must never become "unpaid".
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { buildPaymentReportNotice } from "@/lib/invoices/paymentReportNotifications";
 
 const mocks = vi.hoisted(() => ({
   claudeText: "",
   claudeError: null as Error | null,
   claudeUserContent: "",
   searchQueries: [] as string[],
+  // What every Gmail search finds, by message id.
+  searchIds: ["msg1"] as string[],
   updates: [] as { table: string; values: Record<string, unknown> }[],
   conditionalUpdates: [] as { table: string; values: Record<string, unknown> }[],
   upserts: [] as { table: string; values: Record<string, unknown> }[],
@@ -70,6 +73,17 @@ vi.mock("@anthropic-ai/sdk", () => ({
   },
 }));
 
+// The studio's own email about a client's payment report, exactly as it is built.
+const REPORT_NOTICE = buildPaymentReportNotice(
+  {
+    id: "44444444-4444-4444-8444-444444444444", invoice_id: "11111111-1111-4111-8111-111111111111", idempotency_key: "33333333-3333-4333-8333-333333333333",
+    method: "venmo", amount_cents: 20000, payer_name: "Jane Doe", reference: "", status: "pending", reported_at: "2027-03-10T20:05:00Z", reviewed_at: null,
+    reviewed_by: null, review_note: null, payment_id: null, notification_status: "sending", notification_attempts: 1,
+    notification_next_attempt_at: "2027-03-10T20:05:00Z", notification_lease_until: null, notification_sent_at: null, notification_provider_id: null, notification_error: null,
+  },
+  { id: "11111111-1111-4111-8111-111111111111", invoice_number: 2001, client_name: "Jane Doe" },
+);
+
 const PLAIN_BODY = Buffer.from("Hi Chris! I just sent the deposit via Venmo — $200.", "utf-8")
   .toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
 
@@ -87,9 +101,21 @@ vi.stubGlobal("fetch", async (url: string | URL) => {
       },
     });
   }
+  if (u.includes("/messages/notice1")) {
+    return Response.json({
+      payload: {
+        mimeType: "text/plain",
+        headers: [
+          { name: "From", value: "SoloXSnaps <hello@soloxsnaps.com>" },
+          { name: "Subject", value: REPORT_NOTICE.subject },
+        ],
+        body: { data: Buffer.from(REPORT_NOTICE.text, "utf-8").toString("base64url") },
+      },
+    });
+  }
   if (u.includes("/messages?q=")) {
     mocks.searchQueries.push(decodeURIComponent(u.split("?q=")[1].split("&")[0]));
-    return Response.json({ messages: [{ id: "msg1" }] });
+    return Response.json({ messages: mocks.searchIds.map((id) => ({ id })) });
   }
   return new Response("not found", { status: 404 });
 });
@@ -108,6 +134,7 @@ beforeEach(() => {
   mocks.claudeError = null;
   mocks.claudeUserContent = "";
   mocks.searchQueries.length = 0;
+  mocks.searchIds = ["msg1"];
   mocks.updates.length = 0;
   mocks.conditionalUpdates.length = 0;
   mocks.upserts.length = 0;
@@ -119,6 +146,39 @@ beforeEach(() => {
 });
 
 describe("POST /api/check-payment", () => {
+  it("never reads the studio's own payment-report notice as evidence of a payment", async () => {
+    // The only thing in the inbox about this client is the notice: a client's unverified claim, relayed by this site.
+    mocks.searchIds = ["notice1"];
+    mocks.claudeText = '{"paid": true, "amount": "$200", "method": "Venmo", "note": "Client reported a Venmo payment"}';
+    const res = await callRoute();
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json).toMatchObject({ paid: false, note: "No readable email content found." });
+    expect(mocks.claudeUserContent).toBe("");
+    expect(mocks.updates).toHaveLength(0);
+    expect(mocks.upserts).toHaveLength(0);
+    expect(mocks.inserts).toHaveLength(0);
+  });
+
+  it("leaves the notice out of what the model reads when real mail is there too", async () => {
+    mocks.searchIds = ["msg1", "notice1"];
+    mocks.claudeText = '{"paid": false, "amount": null, "method": null, "note": "Nothing conclusive"}';
+    await callRoute();
+    expect(mocks.claudeUserContent).toContain("I just sent the deposit");
+    expect(mocks.claudeUserContent).not.toContain("Client reported payment");
+    expect(mocks.claudeUserContent).not.toContain("soloxsnaps-unverified-payment-report");
+  });
+
+  it("excludes the notice from every search that is not limited to a payment provider's address", async () => {
+    mocks.claudeText = '{"paid": false, "amount": null, "method": null, "note": "Nothing"}';
+    await callRoute();
+    // Searches limited to a provider's own sending domain cannot return the studio's notice.
+    const open = mocks.searchQueries.filter((query) => !query.startsWith("from:("));
+    expect(open.length).toBeGreaterThanOrEqual(3);
+    for (const query of open) expect(query, query).toContain('-subject:"client reported payment" -"soloxsnaps-unverified-payment-report"');
+  });
+
   it("returns 502 and writes nothing when the model output is unparseable", async () => {
     mocks.claudeText = "I'm sorry, I couldn't determine the payment status from these emails.";
     const res = await callRoute();

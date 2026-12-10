@@ -34,6 +34,7 @@ import {
 } from "@/lib/paymentSyncShared";
 import { PIXIESET_NOTICE_FROM_QUERY } from "@/lib/providerDocumentEvents";
 import { paymentFingerprint } from "@/lib/paymentFingerprint";
+import { excludePaymentReportNotices, isPaymentReportNotice } from "@/lib/paymentReportNotice";
 import { autoConfirmStaged, mergeAutoConfirm, type AutoConfirmOutcome } from "@/lib/paymentAutoConfirm";
 
 export const dynamic = "force-dynamic";
@@ -146,8 +147,12 @@ async function fetchMessage(id: string, auth: string): Promise<{ id: string; con
     const { text, html } = extractContent(msg.payload ?? {});
     const content = text || stripHtml(html) || msg.snippet || "";
 
-    // Real send date: prefer the Date header, fall back to internalDate (epoch ms)
     const headers = msg.payload?.headers ?? [];
+    // The studio's own "client says they paid" notice is a claim, never evidence: it is read as an empty message.
+    const subject = headers.find(h => h.name.toLowerCase() === "subject")?.value ?? "";
+    if (isPaymentReportNotice({ subject, text: content })) return { id, content: "", sentAt: "" };
+
+    // Real send date: prefer the Date header, fall back to internalDate (epoch ms)
     const dateHeader = headers.find(h => h.name.toLowerCase() === "date")?.value ?? "";
     let sentAt = "";
     if (dateHeader) {
@@ -444,9 +449,9 @@ async function syncPayments(req: NextRequest) {
   let failedClientSearches = 0;
   for (const inq of stillUnpaid) {
     const [threadIds, paymentMentionIds] = await Promise.all([
-      searchMessageIds(withGmailMonthFilter(`from:${inq.email} OR to:${inq.email}`, syncMonth), auth, 10),
+      searchMessageIds(excludePaymentReportNotices(withGmailMonthFilter(`from:${inq.email} OR to:${inq.email}`, syncMonth)), auth, 10),
       searchMessageIds(
-        withGmailMonthFilter(`"${inq.name}" (paid OR payment OR deposit OR venmo OR zelle OR "cash app" OR sent)`, syncMonth),
+        excludePaymentReportNotices(withGmailMonthFilter(`"${inq.name}" (paid OR payment OR deposit OR venmo OR zelle OR "cash app" OR sent)`, syncMonth)),
         auth, 5
       ),
     ]);

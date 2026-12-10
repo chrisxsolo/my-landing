@@ -9,6 +9,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { extractEmailText, type GmailMimePart } from "@/lib/gmailBodyText";
+import { excludePaymentReportNotices } from "@/lib/paymentReportNotice";
 
 const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
 const MAX_THREAD_EMAILS = 15;
@@ -57,7 +58,7 @@ Use null for any field you cannot determine.`;
 
 async function fetchThreadContext(auth: string, email: string): Promise<string> {
   const searchRes = await fetch(
-    `${GMAIL_API}/messages?q=${encodeURIComponent(`from:${email} OR to:${email}`)}&maxResults=20`,
+    `${GMAIL_API}/messages?q=${encodeURIComponent(excludePaymentReportNotices(`from:${email} OR to:${email}`))}&maxResults=20`,
     { headers: { Authorization: auth } },
   );
   if (!searchRes.ok) return "";

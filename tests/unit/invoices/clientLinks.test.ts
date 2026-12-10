@@ -174,6 +174,34 @@ describe("what a client is shown", () => {
     ]);
   });
 
+  it("never calls an invoice paid because no next payment could be worked out", async () => {
+    const db = database([invoice({})]);
+    const opened = await resolveInvoiceLink(db, invoiceLinkPath(invoice({})).split("/").pop() as string, false, NOW);
+    if (opened.access !== "granted") throw new Error("expected the link to open");
+    // The same invoice with its schedule gone: a balance, and no installment to ask for.
+    const noSchedule = buildInvoiceDocument({ ...opened.record, schedule: [] }, settings, "2027-03-10");
+    expect(noSchedule).toMatchObject({ settlement: "schedule_missing", next: null, outstandingCents: 32500, status: "partially_paid" });
+    const draft = buildInvoiceDocument({ ...opened.record, invoice: { ...opened.record.invoice, status: "draft" }, schedule: [], payments: [] }, settings, "2027-03-10");
+    expect(draft).toMatchObject({ preview: true, settlement: "schedule_missing", next: null, outstandingCents: 65000, paidCents: 0 });
+    expect(draft.statusLabel).not.toMatch(/paid in full/i);
+  });
+
+  it("asks for the next installment capped at the balance, then says settled, void or nothing due", async () => {
+    const opened = await resolveInvoiceLink(database([invoice({})]), invoiceLinkPath(invoice({})).split("/").pop() as string, false, NOW);
+    if (opened.access !== "granted") throw new Error("expected the link to open");
+    const { record } = opened;
+    const unpaid = buildInvoiceDocument({ ...record, payments: [] }, settings, "2027-03-10");
+    expect(unpaid).toMatchObject({ settlement: "payment_due", next: { label: "Initial retainer", amountCents: 32500 } });
+    const settled = buildInvoiceDocument({ ...record, payments: [{ ...record.payments[0], amount_cents: 65000 }] }, settings, "2027-03-10");
+    expect(settled).toMatchObject({ settlement: "settled", next: null, outstandingCents: 0, statusLabel: "Paid" });
+    const voided = buildInvoiceDocument({ ...record, invoice: { ...record.invoice, status: "void" } }, settings, "2027-03-10");
+    expect(voided).toMatchObject({ settlement: "void", next: null });
+    // Nothing is left to pay on a cancelled invoice, so it lists no installment as unpaid or overdue.
+    expect(voided.payments).toEqual([]);
+    const free = buildInvoiceDocument({ ...record, invoice: { ...record.invoice, total_cents: 0, subtotal_cents: 0 }, schedule: [], payments: [] }, settings, "2027-03-10");
+    expect(free).toMatchObject({ settlement: "nothing_due", next: null, statusLabel: "No payment due", outstandingCents: 0 });
+  });
+
   it("carries nothing internal", async () => {
     const opened = await resolveInvoiceLink(database([invoice({})]), invoiceLinkPath(invoice({})).split("/").pop() as string, false, NOW);
     if (opened.access !== "granted") throw new Error("expected the link to open");

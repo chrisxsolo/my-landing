@@ -23,7 +23,7 @@ const document = (over: Partial<InvoiceDocument> = {}): InvoiceDocument => ({
     { label: "Initial retainer", amountCents: 37500, remainingCents: 0, dueDate: "2027-03-12", status: "paid", statusLabel: "Paid", receivedOn: "2027-03-11" },
     { label: "Remaining balance", amountCents: 37500, remainingCents: 37500, dueDate: "2027-06-12", status: "unpaid", statusLabel: "Unpaid", receivedOn: null },
   ],
-  next: { label: "Remaining balance", amountCents: 37500, dueDate: "2027-06-12" },
+  settlement: "payment_due", next: { label: "Remaining balance", amountCents: 37500, dueDate: "2027-06-12" },
   notes: "Thank you for booking! A 50% non-refundable retainer reserves your session → the balance is due on or before the session date.",
   instructions: {
     methods: [
@@ -52,8 +52,16 @@ describe("invoice PDF", () => {
   });
 
   it("draws void and draft invoices without failing", async () => {
-    await expect(renderInvoicePdf(document({ status: "void", statusLabel: "Void", next: null }))).resolves.toBeInstanceOf(Uint8Array);
+    await expect(renderInvoicePdf(document({ status: "void", statusLabel: "Void", settlement: "void", next: null }))).resolves.toBeInstanceOf(Uint8Array);
     await expect(renderInvoicePdf(document({ preview: true, payments: [], lines: [] }))).resolves.toBeInstanceOf(Uint8Array);
+  });
+
+  it("draws every settlement, including a balance with no schedule and an invoice with nothing due", async () => {
+    const noSchedule = { settlement: "schedule_missing" as const, next: null, payments: [] };
+    for (const over of [noSchedule, { ...noSchedule, preview: true }, { settlement: "nothing_due" as const, next: null, statusLabel: "No payment due", totalCents: 0, outstandingCents: 0, paidCents: 0 }, { settlement: "settled" as const, next: null, outstandingCents: 0 }]) {
+      const parsed = await PDFDocument.load(await renderInvoicePdf(document(over)));
+      expect(parsed.getPageCount()).toBeGreaterThan(0);
+    }
   });
 
   it("keeps text the built-in fonts can draw and replaces what they cannot", () => {

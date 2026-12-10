@@ -9,6 +9,7 @@ import { invoiceDetail } from "@/lib/invoices/adminView";
 import { contentForInquiry } from "@/lib/invoices/create";
 import { InvoiceError } from "@/lib/invoices/errors";
 import { adminInvoiceRoute, parseInvoiceBody, placesForChecks, requireInvoiceRecord } from "@/lib/invoices/http";
+import { loadPaymentReports, reportsOr } from "@/lib/invoices/paymentReports";
 import { loadInvoiceSettings, paymentSettingsProblems } from "@/lib/invoices/settings";
 import { deleteDraftInvoice, loadInvoiceEmails, loadInvoiceEvents, loadUnattachedPayments, saveInvoice } from "@/lib/invoices/store";
 import { invoiceSaveSchema } from "@/lib/invoices/types";
@@ -20,12 +21,12 @@ type Params = { params: Promise<{ id: string }> };
 
 async function detailResponse(db: SupabaseClient, id: string, today: string): Promise<NextResponse> {
   const record = await requireInvoiceRecord(db, id);
-  const [places, events, emails, unattached, settings] = await Promise.all([
+  const [places, events, emails, unattached, settings, reports] = await Promise.all([
     placesForChecks(db), loadInvoiceEvents(db, id), loadInvoiceEmails(db, id),
-    loadUnattachedPayments(db, record.invoice.inquiry_id), loadInvoiceSettings(db),
+    loadUnattachedPayments(db, record.invoice.inquiry_id), loadInvoiceSettings(db), reportsOr(loadPaymentReports(db, id), [], "admin invoice"),
   ]);
   return NextResponse.json({
-    ...invoiceDetail(record, today, places), events, emails, unattached, settingsProblems: paymentSettingsProblems(settings),
+    ...invoiceDetail(record, today, places), events, emails, unattached, reports, settingsProblems: paymentSettingsProblems(settings),
     remindersEnabled: settings.reminders_enabled, today,
   });
 }

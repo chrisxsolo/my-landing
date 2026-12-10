@@ -7,7 +7,7 @@ import { CLIENT_STATUS_LABELS, type ClientInvoiceStatus } from "./constants";
 import { lineAmountCents } from "./money";
 import type { InstallmentStatus } from "./schedule";
 import { paymentInstructionsFor, type PaymentInstructions } from "./settings";
-import { invoiceStanding } from "./status";
+import { invoiceStanding, type InvoiceSettlement, type InvoiceStanding } from "./status";
 import type { InvoiceRecord, InvoiceSettings } from "./types";
 
 export interface InvoiceDocumentLine {
@@ -48,7 +48,9 @@ export interface InvoiceDocument {
   paidCents: number;
   outstandingCents: number;
   payments: InvoiceDocumentPayment[];
-  /** The payment to make next; null once nothing is owed. */
+  /** Whether money is being asked for; see status.ts. Only "settled" is paid, and only "payment_due" has a payment to make. */
+  settlement: InvoiceSettlement;
+  /** The payment to make next, never more than the balance. Null whenever the settlement is not "payment_due", which is not the same as paid. */
   next: { label: string; amountCents: number; dueDate: string | null } | null;
   notes: string;
   instructions: PaymentInstructions;
@@ -57,6 +59,18 @@ export interface InvoiceDocument {
 const INSTALLMENT_LABELS: Record<InstallmentStatus, string> = {
   paid: "Paid", partially_paid: "Partially paid", unpaid: "Unpaid", overdue: "Overdue",
 };
+
+/** A total of zero was never unpaid: it reads as nothing due, not as money outstanding or received. */
+export const NOTHING_DUE_LABEL = "No payment due";
+
+function statusLabelFor(standing: InvoiceStanding): string {
+  return standing.settlement === "nothing_due" ? NOTHING_DUE_LABEL : CLIENT_STATUS_LABELS[standing.client];
+}
+
+function nextPaymentFor(standing: InvoiceStanding): InvoiceDocument["next"] {
+  if (standing.settlement !== "payment_due" || !standing.next) return null;
+  return { label: standing.next.label, amountCents: standing.dueNowCents, dueDate: standing.next.due_date };
+}
 
 /** "2026-12-17" → "December 17, 2026". */
 export function formatLongDate(isoDate: string | null): string {
@@ -81,7 +95,7 @@ export function buildInvoiceDocument(record: InvoiceRecord, settings: InvoiceSet
   return {
     number: invoice.invoice_number,
     status: standing.client,
-    statusLabel: CLIENT_STATUS_LABELS[standing.client],
+    statusLabel: statusLabelFor(standing),
     preview: invoice.status === "draft",
     business: {
       name: settings.business_name, contactEmail: settings.contact_email, contactPhone: settings.contact_phone, bannerImageUrl: settings.banner_image_url,
@@ -102,12 +116,13 @@ export function buildInvoiceDocument(record: InvoiceRecord, settings: InvoiceSet
     totalCents: invoice.total_cents,
     paidCents: standing.paidCents,
     outstandingCents: standing.outstandingCents,
-    payments: standing.installments.map((line) => ({
+    // A cancelled invoice has no payments left to make, so it lists none as "unpaid" or "overdue".
+    payments: standing.settlement === "void" ? [] : standing.installments.map((line) => ({
       label: line.label, amountCents: line.amount_cents, remainingCents: line.remainingCents, dueDate: line.due_date,
       status: line.status, statusLabel: INSTALLMENT_LABELS[line.status], receivedOn: line.receivedOn,
     })),
-    next: invoice.status === "void" || !standing.next ? null
-      : { label: standing.next.label, amountCents: standing.next.remainingCents, dueDate: standing.next.due_date },
+    settlement: standing.settlement,
+    next: nextPaymentFor(standing),
     notes: invoice.notes,
     instructions: paymentInstructionsFor(settings, invoice.invoice_number),
   };

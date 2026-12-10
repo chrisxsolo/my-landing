@@ -5,7 +5,7 @@
 import { z } from "zod";
 import {
   INVOICE_ITEM_KINDS, INVOICE_SCHEDULE_KINDS, INVOICE_PAYMENT_METHODS, CLIENT_PAYMENT_METHODS,
-  MAX_INVOICE_CENTS, MAX_ITEM_QUANTITY, type InvoiceStoredStatus,
+  MAX_INVOICE_CENTS, MAX_ITEM_QUANTITY, type ClientPaymentMethod, type InvoiceStoredStatus, type PaymentReportNoticeStatus, type PaymentReportStatus,
 } from "./constants";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dates are YYYY-MM-DD.");
@@ -96,6 +96,24 @@ export const reversePaymentSchema = z.object({
   reason: line(500).min(3, "Say why the payment is being reversed."),
 });
 
+/** One line a client typed: trimmed, bounded, and free of control, direction-override and line-separator characters. */
+const clientLine = (max: number) => line(max).regex(/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u, "Use plain text only.");
+
+/** What a client sends with "Notify studio". The invoice and the client come from the signed link, never from here. */
+export const paymentReportSchema = z.strictObject({
+  idempotency_key: z.string().uuid("The report was incomplete. Reload the page and try again."),
+  method: z.enum(CLIENT_PAYMENT_METHODS, "Choose how you paid."),
+  amount: z.string().trim().min(1, "Enter the amount you sent.").max(20, "Enter the amount you sent."),
+  payer_name: clientLine(120).default(""),
+  reference: clientLine(120).default(""),
+  /** Set only by the explicit "report a separate payment" action. */
+  separate_transfer: z.boolean().default(false),
+});
+/** What happened to the client's report after a payment was recorded from it. Null when there was no report, or the payment was held as a possible duplicate. */
+export type ReportClosure = { resolved: true } | { resolved: false; error: string } | null;
+
+export type PaymentReportInput = z.infer<typeof paymentReportSchema>;
+
 export const invoiceSettingsSchema = z.object({
   business_name: line(120).min(1),
   contact_email: line(320),
@@ -170,6 +188,30 @@ export interface InvoiceEmailRow {
   error: string | null;
   created_at: string;
   sent_at: string | null;
+}
+
+/** A client's claim that they sent a payment. Unverified until the photographer ties it to a ledger payment. */
+export interface InvoicePaymentReportRow {
+  id: string;
+  invoice_id: string;
+  idempotency_key: string;
+  method: ClientPaymentMethod;
+  amount_cents: number;
+  payer_name: string;
+  reference: string;
+  status: PaymentReportStatus;
+  reported_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  review_note: string | null;
+  payment_id: number | null;
+  notification_status: PaymentReportNoticeStatus;
+  notification_attempts: number;
+  notification_next_attempt_at: string;
+  notification_lease_until: string | null;
+  notification_sent_at: string | null;
+  notification_provider_id: string | null;
+  notification_error: string | null;
 }
 
 /** One invoice with everything that belongs to it. `payments` are the ledger rows attached to it, any status. */

@@ -14,6 +14,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { requireAdmin } from "@/lib/requireAdmin";
+import { excludePaymentReportNotices } from "@/lib/paymentReportNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest) {
     const auth = `Bearer ${tokens.access_token}`;
     const searchRes = await fetch(
       `https://gmail.googleapis.com/gmail/v1/users/me/messages` +
-      `?q=${encodeURIComponent(`from:${inq.email} OR to:${inq.email}`)}&maxResults=20`,
+      `?q=${encodeURIComponent(excludePaymentReportNotices(`from:${inq.email} OR to:${inq.email}`))}&maxResults=20`,
       { headers: { Authorization: auth } }
     );
     if (searchRes.ok) {

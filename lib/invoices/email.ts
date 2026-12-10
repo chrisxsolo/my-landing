@@ -33,6 +33,12 @@ function dueLine(doc: InvoiceDocument): string {
   return doc.next.dueDate ? `${formatCents(doc.next.amountCents)} is due by ${formatLongDate(doc.next.dueDate)}.` : `${formatCents(doc.next.amountCents)} is due.`;
 }
 
+/** A receipt says "paid in full" only for a real total that has all been received. */
+function receiptStanding(doc: InvoiceDocument): string {
+  if (doc.outstandingCents > 0) return `Paid so far: ${formatCents(doc.paidCents)}. Remaining: ${formatCents(doc.outstandingCents)}.`;
+  return doc.settlement === "settled" ? "Your invoice is paid in full." : "Nothing more is owed on this invoice.";
+}
+
 const DEFAULT_MESSAGES: Record<InvoiceEmailKind, (doc: InvoiceDocument) => string> = {
   invoice: (doc) => [
     `Hi ${doc.client.firstName || "there"},`,
@@ -46,7 +52,7 @@ const DEFAULT_MESSAGES: Record<InvoiceEmailKind, (doc: InvoiceDocument) => strin
   ].join("\n\n"),
   receipt: (doc) => [
     `Hi ${doc.client.firstName || "there"},`,
-    `Thank you! I have received your payment on invoice #${doc.number}. ${doc.outstandingCents > 0 ? `Paid so far: ${formatCents(doc.paidCents)}. Remaining: ${formatCents(doc.outstandingCents)}.` : "Your invoice is paid in full."}`,
+    `Thank you! I have received your payment on invoice #${doc.number}. ${receiptStanding(doc)}`,
   ].join("\n\n"),
 };
 

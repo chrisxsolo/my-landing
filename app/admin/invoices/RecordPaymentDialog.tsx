@@ -1,14 +1,16 @@
 "use client";
 // Record a payment the photographer has verified in Zelle, Venmo or in hand.
 // One key is made when the dialog opens and sent with every attempt, so a
-// double click or a retry can only ever create one ledger row.
+// double click or a retry can only ever create one ledger row. When the
+// dialog was opened from a client's payment report, the report's own id is
+// that key: however often it is reviewed, it can lead to one ledger row only.
 
 import { useState } from "react";
 import { T } from "@/app/admin/adminTheme";
-import { INVOICE_PAYMENT_METHODS } from "@/lib/invoices/constants";
+import { INVOICE_PAYMENT_METHODS, LEDGER_METHOD_FOR } from "@/lib/invoices/constants";
 import { formatLongDate } from "@/lib/invoices/document";
 import { formatCents, parseMoneyToCents } from "@/lib/invoices/money";
-import type { RecordPaymentInput } from "@/lib/invoices/types";
+import type { InvoicePaymentReportRow, RecordPaymentInput } from "@/lib/invoices/types";
 import { errorMessage, InvoiceApiError, invoicesApi, type PaymentResponse } from "./invoicesApi";
 import { Button, DateField, Dialog, Field, inputClass, inputStyle, MoneyInput, Notice, TextField } from "./ui";
 
@@ -25,6 +27,8 @@ interface Props {
   suggestedCents: number;
   outstandingCents: number;
   today: string;
+  /** The client's report being reviewed, when there is one: its method and amount are the starting values, never the answer. */
+  report?: InvoicePaymentReportRow | null;
   onClose: () => void;
   onRecorded: (result: Recorded) => void;
 }
@@ -46,12 +50,12 @@ function HoldNotice({ hold, busy, onConfirm }: { hold: Exclude<Hold, null>; busy
   );
 }
 
-export function RecordPaymentDialog({ invoiceId, invoiceNumber, suggestedCents, outstandingCents, today, onClose, onRecorded }: Props) {
-  const [key] = useState(() => crypto.randomUUID());
+export function RecordPaymentDialog({ invoiceId, invoiceNumber, suggestedCents, outstandingCents, today, report = null, onClose, onRecorded }: Props) {
+  const [key] = useState(() => report?.id ?? crypto.randomUUID());
   const [cents, setCents] = useState(suggestedCents);
-  const [method, setMethod] = useState<Method>("Zelle");
+  const [method, setMethod] = useState<Method>(report ? LEDGER_METHOD_FOR[report.method] : "Zelle");
   const [receivedOn, setReceivedOn] = useState(today);
-  const [reference, setReference] = useState("");
+  const [reference, setReference] = useState(report?.reference ?? "");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +69,7 @@ export function RecordPaymentDialog({ invoiceId, invoiceNumber, suggestedCents, 
       const result = await invoicesApi.recordPayment(invoiceId, {
         idempotency_key: key, amount: (cents / 100).toFixed(2), method, received_on: receivedOn, reference, note,
         confirm_duplicate: flags.duplicate, allow_overpayment: flags.overpayment,
-      });
+      }, report?.id ?? null);
       if (result.outcome === "possible_duplicate") setHold({ kind: "duplicate", matches: result.matches });
       else onRecorded(result);
     } catch (failure) {
@@ -90,6 +94,12 @@ export function RecordPaymentDialog({ invoiceId, invoiceNumber, suggestedCents, 
         <p className="text-sm" style={{ color: T.inkSoft }}>
           Record only money you have seen arrive. Outstanding: <strong style={{ color: T.ink }}>{formatCents(outstandingCents)}</strong>.
         </p>
+        {report && (
+          <Notice tone="amber">
+            The client reported {formatCents(report.amount_cents)} by {LEDGER_METHOD_FOR[report.method]}{report.payer_name ? `, paid under the name “${report.payer_name}”` : ""}.
+            That is their word only. Find the transfer in your own account first, and record the amount that actually arrived.
+          </Notice>
+        )}
         {error && <Notice tone="red">{error}</Notice>}
         {hold && <HoldNotice hold={hold} busy={busy} onConfirm={confirmHold} />}
         <div className="grid gap-4 sm:grid-cols-2">

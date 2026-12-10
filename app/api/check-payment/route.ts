@@ -33,6 +33,7 @@ import {
 } from "@/lib/paymentDetection";
 import { confirmDetectedPayment, stageDetectedPayment, type LedgerStagingOutcome } from "@/lib/checkPaymentLedger";
 import { PIXIESET_NOTICE_FROM_QUERY } from "@/lib/providerDocumentEvents";
+import { excludePaymentReportNotices, isPaymentReportNotice } from "@/lib/paymentReportNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +87,8 @@ async function fetchMessageBody(id: string, auth: string): Promise<string | null
     const msg = await res.json() as { payload?: GmailMimePart & { headers?: GmailHeader[] } };
     const headerLines = formatMessageHeaders(msg.payload?.headers);
     const body = extractEmailText(msg.payload, MAX_BODY_CHARS);
+    // The studio's own "client says they paid" notice is a claim, never evidence: it is read as an empty message.
+    if (isPaymentReportNotice({ subject: headerLines, text: body })) return "";
     return headerLines && body ? `${headerLines}\n${body}` : headerLines || body;
   } catch { return null; }
 }
@@ -127,11 +130,11 @@ function buildPaymentQueries(name: string, email: string): { q: string; max: num
   }
 
   // 2. The direct email thread with the client.
-  queries.push({ q: `from:${email} OR to:${email}`, max: CLIENT_THREAD_MAX });
+  queries.push({ q: excludePaymentReportNotices(`from:${email} OR to:${email}`), max: CLIENT_THREAD_MAX });
 
   // 3. Any email pairing the client's name with payment keywords.
   if (firstName) {
-    queries.push({ q: `"${firstName}" (deposit OR paid OR "payment sent") newer_than:1y`, max: PER_QUERY_MAX });
+    queries.push({ q: excludePaymentReportNotices(`"${firstName}" (deposit OR paid OR "payment sent") newer_than:1y`), max: PER_QUERY_MAX });
   }
 
   // 4. Generic provider notifications — fallback only; usually unrelated.
@@ -141,7 +144,7 @@ function buildPaymentQueries(name: string, email: string): { q: string; max: num
     { q: `from:(zelle.com OR zellepay.com) (sent OR received OR payment OR transfer)`, max: PER_QUERY_MAX },
     { q: `from:(cash.app OR square.com OR squareup.com) (paid OR payment OR received)`, max: PER_QUERY_MAX },
     { q: `from:(apple.com) ("apple cash" OR "apple pay")`, max: PER_QUERY_MAX },
-    { q: `subject:(paid OR payment OR deposit OR transfer OR "sent you" OR "received money") newer_than:1y`, max: PER_QUERY_MAX },
+    { q: excludePaymentReportNotices(`subject:(paid OR payment OR deposit OR transfer OR "sent you" OR "received money") newer_than:1y`), max: PER_QUERY_MAX },
   );
   return queries;
 }

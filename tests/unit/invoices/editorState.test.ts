@@ -83,7 +83,7 @@ describe("dashboard", () => {
   const row = (over: Partial<InvoiceSummary>): InvoiceSummary => ({
     id: String(over.number), number: 2001, status: "sent", clientName: "Ana Synthetic", clientEmail: "ana@example.com", serviceLabel: "Engagement photography",
     sessionDate: null, issueDate: "2027-03-10", dueDate: "2027-03-12", totalCents: 65000, paidCents: 0, outstandingCents: 65000, overdueCents: 0,
-    inquiryId: null, unpaid: true, blocked: false, sentAt: null, lastViewedAt: null, createdAt: "2027-03-10T00:00:00Z", ...over,
+    inquiryId: null, unpaid: true, blocked: false, scheduleProblem: false, pendingReports: 0, sentAt: null, lastViewedAt: null, createdAt: "2027-03-10T00:00:00Z", ...over,
   });
   const rows = [
     row({ number: 2001 }),
@@ -99,6 +99,14 @@ describe("dashboard", () => {
     expect(numbers(visibleInvoices(rows, "overdue", "", "newest"))).toEqual([2002]);
     expect(numbers(visibleInvoices(rows, "draft", "", "newest"))).toEqual([2004]);
     expect(filterCounts(rows)).toMatchObject({ all: 5, unpaid: 2, overdue: 1, paid: 1, partially_paid: 1, draft: 1, void: 0 });
+  });
+
+  it("finds invoices with a client payment report waiting, without calling them paid", () => {
+    const reported = [...rows, row({ number: 2006, clientName: "Eli Synthetic", pendingReports: 2 })];
+    expect(numbers(visibleInvoices(reported, "reported", "", "newest"))).toEqual([2006]);
+    expect(filterCounts(reported)).toMatchObject({ reported: 1, unpaid: 3, paid: 1, partially_paid: 1 });
+    expect(numbers(visibleInvoices(reported, "unpaid", "", "newest"))).toContain(2006);
+    expect(numbers(visibleInvoices(reported, "paid", "", "newest"))).not.toContain(2006);
   });
 
   it("searches by number, name, email and service", () => {

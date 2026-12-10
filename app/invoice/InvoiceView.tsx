@@ -5,9 +5,11 @@
 import PortalStyleTag from "@/app/components/portal-style-tag";
 import { G } from "@/lib/portalTheme";
 import type { ClientInvoiceStatus } from "@/lib/invoices/constants";
-import { formatLongDate, type InvoiceDocument, type InvoiceDocumentPayment } from "@/lib/invoices/document";
+import { formatLongDate, NOTHING_DUE_LABEL, type InvoiceDocument, type InvoiceDocumentPayment } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";
-import { PaymentInstructions } from "./PaymentInstructions";
+import type { PublicPaymentReports } from "@/lib/invoices/paymentReports";
+import { PayInvoice } from "./PayInvoice";
+import type { PayMode } from "./reportPaymentState";
 
 type Tone = { color: string; bg: string; border: string };
 const AMBER: Tone = { color: G.accent, bg: G.accentBg, border: G.accentBorder };
@@ -46,29 +48,46 @@ function Masthead({ doc }: { doc: InvoiceDocument }) {
   );
 }
 
-/** The stub at the top of the slip: what to pay now, or that nothing is owed. */
-function AmountDue({ doc }: { doc: InvoiceDocument }) {
-  if (doc.status === "void") {
+/** A balance that cannot be paid from this page yet, shown as it truly is, with the reason. */
+function BalanceWithoutSchedule({ doc }: { doc: InvoiceDocument }) {
+  const reason = doc.preview
+    ? "This draft has no payment schedule yet, so there is no amount to ask for. Set the schedule and issue the invoice, and the client sees a Pay invoice button here."
+    : `The payment schedule for this invoice is being updated. Please contact ${doc.business.name} before you send a payment.`;
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="gp-mono">Balance · {doc.preview ? "payment schedule not set" : "payment details pending"}</p>
+        <p className="gp-display mt-1 text-4xl sm:text-6xl" style={money}>{formatCents(doc.outstandingCents)}</p>
+        <p className="mt-2 max-w-md text-sm" style={{ color: G.inkSoft }}>{reason}</p>
+      </div>
+      {doc.preview && <button type="button" className="gp-btn w-full sm:w-auto" disabled>Pay invoice (preview only)</button>}
+    </div>
+  );
+}
+
+/**
+ * The stub at the top of the slip when there is nothing to pay from here. One
+ * answer per settlement, so the words can never disagree with the balance:
+ * "Paid in full" is said only when the invoice is settled.
+ */
+function Standing({ doc }: { doc: InvoiceDocument }) {
+  if (doc.settlement === "void") {
     return <p className="text-sm" style={{ color: G.inkSoft }}>This invoice was cancelled and nothing is owed on it. If you were expecting something else, reply to {doc.business.name}.</p>;
   }
-  if (!doc.next) {
+  if (doc.settlement === "schedule_missing") return <BalanceWithoutSchedule doc={doc} />;
+  if (doc.settlement === "nothing_due") {
     return (
       <div>
-        <p className="gp-mono" style={{ color: G.green }}>Paid in full</p>
-        <p className="gp-display mt-2 text-3xl">Thank you, {doc.client.firstName || "and see you soon"}.</p>
-        <p className="mt-2 text-sm" style={{ color: G.inkSoft }}>{formatCents(doc.paidCents)} received. Nothing more is owed on this invoice.</p>
+        <p className="gp-mono">{NOTHING_DUE_LABEL}</p>
+        <p className="mt-2 text-sm" style={{ color: G.inkSoft }}>Nothing is owed on this invoice.</p>
       </div>
     );
   }
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p className="gp-mono">Due now · {doc.next.label}</p>
-        <p className="gp-display mt-1 text-5xl sm:text-6xl" style={money}>{formatCents(doc.next.amountCents)}</p>
-      </div>
-      <p className="text-sm" style={{ color: doc.status === "overdue" ? G.red : G.inkSoft }}>
-        {doc.next.dueDate ? `${doc.status === "overdue" ? "Was due" : "Due by"} ${formatLongDate(doc.next.dueDate)}` : "Due on receipt"}
-      </p>
+    <div>
+      <p className="gp-mono" style={{ color: G.green }}>Paid in full</p>
+      <p className="gp-display mt-2 text-3xl">Thank you, {doc.client.firstName || "and see you soon"}.</p>
+      <p className="mt-2 text-sm" style={{ color: G.inkSoft }}>{formatCents(doc.paidCents)} received. Nothing more is owed on this invoice.</p>
     </div>
   );
 }
@@ -116,7 +135,8 @@ function Totals({ doc }: { doc: InvoiceDocument }) {
     ...(doc.taxCents ? [["Tax", formatCents(doc.taxCents), false] as [string, string, boolean]] : []),
     ["Total", formatCents(doc.totalCents), true],
     ...(doc.paidCents ? [["Paid", `−${formatCents(doc.paidCents)}`, false] as [string, string, boolean]] : []),
-    ["Balance", formatCents(doc.outstandingCents), true],
+    // A cancelled invoice owes nothing, so it shows no balance to contradict that.
+    ...(doc.settlement === "void" ? [] : [["Balance", formatCents(doc.outstandingCents), true] as [string, string, boolean]]),
   ];
   return (
     <dl className="ml-auto w-full max-w-xs space-y-1.5 pt-4" style={{ borderTop: `1px solid ${G.borderStrong}` }}>
@@ -177,10 +197,13 @@ interface Props {
   pdfHref: string;
   /** Shown only to the signed-in photographer. */
   previewNote: string | null;
+  /** The link's own token, for the one request that files a payment report. */
+  token: string;
+  reports: PublicPaymentReports;
+  payMode: PayMode;
 }
 
-export function InvoiceView({ doc, pdfHref, previewNote }: Props) {
-  const owes = doc.status !== "void" && doc.next !== null;
+export function InvoiceView({ doc, pdfHref, previewNote, token, reports, payMode }: Props) {
   return (
     <div className="gp-root">
       <PortalStyleTag />
@@ -189,16 +212,10 @@ export function InvoiceView({ doc, pdfHref, previewNote }: Props) {
       <main className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
         <Masthead doc={doc} />
         <article className="gp-panel sxs-slip sxs-rise sxs-rise-2 mt-8 overflow-hidden">
-          <section aria-label="Amount due" className="p-6 sm:p-8"><AmountDue doc={doc} /></section>
-          {owes && (
-            <>
-              <div className="sxs-perforation" aria-hidden />
-              <section aria-labelledby="pay-heading" className="p-6 sm:p-8">
-                <h2 id="pay-heading" className="gp-mono mb-4">How to pay</h2>
-                <PaymentInstructions instructions={doc.instructions} amountCents={doc.next?.amountCents ?? 0} invoiceNumber={doc.number} businessName={doc.business.name} />
-              </section>
-            </>
-          )}
+          {doc.settlement === "payment_due" && doc.next
+            ? <PayInvoice token={token} next={doc.next} overdue={doc.status === "overdue"} outstandingCents={doc.outstandingCents} invoiceNumber={doc.number}
+                businessName={doc.business.name} instructions={doc.instructions} reports={reports} mode={payMode} />
+            : <section aria-label="Amount due" className="p-6 sm:p-8"><Standing doc={doc} /></section>}
           <div className="sxs-perforation" aria-hidden />
           <section aria-label="Invoice details" className="p-6 sm:p-8">
             <Facts doc={doc} />

@@ -105,17 +105,18 @@ export const NEW_PAYMENT: InvoiceScheduleInput = { kind: "installment", label: "
 
 // ── Dashboard ────────────────────────────────────────────────────────────────
 
-export type DashboardFilter = "all" | "unpaid" | InvoiceDisplayStatus;
+export type DashboardFilter = "all" | "unpaid" | "reported" | InvoiceDisplayStatus;
 export type DashboardSort = "newest" | "due" | "outstanding" | "client";
 
 export const DASHBOARD_FILTERS: readonly { key: DashboardFilter; label: string }[] = [
   { key: "all", label: "All" }, { key: "draft", label: "Draft" }, { key: "sent", label: "Sent" }, { key: "viewed", label: "Viewed" },
   { key: "unpaid", label: "Unpaid" }, { key: "partially_paid", label: "Partially paid" }, { key: "paid", label: "Paid" },
-  { key: "overdue", label: "Overdue" }, { key: "void", label: "Void" },
+  { key: "overdue", label: "Overdue" }, { key: "void", label: "Void" }, { key: "reported", label: "Payment reported" },
 ];
 
 function matchesFilter(row: InvoiceSummary, filter: DashboardFilter): boolean {
   if (filter === "all") return true;
+  if (filter === "reported") return row.pendingReports > 0;
   return filter === "unpaid" ? row.unpaid : row.status === filter;
 }
 

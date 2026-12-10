@@ -3,7 +3,9 @@
 
 import type { InvoiceDetail, InvoiceMetrics, InvoiceSummary } from "@/lib/invoices/adminView";
 import type { MatchablePayment } from "@/lib/paymentMatching";
-import type { InvoiceEmailRow, InvoiceEventRow, InvoicePaymentRow, InvoiceSaveInput, InvoiceSettings, RecordPaymentInput } from "@/lib/invoices/types";
+import type {
+  InvoiceEmailRow, InvoiceEventRow, InvoicePaymentReportRow, InvoicePaymentRow, InvoiceSaveInput, InvoiceSettings, RecordPaymentInput, ReportClosure,
+} from "@/lib/invoices/types";
 
 const BASE = "/api/admin/invoices";
 const SETTINGS = "/api/admin/invoice-settings";
@@ -13,14 +15,17 @@ export interface InvoiceDetailResponse extends InvoiceDetail {
   events: InvoiceEventRow[];
   emails: InvoiceEmailRow[];
   unattached: InvoicePaymentRow[];
+  /** What the client says they sent, newest first. Claims, not money. */
+  reports: InvoicePaymentReportRow[];
   settingsProblems: string[];
   remindersEnabled: boolean;
   today: string;
 }
 export interface BookingOption { id: number; name: string; email: string; sessionType: string; dateInMind: string; createdAt: string; invoiceNumber: number | null }
 export interface SettingsResponse { settings: InvoiceSettings; problems: string[] }
+/** Whether the client's report behind a recorded payment was closed. Null when the payment did not come from a report. */
 export type PaymentResponse =
-  | { outcome: "recorded" | "already_recorded"; paymentId: number; paidCents: number; bookingUpdated: boolean; bookingFailed: string[] }
+  | { outcome: "recorded" | "already_recorded"; paymentId: number; paidCents: number; bookingUpdated: boolean; bookingFailed: string[]; report: ReportClosure }
   | { outcome: "possible_duplicate"; matches: MatchablePayment[] };
 
 export type EmailKind = "invoice" | "reminder" | "receipt";
@@ -59,7 +64,12 @@ export const invoicesApi = {
   voidInvoice: (id: string, reason: string) => call<{ ok: true }>(`${BASE}/${id}/status`, "POST", { action: "void", reason }),
   rotateLink: (id: string) => call<{ ok: true }>(`${BASE}/${id}/status`, "POST", { action: "rotate_link" }),
   /** A look-alike already in the ledger comes back as an answer to confirm, not an error. */
-  recordPayment: (id: string, input: RecordPaymentInput) => call<PaymentResponse>(`${BASE}/${id}/payments`, "POST", { action: "record", ...input }),
+  recordPayment: (id: string, input: RecordPaymentInput, reportId: string | null = null) =>
+    call<PaymentResponse>(`${BASE}/${id}/payments`, "POST", { action: "record", ...input, payment_report_id: reportId }),
+  dismissReport: (id: string, reportId: string, note: string) => call<{ replayed: boolean }>(`${BASE}/${id}/payment-reports`, "POST", { action: "dismiss", report_id: reportId, note }),
+  /** Closes a report against a payment already in the ledger. Adds no money. */
+  linkReport: (id: string, reportId: string, paymentId: number) => call<{ replayed: boolean }>(`${BASE}/${id}/payment-reports`, "POST", { action: "link", report_id: reportId, payment_id: paymentId }),
+  retryReportNotice: (id: string, reportId: string) => call<{ outcome: "sent" | "already_sent" }>(`${BASE}/${id}/payment-reports`, "POST", { action: "retry_notice", report_id: reportId }),
   reversePayment: (id: string, paymentId: number, reason: string) => call<{ bookingReverted: boolean }>(`${BASE}/${id}/payments`, "POST", { action: "reverse", payment_id: paymentId, reason }),
   attachPayment: (id: string, paymentId: number) => call<{ ok: true }>(`${BASE}/${id}/payments`, "POST", { action: "attach", payment_id: paymentId }),
   previewEmail: (id: string, kind: EmailKind, edits?: { subject: string; message: string }) =>

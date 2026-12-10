@@ -1,7 +1,8 @@
 // /invoice/<token> — a client's invoice, opened with the private link they
 // were sent. No account and no sign-in: the signed link is the access. The
-// page shows what is owed and how to pay; it takes no payment and reports
-// none, and opening it never marks anything paid.
+// page shows what is owed and how to pay. It takes no payment, and opening it
+// never reports one or marks anything paid: a client reports a payment only
+// by pressing "Notify studio", and even that changes no balance.
 
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
@@ -9,10 +10,13 @@ import { notFound } from "next/navigation";
 import { todayInClientSessionTimeZone } from "@/lib/clientSessions";
 import { resolveInvoiceLink } from "@/lib/invoices/clientLink";
 import { buildInvoiceDocument } from "@/lib/invoices/document";
+import { loadPaymentReports, paymentReportsEnabled, publicPaymentReports, reportsOr, type PublicPaymentReports } from "@/lib/invoices/paymentReports";
+import type { InvoicePaymentReportRow } from "@/lib/invoices/types";
 import { allowInvoiceLinkRequest, isPhotographer } from "@/lib/invoices/publicAccess";
 import { loadInvoiceSettings } from "@/lib/invoices/settings";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { InvoiceLinkExpired, InvoiceView } from "../InvoiceView";
+import type { PayMode } from "../reportPaymentState";
 import { ViewBeacon } from "../ViewBeacon";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +36,15 @@ const PREVIEW_NOTES = {
   issued: "You are signed in as the photographer. This is exactly what the client sees; your visit is not counted as theirs.",
 } as const;
 
+const NO_REPORTS: PublicPaymentReports = { pending: [], closed: null, canReport: false };
+
+/** Pay and report actions work only for the client, on an issued invoice. */
+function payModeFor(preview: boolean, draft: boolean, reportsReadable: boolean): PayMode {
+  if (draft) return "draft_preview";
+  if (preview) return "photographer_preview";
+  return paymentReportsEnabled() && reportsReadable ? "live" : "reports_off";
+}
+
 export default async function InvoicePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
@@ -43,11 +56,17 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
   if (link.access === "denied") notFound();
   if (link.access === "expired") return <InvoiceLinkExpired />;
 
-  const doc = buildInvoiceDocument(link.record, await loadInvoiceSettings(db), todayInClientSessionTimeZone());
+  const draft = link.record.invoice.status === "draft";
+  const [settings, reportRows] = await Promise.all([
+    loadInvoiceSettings(db),
+    draft || !paymentReportsEnabled() ? [] : reportsOr<InvoicePaymentReportRow[] | null>(loadPaymentReports(db, link.record.invoice.id), null, "client page"),
+  ]);
+  const doc = buildInvoiceDocument(link.record, settings, todayInClientSessionTimeZone());
   const previewNote = !link.preview ? null : doc.preview ? PREVIEW_NOTES.draft : PREVIEW_NOTES.issued;
+  const reports = reportRows && paymentReportsEnabled() && !draft ? publicPaymentReports(reportRows) : NO_REPORTS;
   return (
     <>
-      <InvoiceView doc={doc} pdfHref={`/api/invoice/${token}/pdf`} previewNote={previewNote} />
+      <InvoiceView doc={doc} pdfHref={`/api/invoice/${token}/pdf`} previewNote={previewNote} token={token} reports={reports} payMode={payModeFor(link.preview, draft, reportRows !== null)} />
       {!link.preview && <ViewBeacon token={token} />}
     </>
   );

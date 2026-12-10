@@ -8,7 +8,7 @@ import type { InvoiceMetrics, InvoiceSummary } from "@/lib/invoices/adminView";
 import { formatLongDate } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";
 import { DASHBOARD_FILTERS, filterCounts, visibleInvoices, type DashboardFilter, type DashboardSort } from "./editorState";
-import { Button, inputClass, inputStyle, Panel, StatusChip } from "./ui";
+import { Button, inputClass, inputStyle, Notice, Panel, StatusChip } from "./ui";
 
 const SORTS: readonly { key: DashboardSort; label: string }[] = [
   { key: "newest", label: "Newest first" }, { key: "due", label: "Due soonest" },
@@ -52,6 +52,8 @@ function Row({ row, onOpen }: { row: InvoiceSummary; onOpen: (id: string) => voi
           <span className="block truncate text-xs" style={{ color: T.inkSoft }}>
             {[row.serviceLabel, row.sessionDate && `Session ${shortDate(row.sessionDate)}`].filter(Boolean).join(" · ") || "No session details"}
             {row.blocked && <span style={{ color: T.amber }}> · needs attention</span>}
+            {row.scheduleProblem && <span style={{ color: T.red }}> · no payment schedule</span>}
+            {row.pendingReports > 0 && <span style={{ color: T.amber }}> · payment reported, not verified</span>}
           </span>
         </span>
         <span className="hidden text-xs md:block" style={{ color: T.inkSoft }}>
@@ -67,6 +69,24 @@ function Row({ row, onOpen }: { row: InvoiceSummary; onOpen: (id: string) => voi
         </span>
       </button>
     </li>
+  );
+}
+
+/** Client reports waiting for review. Its own block on purpose: these are claims, and none of the money figures above include them. */
+function ReportsToReview({ invoices, onOpen }: { invoices: InvoiceSummary[]; onOpen: (id: string) => void }) {
+  const waiting = invoices.filter((row) => row.pendingReports > 0);
+  if (!waiting.length) return null;
+  const count = waiting.reduce((total, row) => total + row.pendingReports, 0);
+  return (
+    <Notice tone="amber">
+      <p className="font-semibold">{count} client payment report{count === 1 ? "" : "s"} to review</p>
+      <p className="text-xs" style={{ color: T.inkSoft }}>Clients say they sent these. Nothing is counted as paid until you verify the money and record it.</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {waiting.map((row) => (
+          <li key={row.id}><Button small onClick={() => onOpen(row.id)}>#{row.number} · {row.clientName || "No client"}{row.pendingReports > 1 ? ` (${row.pendingReports})` : ""}</Button></li>
+        ))}
+      </ul>
+    </Notice>
   );
 }
 
@@ -111,6 +131,7 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
         </div>
       </div>
       <Metrics metrics={metrics} />
+      <ReportsToReview invoices={invoices} onOpen={onOpen} />
       <Panel className="!p-0">
         <div className="flex flex-wrap items-center gap-2 p-4">
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search number, client or email" aria-label="Search invoices"

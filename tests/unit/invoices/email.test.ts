@@ -22,7 +22,7 @@ const doc = (over: Partial<InvoiceDocument> = {}): InvoiceDocument => ({
   client: { name: "Ana Synthetic", firstName: "Ana" }, issueDate: "2027-03-10", dueDate: "2027-06-12",
   session: { service: "Engagement photography", date: "2027-06-12", time: "", location: "Pier 7, San Francisco" },
   lines: [], subtotalCents: 65000, discountCents: 0, taxCents: 0, totalCents: 65000, paidCents: 0, outstandingCents: 65000, payments: [],
-  next: { label: "Initial retainer", amountCents: 32500, dueDate: "2027-03-12" }, notes: "", instructions: { methods: [], note: "", reference: "" },
+  settlement: "payment_due", next: { label: "Initial retainer", amountCents: 32500, dueDate: "2027-03-12" }, notes: "", instructions: { methods: [], note: "", reference: "" },
   ...over,
 });
 
@@ -38,7 +38,12 @@ describe("email content", () => {
     expect(invoiceEmailDraft(doc(), "reminder").subject).toBe("Reminder: invoice #2001 from SoloXSnaps");
     const receipt = invoiceEmailDraft(doc({ paidCents: 32500, outstandingCents: 32500 }), "receipt");
     expect(receipt.message).toContain("Paid so far: $325.00. Remaining: $325.00.");
-    expect(invoiceEmailDraft(doc({ paidCents: 65000, outstandingCents: 0, next: null }), "receipt").message).toContain("paid in full");
+    expect(invoiceEmailDraft(doc({ paidCents: 65000, outstandingCents: 0, next: null, settlement: "settled" }), "receipt").message).toContain("paid in full");
+    // "Paid in full" is said only for a settled invoice: a missing next payment alone never means paid.
+    const unsettled = invoiceEmailDraft(doc({ paidCents: 32500, outstandingCents: 32500, next: null, settlement: "schedule_missing" }), "receipt").message;
+    expect(unsettled).toContain("Remaining: $325.00.");
+    expect(unsettled).not.toContain("paid in full");
+    expect(invoiceEmailDraft(doc({ totalCents: 0, paidCents: 0, outstandingCents: 0, next: null, settlement: "nothing_due" }), "receipt").message).not.toContain("paid in full");
   });
 
   it("escapes everything a person typed", () => {
@@ -172,6 +177,14 @@ describe("sending", () => {
     expect((await previewInvoiceEmail(off.context, off.record, "reminder")).problems).toEqual(["Payment reminders are turned off in Payment settings."]);
     const on = harness({ settings: { reminders_enabled: true } });
     expect(await sendInvoiceEmail(on.context, on.record, input({ kind: "reminder" }))).toMatchObject({ outcome: "sent" });
+  });
+
+  it("sends no reminder for an issued invoice whose schedule is gone, because its page tells the client not to pay yet", async () => {
+    const broken = harness({ settings: { reminders_enabled: true } });
+    const record = { ...broken.record, schedule: [] };
+    expect((await previewInvoiceEmail(broken.context, record, "reminder")).problems).toEqual(["This invoice has no payment schedule that covers its balance. Fix the schedule before sending a reminder."]);
+    expect(await failure(sendInvoiceEmail(broken.context, record, input({ kind: "reminder" })))).toBe("invoice_blocked");
+    expect(broken.sent).toEqual([]);
   });
 
   it("will not send a receipt before a payment, or anything for a void invoice", async () => {

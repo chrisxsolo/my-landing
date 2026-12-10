@@ -12,6 +12,9 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   voided: "Voided", link_rotated: "Client link replaced", payment_recorded: "Payment recorded", payment_attached: "Ledger payment applied",
   payment_detached: "Payment removed from this invoice", payment_voided: "Payment reversed", payment_refunded: "Payment refunded",
   email_sent: "Email sent", email_failed: "Email failed to send", recalculated: "Recalculated from the booking",
+  payment_reported: "Client reported a payment (unverified)", payment_report_verified: "Payment report verified against a recorded payment",
+  payment_report_dismissed: "Payment report dismissed", payment_report_notified: "You were emailed about a payment report",
+  payment_report_notice_failed: "Email about a payment report could not be delivered",
 };
 const EMAIL_KINDS: Record<InvoiceEmailRow["kind"], string> = { invoice: "Invoice email", reminder: "Reminder", receipt: "Payment receipt" };
 

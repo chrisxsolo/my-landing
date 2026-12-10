@@ -12,9 +12,11 @@ import { InvoiceEmailDialog } from "./InvoiceEmailDialog";
 import { ClientFields, InvoiceDatesAndNotes, SessionFields } from "./InvoiceFieldsForm";
 import { InvoiceHistory } from "./InvoiceHistory";
 import { InvoiceItemsEditor } from "./InvoiceItemsEditor";
+import { InvoicePaymentReportsPanel, type ReportHandlers } from "./InvoicePaymentReportsPanel";
 import { InvoicePaymentsPanel } from "./InvoicePaymentsPanel";
 import { InvoiceScheduleEditor } from "./InvoiceScheduleEditor";
-import { invoicesApi, type EmailKind } from "./invoicesApi";
+import { invoicesApi, type EmailKind, type InvoiceDetailResponse, type PaymentResponse } from "./invoicesApi";
+import type { InvoicePaymentReportRow } from "@/lib/invoices/types";
 import { RecordPaymentDialog } from "./RecordPaymentDialog";
 import { Notice, Panel, PanelTitle, StatusChip } from "./ui";
 import { useInvoiceEditor, type InvoiceEditorState } from "./useInvoiceEditor";
@@ -87,11 +89,62 @@ function useHandlers(editor: InvoiceEditorState, props: Props, openEmail: (kind:
   };
 }
 
+function reportHandlers(editor: InvoiceEditorState, id: string, review: (report: InvoicePaymentReportRow) => void): ReportHandlers {
+  return {
+    review,
+    dismiss: (reportId, note) => void editor.act(() => invoicesApi.dismissReport(id, reportId, note), "Report dismissed. Nothing was recorded."),
+    link: (reportId, paymentId) => void editor.act(() => invoicesApi.linkReport(id, reportId, paymentId), "Report linked to the recorded payment ✓"),
+    retryNotice: (reportId) => void editor.act(() => invoicesApi.retryReportNotice(id, reportId), "Email sent ✓"),
+  };
+}
+
+type Recorded = Extract<PaymentResponse, { paymentId: number }>;
+
+function recordedToast(result: Recorded): { message: string; ok: boolean } {
+  if (result.report && !result.report.resolved) {
+    return { message: `Payment recorded, but the client's report is still open: ${result.report.error} Use "Link to recorded payment" to close it.`, ok: false };
+  }
+  if (result.outcome === "already_recorded") return { message: "That payment was already recorded", ok: true };
+  return { message: result.bookingUpdated ? "Payment recorded ✓ Booking marked paid" : "Payment recorded ✓", ok: true };
+}
+
+/** What the photographer must know before touching this invoice: void, unpayable, or about to change what the client sees. */
+function EditorNotices({ detail, dirty }: { detail: InvoiceDetailResponse; dirty: boolean }) {
+  const { invoice } = detail.record;
+  const issued = invoice.status === "sent";
+  return (
+    <>
+      {invoice.status === "void" && <Notice tone="red">This invoice is void{invoice.void_reason ? `: ${invoice.void_reason}` : ""}. It is kept for the record and cannot be changed.</Notice>}
+      {issued && detail.standing.settlement === "schedule_missing" && (
+        <Notice tone="red">
+          This issued invoice has a balance of {formatCents(detail.standing.outstandingCents)} but no payment schedule that covers it, so the client cannot pay from their link and is told to contact you.
+          Fix the payment schedule below and save.
+        </Notice>
+      )}
+      {issued && dirty && <Notice tone="amber">This invoice has been issued. Saving changes what the client sees at their link; the version they were sent is kept in the history.</Notice>}
+    </>
+  );
+}
+
+/** The money side: what the client says they sent, what the photographer has verified, and the history of both. */
+function MoneyColumn({ id, detail, editor, onRecord }: { id: string; detail: InvoiceDetailResponse; editor: InvoiceEditorState; onRecord: (report: InvoicePaymentReportRow | null) => void }) {
+  const busy = editor.busy || editor.dirty;
+  return (
+    <div className="min-w-0 space-y-5">
+      <InvoicePaymentReportsPanel detail={detail} busy={busy} on={reportHandlers(editor, id, onRecord)} />
+      <InvoicePaymentsPanel detail={detail} busy={busy} onRecord={() => onRecord(null)}
+        onReverse={(paymentId, reason) => void editor.act(() => invoicesApi.reversePayment(id, paymentId, reason), "Payment reversed")}
+        onAttach={(paymentId) => void editor.act(() => invoicesApi.attachPayment(id, paymentId), "Payment applied to this invoice ✓")} />
+      <InvoiceHistory events={detail.events} emails={detail.emails} />
+    </div>
+  );
+}
+
 export function InvoiceEditor(props: Props) {
   const { id, showToast, onBack, onChanged, onOpenSettings } = props;
   const editor = useInvoiceEditor(id, showToast, onChanged);
   const [emailKind, setEmailKind] = useState<EmailKind | null>(null);
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState<{ report: InvoicePaymentReportRow | null } | null>(null);
   const handlers = useHandlers(editor, props, setEmailKind);
   const { detail, form, check } = editor;
   if (!detail || !form || !check) return <p className="py-10 text-center text-sm" style={{ color: T.inkSoft }}>Loading invoice…</p>;
@@ -112,8 +165,7 @@ export function InvoiceEditor(props: Props) {
         </div>
         <InvoiceActions detail={detail} dirty={editor.dirty} busy={editor.busy} ready={ready} remindersEnabled={detail.remindersEnabled} pdfUrl={invoicesApi.pdfUrl(id)} on={handlers} />
       </div>
-      {isVoid && <Notice tone="red">This invoice is void{invoice.void_reason ? `: ${invoice.void_reason}` : ""}. It is kept for the record and cannot be changed.</Notice>}
-      {invoice.status === "sent" && editor.dirty && <Notice tone="amber">This invoice has been issued. Saving changes what the client sees at their link; the version they were sent is kept in the history.</Notice>}
+      <EditorNotices detail={detail} dirty={editor.dirty} />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <fieldset disabled={isVoid || editor.busy} className="min-w-0 space-y-5">
           {!isVoid && (
@@ -123,23 +175,19 @@ export function InvoiceEditor(props: Props) {
           )}
           <FormPanels editor={editor} form={form} />
         </fieldset>
-        <div className="min-w-0 space-y-5">
-          <InvoicePaymentsPanel detail={detail} busy={editor.busy || editor.dirty} onRecord={() => setRecording(true)}
-            onReverse={(paymentId, reason) => void editor.act(() => invoicesApi.reversePayment(id, paymentId, reason), "Payment reversed")}
-            onAttach={(paymentId) => void editor.act(() => invoicesApi.attachPayment(id, paymentId), "Payment applied to this invoice ✓")} />
-          <InvoiceHistory events={detail.events} emails={detail.emails} />
-        </div>
+        <MoneyColumn id={id} detail={detail} editor={editor} onRecord={(report) => setRecording({ report })} />
       </div>
       {emailKind && (
         <InvoiceEmailDialog invoiceId={id} kind={emailKind} issues={invoice.status === "draft"} onClose={() => { setEmailKind(null); void editor.reload(); }}
           onSent={(to) => { setEmailKind(null); showToast(`Email sent to ${to} ✓`); onChanged(); void editor.reload(); }} />
       )}
       {recording && (
-        <RecordPaymentDialog invoiceId={id} invoiceNumber={invoice.invoice_number} today={detail.today} outstandingCents={detail.standing.outstandingCents}
-          suggestedCents={detail.standing.next?.remainingCents ?? detail.standing.outstandingCents} onClose={() => setRecording(false)}
+        <RecordPaymentDialog invoiceId={id} invoiceNumber={invoice.invoice_number} today={detail.today} outstandingCents={detail.standing.outstandingCents} report={recording.report}
+          suggestedCents={recording.report?.amount_cents ?? (detail.standing.dueNowCents || detail.standing.outstandingCents)} onClose={() => setRecording(null)}
           onRecorded={(result) => {
-            setRecording(false);
-            showToast(result.outcome === "already_recorded" ? "That payment was already recorded" : result.bookingUpdated ? "Payment recorded ✓ Booking marked paid" : "Payment recorded ✓");
+            setRecording(null);
+            const toast = recordedToast(result);
+            showToast(toast.message, toast.ok);
             onChanged();
             void editor.reload();
           }} />

@@ -77,13 +77,13 @@ echo "Resetting local test DB schema..."
 # Drop and recreate the public schema (avoids replaying historical migrations
 # that ALTER pre-existing tables and would fail against an empty DB).
 # Storage schema lives in a separate schema and survives this reset.
-# The scheduled-publishing migration registers a pg_cron job that calls
-# public.tick_publication_worker() every minute; unschedule it first so a tick
-# cannot race the DROP SCHEMA (the migration replay re-creates the job).
+# The scheduled-publishing and payment-report migrations register pg_cron jobs
+# that call functions in `public` every minute or two; unschedule them first so
+# a tick cannot race the DROP SCHEMA (the migration replay re-creates the jobs).
 run_psql <<'SQL'
 DO $$ BEGIN
   IF to_regclass('cron.job') IS NOT NULL THEN
-    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname = 'publication-worker-tick';
+    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname IN ('publication-worker-tick', 'invoice-payment-report-tick');
   END IF;
 END $$;
 DROP SCHEMA IF EXISTS public CASCADE;

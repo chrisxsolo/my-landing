@@ -4,6 +4,7 @@ import { getValidTokens } from "@/lib/gmailTokens";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { CLIENT_SESSION_TABLE, type ClientSessionRow, toAdminClientSessionDTO } from "@/lib/clientSessions";
+import { excludePaymentReportNotices } from "@/lib/paymentReportNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,7 @@ async function fetchEmailContext(clientEmail: string): Promise<string> {
   }
 
   const auth = `Bearer ${tokens.access_token}`;
-  const query = `from:${clientEmail} OR to:${clientEmail}`;
+  const query = excludePaymentReportNotices(`from:${clientEmail} OR to:${clientEmail}`);
   console.log("[sync-gmail] searching threads for:", clientEmail);
 
   // Use threads endpoint — same as conversation view which reliably finds emails

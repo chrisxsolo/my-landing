@@ -36,3 +36,29 @@ describe("invoice admin API", () => {
     await expect(invoicesApi.list()).rejects.toMatchObject({ status: 502, message: "The request failed. Nothing was changed." });
   });
 });
+
+describe("payment reports in the admin", () => {
+  const REPORT = "44444444-4444-4444-8444-444444444444";
+  const sent = () => {
+    const [url, init] = (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.at(-1) as [string, RequestInit];
+    return { url, body: JSON.parse(String(init.body)) };
+  };
+
+  it("sends the report with the payment it was reviewed from, and nothing extra for an ordinary payment", async () => {
+    answer(200, { outcome: "recorded", paymentId: 71, paidCents: 40000, bookingUpdated: false, bookingFailed: [], report: { resolved: true } });
+    expect(await invoicesApi.recordPayment(ID, payment, REPORT)).toMatchObject({ outcome: "recorded", report: { resolved: true } });
+    expect(sent()).toMatchObject({ url: `/api/admin/invoices/${ID}/payments`, body: { action: "record", payment_report_id: REPORT } });
+    await invoicesApi.recordPayment(ID, payment);
+    expect(sent().body.payment_report_id).toBeNull();
+  });
+
+  it("dismisses, links and re-sends through the report route, and treats a refusal as a failure", async () => {
+    answer(200, { replayed: false });
+    await invoicesApi.dismissReport(ID, REPORT, "no transfer");
+    expect(sent()).toEqual({ url: `/api/admin/invoices/${ID}/payment-reports`, body: { action: "dismiss", report_id: REPORT, note: "no transfer" } });
+    await invoicesApi.linkReport(ID, REPORT, 71);
+    expect(sent().body).toEqual({ action: "link", report_id: REPORT, payment_id: 71 });
+    answer(502, { error: "The notice could not be sent. The report is still saved here.", code: "payment_report_notice_failed" });
+    await expect(invoicesApi.retryReportNotice(ID, REPORT)).rejects.toMatchObject({ status: 502, code: "payment_report_notice_failed" });
+  });
+});

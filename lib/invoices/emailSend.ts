@@ -66,6 +66,8 @@ function kindProblems(record: InvoiceRecord, kind: InvoiceEmailKind, settings: I
   if (invoice.status !== "sent") return ["Send the invoice before sending anything else about it."];
   if (kind === "receipt") return standing.paidCents > 0 ? [] : ["No payment has been recorded on this invoice yet."];
   if (!settings.reminders_enabled) return ["Payment reminders are turned off in Payment settings."];
+  // The client's page tells them not to pay until the schedule is fixed; a reminder would say the opposite.
+  if (standing.settlement === "schedule_missing") return ["This invoice has no payment schedule that covers its balance. Fix the schedule before sending a reminder."];
   return standing.outstandingCents > 0 ? [] : ["Nothing is owed on this invoice."];
 }
 

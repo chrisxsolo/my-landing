@@ -141,3 +141,74 @@ describe("invoice standing", () => {
     expect(isUnpaid(invoiceStanding({ ...sent, status: "draft" }, schedule, [], TODAY), "draft")).toBe(false);
   });
 });
+
+// What the client is asked for comes from one place. "No next installment"
+// is not the same as "paid": only a zero balance on a real total is settled.
+describe("settlement", () => {
+  const half = retainerSchedule(50000, { retainerDue: "2027-03-12", balanceDue: "2027-05-16" });
+  const invoice = (over: Partial<Parameters<typeof invoiceStanding>[0]> = {}) => ({ status: "sent" as const, total_cents: 50000, first_viewed_at: null, due_date: null, ...over });
+  const pay = (amount: number, day = "2027-03-09") => ({ amount_cents: amount, paid_at: day });
+
+  it("asks for the next installment, not the whole invoice", () => {
+    expect(invoiceStanding(invoice(), half, [], TODAY)).toMatchObject({ settlement: "payment_due", dueNowCents: 25000, outstandingCents: 50000 });
+    expect(invoiceStanding(invoice(), half, [pay(25000)], TODAY)).toMatchObject({ settlement: "payment_due", dueNowCents: 25000, outstandingCents: 25000 });
+    expect(invoiceStanding(invoice(), half, [pay(10000)], TODAY)).toMatchObject({ settlement: "payment_due", dueNowCents: 15000, outstandingCents: 40000 });
+  });
+
+  it("keeps a custom retainer as agreed", () => {
+    const custom = [
+      { kind: "retainer" as const, label: "Retainer", amount_cents: 10000, due_date: null },
+      { kind: "balance" as const, label: "Balance", amount_cents: 40000, due_date: "2027-05-16" },
+    ];
+    expect(invoiceStanding(invoice(), custom, [], TODAY).dueNowCents).toBe(10000);
+    expect(invoiceStanding(invoice(), custom, [pay(10000)], TODAY).dueNowCents).toBe(40000);
+  });
+
+  it("gives the odd cent of a 50% split to the retainer and still adds up", () => {
+    const odd = retainerSchedule(50001, { retainerDue: null, balanceDue: null });
+    const first = invoiceStanding(invoice({ total_cents: 50001 }), odd, [], TODAY);
+    const second = invoiceStanding(invoice({ total_cents: 50001 }), odd, [pay(first.dueNowCents)], TODAY);
+    expect(first.dueNowCents + second.dueNowCents).toBe(50001);
+    expect(first.dueNowCents).toBe(25001);
+  });
+
+  it("never asks for more than the balance", () => {
+    // A draft whose total was lowered after its schedule was set.
+    const standing = invoiceStanding(invoice({ status: "draft", total_cents: 20000 }), half, [], TODAY);
+    expect(standing).toMatchObject({ settlement: "payment_due", dueNowCents: 20000, outstandingCents: 20000 });
+  });
+
+  it("does not call a balance with no schedule paid", () => {
+    for (const status of ["draft", "sent"] as const) {
+      const standing = invoiceStanding(invoice({ status }), [], [], TODAY);
+      expect(standing, status).toMatchObject({ settlement: "schedule_missing", dueNowCents: 0, outstandingCents: 50000, next: null, paidCents: 0 });
+      expect(standing.client, status).toBe("unpaid");
+    }
+  });
+
+  it("flags a schedule that runs out before the balance does", () => {
+    const short = [{ kind: "retainer" as const, label: "Retainer", amount_cents: 25000, due_date: null }];
+    expect(invoiceStanding(invoice(), short, [pay(25000)], TODAY)).toMatchObject({ settlement: "schedule_missing", outstandingCents: 25000, dueNowCents: 0 });
+  });
+
+  it("is settled only when a real total has been received", () => {
+    expect(invoiceStanding(invoice(), half, [pay(25000), pay(25000, "2027-05-01")], TODAY)).toMatchObject({ settlement: "settled", dueNowCents: 0, client: "paid" });
+    expect(invoiceStanding(invoice(), half, [pay(60000)], TODAY)).toMatchObject({ settlement: "settled", creditCents: 10000 });
+  });
+
+  it("calls a zero total nothing due, never paid", () => {
+    for (const status of ["draft", "sent"] as const) {
+      const standing = invoiceStanding(invoice({ status, total_cents: 0 }), [], [], TODAY);
+      expect(standing, status).toMatchObject({ settlement: "nothing_due", dueNowCents: 0, paidCents: 0 });
+      expect(standing.display, status).not.toBe("paid");
+    }
+  });
+
+  it("keeps a void invoice cancelled whatever it held", () => {
+    expect(invoiceStanding(invoice({ status: "void" }), half, [], "2028-01-01")).toMatchObject({ settlement: "void", dueNowCents: 0, client: "void" });
+  });
+
+  it("stays payable while overdue", () => {
+    expect(invoiceStanding(invoice(), half, [], "2027-04-01")).toMatchObject({ settlement: "payment_due", client: "overdue", dueNowCents: 25000 });
+  });
+});

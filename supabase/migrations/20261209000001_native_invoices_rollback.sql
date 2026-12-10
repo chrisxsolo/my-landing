@@ -3,6 +3,14 @@
 -- only their link to an invoice is dropped. Export invoices first: this is
 -- not reversible.
 
+-- Client payment reports (20261209000003) hang off these tables. Stop before
+-- anything is dropped, rather than failing halfway on their foreign key.
+do $$ begin
+  if to_regclass('public.invoice_payment_reports') is not null then
+    raise exception 'invoice_payment_reports exists: this rollback would remove the invoices its reports belong to. Nothing was changed.';
+  end if;
+end $$;
+
 drop trigger if exists payments_log_invoice_event on public.payments;
 drop trigger if exists payments_attach_open_invoice on public.payments;
 drop function if exists public.payments_log_invoice_event();

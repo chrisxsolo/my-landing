@@ -8,6 +8,7 @@ import { isPrivateClientPath } from "@/app/SiteAnalytics";
 import * as settingsRoute from "@/app/api/admin/invoice-settings/route";
 import * as detailRoute from "@/app/api/admin/invoices/[id]/route";
 import * as emailRoute from "@/app/api/admin/invoices/[id]/email/route";
+import * as reportsRoute from "@/app/api/admin/invoices/[id]/payment-reports/route";
 import * as paymentsRoute from "@/app/api/admin/invoices/[id]/payments/route";
 import * as adminPdfRoute from "@/app/api/admin/invoices/[id]/pdf/route";
 import * as statusRoute from "@/app/api/admin/invoices/[id]/status/route";
@@ -40,7 +41,7 @@ const ADMIN_ROUTES: [string, string, Handler][] = [
   ["list", "GET", listRoute.GET as unknown as Handler], ["create", "POST", listRoute.POST as unknown as Handler],
   ["bookings", "GET", bookingsRoute.GET as unknown as Handler], ["export", "GET", exportRoute.GET as unknown as Handler],
   ["detail", "GET", detailRoute.GET], ["save", "PUT", detailRoute.PUT], ["recalculate", "POST", detailRoute.POST], ["delete", "DELETE", detailRoute.DELETE],
-  ["status", "POST", statusRoute.POST], ["payments", "POST", paymentsRoute.POST], ["email", "POST", emailRoute.POST], ["pdf", "GET", adminPdfRoute.GET],
+  ["status", "POST", statusRoute.POST], ["payments", "POST", paymentsRoute.POST], ["payment reports", "POST", reportsRoute.POST], ["email", "POST", emailRoute.POST], ["pdf", "GET", adminPdfRoute.GET],
   ["settings read", "GET", settingsRoute.GET as unknown as Handler], ["settings write", "PUT", settingsRoute.PUT as unknown as Handler],
 ];
 
@@ -59,6 +60,16 @@ describe("admin invoice routes", () => {
     const response = await paymentsRoute.POST(request("POST", SECRET), context);
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "invoice_invalid_request" });
+  });
+
+  it("rejects a malformed payment-report action before reaching the database", async () => {
+    const response = await reportsRoute.POST(request("POST", SECRET), context);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "invoice_invalid_request" });
+  });
+
+  it("offers no way to read or change a payment report except the one admin POST", () => {
+    expect(Object.keys(reportsRoute).filter((name) => /^(GET|PUT|PATCH|DELETE)$/.test(name))).toEqual([]);
   });
 
   it("treats an id that is not an invoice id as not found", async () => {

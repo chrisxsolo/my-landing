@@ -28,6 +28,10 @@ export interface InvoiceSummary {
   unpaid: boolean;
   /** A draft that cannot be sent as it stands. */
   blocked: boolean;
+  /** Issued with a balance but no scheduled payment left to ask the client for: the schedule needs correcting. */
+  scheduleProblem: boolean;
+  /** Client payment reports waiting for review. A claim, not money: never part of paid, outstanding or any metric. */
+  pendingReports: number;
   sentAt: string | null;
   lastViewedAt: string | null;
   createdAt: string;
@@ -61,7 +65,7 @@ export function checkOf(record: InvoiceRecord, today: string, places?: readonly 
   return checkInvoice({ fields: record.invoice, items: record.items, schedule: record.schedule }, today, places);
 }
 
-export function summarizeInvoice(record: InvoiceRecord, today: string, places?: readonly KnownPlace[]): InvoiceSummary {
+export function summarizeInvoice(record: InvoiceRecord, today: string, places?: readonly KnownPlace[], pendingReports = 0): InvoiceSummary {
   const { invoice } = record;
   const standing = standingOf(record, today);
   return {
@@ -81,6 +85,8 @@ export function summarizeInvoice(record: InvoiceRecord, today: string, places?: 
     inquiryId: invoice.inquiry_id,
     unpaid: isUnpaid(standing, invoice.status),
     blocked: invoice.status === "draft" && checkOf(record, today, places).blockers.length > 0,
+    scheduleProblem: invoice.status === "sent" && standing.settlement === "schedule_missing",
+    pendingReports,
     sentAt: invoice.sent_at,
     lastViewedAt: invoice.last_viewed_at,
     createdAt: invoice.created_at,

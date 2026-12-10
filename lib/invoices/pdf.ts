@@ -162,7 +162,8 @@ function drawTotals(sheet: Sheet, doc: InvoiceDocument): void {
     ...(doc.taxCents ? [["Tax", formatCents(doc.taxCents), false] as [string, string, boolean]] : []),
     ["Total", formatCents(doc.totalCents), true],
     ["Paid", formatCents(doc.paidCents), false],
-    ["Balance due", formatCents(doc.outstandingCents), true],
+    // A cancelled invoice owes nothing, so it prints no balance to contradict the VOID mark.
+    ...(doc.settlement === "void" ? [] : [["Balance due", formatCents(doc.outstandingCents), true] as [string, string, boolean]]),
   ];
   sheet.need(rows.length * 16 + 10);
   for (const [label, value, strong] of rows) {
@@ -190,9 +191,22 @@ function drawSchedule(sheet: Sheet, doc: InvoiceDocument): void {
   sheet.y -= 26;
 }
 
+/** A balance with no scheduled payment to ask for: say so, and print no payment details to send money to. */
+function drawScheduleNotice(sheet: Sheet, doc: InvoiceDocument): void {
+  sheet.need(50);
+  sheet.label(doc.preview ? "Payment schedule not set" : "Before you pay", PAGE.margin);
+  sheet.y -= 14;
+  const text = doc.preview
+    ? "This draft has a balance but no payment schedule. Add the schedule before the invoice is issued."
+    : `The payment schedule for this invoice is being confirmed. Please contact ${doc.business.name} before sending a payment.`;
+  sheet.block(text, PAGE.margin, RIGHT - PAGE.margin, { size: 9, color: SOFT });
+  sheet.y -= 14;
+}
+
 function drawInstructions(sheet: Sheet, doc: InvoiceDocument): void {
   const { methods, note, reference } = doc.instructions;
-  if (!methods.length || doc.outstandingCents === 0 || doc.status === "void") return;
+  if (doc.settlement === "schedule_missing") return drawScheduleNotice(sheet, doc);
+  if (!methods.length || doc.settlement !== "payment_due") return;
   sheet.need(60 + methods.length * 30);
   sheet.label("How to pay", PAGE.margin);
   sheet.y -= 16;

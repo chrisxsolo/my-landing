@@ -6,6 +6,7 @@ import { z } from "zod";
 import { invoiceMetrics, summarizeInvoice } from "@/lib/invoices/adminView";
 import { createBlankInvoice, createInvoiceForInquiry } from "@/lib/invoices/create";
 import { adminInvoiceRoute, parseInvoiceBody, placesForChecks } from "@/lib/invoices/http";
+import { pendingReportCounts, reportsOr } from "@/lib/invoices/paymentReports";
 import { loadInvoiceSettings, paymentSettingsProblems } from "@/lib/invoices/settings";
 import { listInvoiceRecords } from "@/lib/invoices/store";
 
@@ -19,8 +20,10 @@ const createSchema = z.object({
 
 export function GET(req: NextRequest) {
   return adminInvoiceRoute(req, async ({ db, today }) => {
-    const [records, places, settings] = await Promise.all([listInvoiceRecords(db), placesForChecks(db), loadInvoiceSettings(db)]);
-    const invoices = records.map((record) => summarizeInvoice(record, today, places));
+    const [records, places, settings, reported] = await Promise.all([
+      listInvoiceRecords(db), placesForChecks(db), loadInvoiceSettings(db), reportsOr(pendingReportCounts(db), new Map<string, number>(), "admin list"),
+    ]);
+    const invoices = records.map((record) => summarizeInvoice(record, today, places, reported.get(record.invoice.id) ?? 0));
     return NextResponse.json({
       invoices, metrics: invoiceMetrics(records, invoices, today), settingsProblems: paymentSettingsProblems(settings), today,
     });
