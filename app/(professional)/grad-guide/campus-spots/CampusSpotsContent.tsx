@@ -9,10 +9,10 @@ import { GRAD_SCHOOL_LINKS, type GradSchoolLink } from "@/lib/portfolioCategoryC
 const SCHOOL_ORDER = ["sjsu", "berkeley", "sfsu", "csueb", "usf"];
 
 const SCHOOL_META: Record<string, { emoji: string; tagline: string }> = {
-  sjsu:     { emoji: "🏫", tagline: "Downtown energy, iconic architecture" },
-  berkeley: { emoji: "🐻", tagline: "Iconic arches, Sather Gate, golden hillsides" },
-  sfsu:     { emoji: "🌉", tagline: "Modern campus meets San Francisco backdrops" },
-  csueb:    { emoji: "🦅", tagline: "Bay views, hillside campus, hidden gems" },
+  sjsu:     { emoji: "🏫", tagline: "The SJSU sign, Tower Hall, and the 7th Street palms" },
+  berkeley: { emoji: "🐻", tagline: "Sather Gate, Doe Library, and the Campanile" },
+  sfsu:     { emoji: "🌉", tagline: "The entrance sign at 19th and Holloway" },
+  csueb:    { emoji: "🦅", tagline: "The East Bay letters sign" },
   usf:      { emoji: "⛪", tagline: "St. Ignatius, Gleeson Library, and a sunset finish at Lone Mountain" },
 };
 
@@ -26,44 +26,20 @@ const SCHOOL_SLUGS: Record<string, string> = {
   usf: "usf",
 };
 
-const DRAFT_SPOTS: LocationSpot[] = [
-  { id: 1, school_id: "sjsu", school_name: "San Jose State University", school_short: "SJSU", name: "The SJSU Sign Wall", description: "The big blue SJSU block letters on the side of the building on 7th St. Clean, bold, instantly recognizable. Best in the morning before it gets crowded.", tip: "Arrive before 9am on weekdays for an empty wall.", icon: "🏫", image_url: null, order: 1 },
-  { id: 2, school_id: "sjsu", school_name: "San Jose State University", school_short: "SJSU", name: "Tower Hall Steps", description: "The old red-brick Tower Hall is the most architectural building on campus. The front steps and archways give you a classic collegiate look that never goes out of style.", tip: "Overcast days work great here — no harsh shadows on the brick.", icon: "🏛️", image_url: null, order: 2 },
-  { id: 3, school_id: "sjsu", school_name: "San Jose State University", school_short: "SJSU", name: "Event Center Plaza", description: "Wide open concrete plaza with palm trees and clean sight lines. Great for walking shots, cap throws, and full-length gown photos.", tip: "The palm trees make great framing for backlit golden hour shots.", icon: "🌴", image_url: null, order: 3 },
-  { id: 4, school_id: "sjsu", school_name: "San Jose State University", school_short: "SJSU", name: "MLK Library Steps", description: "The joint SJSU/San Jose Public Library has great steps and glass architecture out front. Modern aesthetic, clean lines, good for editorial-style portraits.", tip: "Late afternoon light hits the glass facade perfectly.", icon: "📚", image_url: null, order: 4 },
-  { id: 5, school_id: "sjsu", school_name: "San Jose State University", school_short: "SJSU", name: "Campus Flower Beds & Gardens", description: "Scattered throughout campus near Clark Hall and the quad. Seasonal blooms add color and softness to photos.", tip: "Spring semester has the best blooms — check before your shoot.", icon: "🌸", image_url: null, order: 5 },
-  { id: 6, school_id: "berkeley", school_name: "UC Berkeley", school_short: "UC Berkeley", name: "Sather Gate", description: "The most iconic spot on campus. The bronze gate with the campanile in the background is immediately recognizable as Berkeley.", tip: "7–9am on weekdays = nearly empty. Weekends get busy by 10am.", icon: "🚪", image_url: null, order: 1 },
-  { id: 7, school_id: "berkeley", school_name: "UC Berkeley", school_short: "UC Berkeley", name: "Doe Memorial Library Steps", description: "Massive stone steps with classical columns. Gives you that timeless university photo. Great for groups and solo shots in full gown.", tip: "Shoot facing west in the late afternoon for beautiful front lighting.", icon: "🏛️", image_url: null, order: 2 },
-  { id: 8, school_id: "berkeley", school_name: "UC Berkeley", school_short: "UC Berkeley", name: "Sproul Plaza", description: "The heart of campus. Open space, palm trees, and the Sather Tower in the background. Great for candid walking shots and cap throws.", tip: "The fountain area makes a great foreground element for wide shots.", icon: "🌳", image_url: null, order: 3 },
-  { id: 9, school_id: "berkeley", school_name: "UC Berkeley", school_short: "UC Berkeley", name: "The Campanile (Sather Tower)", description: "Shoot at the base looking up, or find a spot where you can frame the full tower behind you. One of the most striking backdrops on any campus.", tip: "Golden hour from the west side of the tower is stunning.", icon: "🗼", image_url: null, order: 4 },
-  { id: 10, school_id: "berkeley", school_name: "UC Berkeley", school_short: "UC Berkeley", name: "Faculty Glade", description: "A hidden gem — grassy open field surrounded by redwood trees and a small creek. Natural, serene, completely different vibe from the stone architecture nearby.", tip: "Great for a second look if you want something more natural and editorial.", icon: "🌿", image_url: null, order: 5 },
-  { id: 11, school_id: "berkeley", school_name: "UC Berkeley", school_short: "UC Berkeley", name: "Strawberry Creek Path", description: "Wooded path running through campus with dappled light through the trees. Best for candid walking shots and profile portraits in natural shade.", tip: "Midday shade here is perfect when the sun is too harsh elsewhere.", icon: "🌊", image_url: null, order: 6 },
-  { id: 12, school_id: "sfsu", school_name: "San Francisco State University", school_short: "SF State", name: "SFSU Sign & Main Entrance", description: "The main campus entrance on 19th Ave has clean signage and a modern feel. Simple, direct, and immediately identifiable as SF State.", tip: "Morning light from the east hits the sign perfectly on clear days.", icon: "🏫", image_url: null, order: 1 },
-  { id: 13, school_id: "sfsu", school_name: "San Francisco State University", school_short: "SF State", name: "Cesar Chavez Student Center Steps", description: "The student center has wide concrete steps and an elevated plaza with great sight lines across campus. Good for full-length gown shots.", tip: "The steps face south — great for midday light without squinting.", icon: "🏢", image_url: null, order: 2 },
-  { id: 14, school_id: "sfsu", school_name: "San Francisco State University", school_short: "SF State", name: "Campus Green & Open Quad", description: "The central grassy area near the administration building gives you open sky and greenery. Good for movement shots and cap throws.", tip: "Afternoon light from the west gives you long golden shadows across the grass.", icon: "🌿", image_url: null, order: 3 },
-  { id: 15, school_id: "sfsu", school_name: "San Francisco State University", school_short: "SF State", name: "Lake Merced (5 min from campus)", description: "A short drive from campus and completely different energy. The lake trail with eucalyptus trees and open water makes for stunning editorial portraits.", tip: "Sunset here is unreal. Plan a second location shoot if you have time.", icon: "🌅", image_url: null, order: 4 },
-  { id: 16, school_id: "sfsu", school_name: "San Francisco State University", school_short: "SF State", name: "Twin Peaks Overlook (nearby)", description: "A short drive for an iconic San Francisco skyline backdrop. Cap and gown with the whole city behind you.", tip: "Go 30 min before golden hour. Fog can roll in fast so check the forecast.", icon: "🌁", image_url: null, order: 5 },
-  { id: 17, school_id: "csueb", school_name: "Cal State East Bay", school_short: "CSUEB", name: "CSUEB Sign at Main Entrance", description: "The main entrance sign off Carlos Bee Blvd gives you a clean, identifiable campus shot. Simple and works great for the classic 'I graduated here' photo.", tip: "Morning light from the east is ideal before it gets harsh.", icon: "🏫", image_url: null, order: 1 },
-  { id: 18, school_id: "csueb", school_name: "Cal State East Bay", school_short: "CSUEB", name: "Central Quad & Open Areas", description: "The open central area gives you wide open sky and the Hayward Hills as a backdrop. Spacious and great for big group shots.", tip: "Best in the late afternoon when the hills glow golden.", icon: "🏔️", image_url: null, order: 2 },
-  { id: 19, school_id: "csueb", school_name: "Cal State East Bay", school_short: "CSUEB", name: "Library Terrace & Steps", description: "The library has a multi-level terrace with panoramic views of the Bay and the SF skyline on clear days.", tip: "On clear days you can see SF in the background — check air quality first.", icon: "📚", image_url: null, order: 3 },
-  { id: 20, school_id: "csueb", school_name: "Cal State East Bay", school_short: "CSUEB", name: "University Drive Pathway", description: "The main pedestrian pathway through campus lined with trees and light poles. Great for walking shots and candid-style portraits.", tip: "Golden hour from the west end of the path is excellent.", icon: "🌳", image_url: null, order: 4 },
-  { id: 21, school_id: "csueb", school_name: "Cal State East Bay", school_short: "CSUEB", name: "Meiklejohn Hall Archway", description: "One of the older buildings on campus with an archway entrance and red brick detail. Classic collegiate feel, good for portrait-style shots.", tip: "Overcast days work well here — consistent soft light through the archway.", icon: "🏛️", image_url: null, order: 5 },
-];
-
 const MARQUEE = ["San Jose State", "UC Berkeley", "SF State", "Cal State East Bay", "USF", "Best Spots", "Golden Hour", "Campus Shoots"];
 const marquee = [...MARQUEE, ...MARQUEE];
 
-// Campuses with a live /grads/<slug> page but no spot guide on this hub yet.
+// Campuses with a live /grads/<slug> page but no spot section on this hub.
 // Listing them here keeps every school reachable from the guide.
-function UpcomingSchools({ schools }: { schools: GradSchoolLink[] }) {
+function OtherSchools({ schools }: { schools: GradSchoolLink[] }) {
   if (schools.length === 0) return null;
   const separator = (index: number) =>
     index === schools.length - 1 ? null : index === schools.length - 2 ? " and " : ", ";
   return (
     <section className="gg-section">
       <div className="gg-shell">
-        <p className="gg-sec-kicker" data-reveal>More campuses</p>
-        <h2 className="gg-sec-title" data-reveal>Spot guides coming soon</h2>
+        <p className="gg-sec-kicker" data-reveal>Also photographed</p>
+        <h2 className="gg-sec-title" data-reveal>More Bay Area campuses</h2>
         <p className="gg-sec-sub" data-reveal>
           I also photograph graduates at{" "}
           {schools.map((school, index) => (
@@ -72,21 +48,16 @@ function UpcomingSchools({ schools }: { schools: GradSchoolLink[] }) {
               {separator(index)}
             </span>
           ))}
-          . Each campus page covers the session, timing, and booking while its spot guide is in the works.
+          . Each campus page lists the spots I&rsquo;ve photographed there, plus timing and booking.
         </p>
       </div>
     </section>
   );
 }
 
-export default function CampusSpotsContent({ spots: spotsFromDb }: { spots: LocationSpot[] }) {
-  // DB rows win; draft spots fill in only for schools the DB doesn't cover yet.
-  // USF has no draft: its spots always come from its location guide (guideSpots.ts).
-  let spots = DRAFT_SPOTS;
-  if (spotsFromDb.length > 0) {
-    const dbSchoolIds = new Set(spotsFromDb.map((s) => s.school_id));
-    spots = [...spotsFromDb, ...DRAFT_SPOTS.filter((s) => !dbSchoolIds.has(s.school_id))];
-  }
+// Every spot is one Chris recorded (location_spots, or a school's location
+// guide via guideSpots.ts). A school with no recorded spots gets no section.
+export default function CampusSpotsContent({ spots }: { spots: LocationSpot[] }) {
 
   const schools = SCHOOL_ORDER.map((id) => {
     const schoolSpots = spots.filter((s) => s.school_id === id);
@@ -95,7 +66,7 @@ export default function CampusSpotsContent({ spots: spotsFromDb }: { spots: Loca
     return { id, name: first.school_name, short: first.school_short, spots: schoolSpots };
   }).filter((s): s is NonNullable<typeof s> => s !== null);
   const coveredHrefs = new Set(schools.map((school) => `/grads/${SCHOOL_SLUGS[school.id]}`));
-  const upcomingSchools = GRAD_SCHOOL_LINKS.filter((school) => !coveredHrefs.has(school.href));
+  const otherSchools = GRAD_SCHOOL_LINKS.filter((school) => !coveredHrefs.has(school.href));
 
   return (
     <main className="gg-page">
@@ -115,7 +86,7 @@ export default function CampusSpotsContent({ spots: spotsFromDb }: { spots: Loca
           <p className="gg-kicker gg-afu1"><span className="gg-kicker-dot gg-dot" /> 04 — Campus Spots</p>
           <h1 className="gg-h1 gg-afu2">The best places to</h1>
           <p className="gg-h1-script gg-afu3"><span className="gg-h1-accent">shoot at.</span><span className="gg-cursor gg-blink" /></p>
-          <p className="gg-sub gg-afu4">Five Bay Area campuses, broken down spot by spot — where to go, what to expect, and the best time to show up. Pick your favorites and we&rsquo;ll plan the whole session around them.</p>
+          <p className="gg-sub gg-afu4">Bay Area campuses, broken down spot by spot: where I shoot, what each spot is good for, and my tip for it. Pick your favorites and we&rsquo;ll plan the whole session around them.</p>
           <div className="gg-actions gg-afu4">
             {schools.map((s) => (
               <a key={s.id} href={`#${s.id}`} className="gg-btn gg-btn--ghost" style={{ minHeight: 38, padding: "0 14px", fontSize: 13 }}>{s.short}</a>
@@ -140,7 +111,7 @@ export default function CampusSpotsContent({ spots: spotsFromDb }: { spots: Loca
           <section key={school.id} id={school.id} className="gg-section" style={{ scrollMarginTop: 80 }}>
             <div className="gg-shell">
               <div className="gg-cat-head" data-reveal>
-                <span className="gg-cat-label">{String(si + 1).padStart(2, "0")} — {school.spots.length} spots</span>
+                <span className="gg-cat-label">{String(si + 1).padStart(2, "0")} — {school.spots.length} {school.spots.length === 1 ? "spot" : "spots"}</span>
                 <span className="gg-cat-line" />
               </div>
               <p className="gg-sec-kicker" data-reveal>{meta?.emoji} {meta?.tagline}</p>
@@ -170,7 +141,7 @@ export default function CampusSpotsContent({ spots: spotsFromDb }: { spots: Loca
                             sizes="(max-width: 760px) 100vw, 36vw"
                           />
                         ) : (
-                          <div className="gg-pose-placeholder"><span>{spot.icon}</span><p>Photo via Supabase</p></div>
+                          <div className="gg-pose-placeholder" aria-hidden="true"><span>{spot.icon}</span></div>
                         )}
                       </div>
                       <div className="gg-pose-body">
@@ -194,7 +165,7 @@ export default function CampusSpotsContent({ spots: spotsFromDb }: { spots: Loca
         );
       })}
 
-      <UpcomingSchools schools={upcomingSchools} />
+      <OtherSchools schools={otherSchools} />
 
       {/* ── CTA ────────────────────────────────────────────────────────────── */}
       <section className="gg-cta">

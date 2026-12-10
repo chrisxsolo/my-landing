@@ -1,6 +1,7 @@
 // /grad-guide/campus-spots must reach every campus that has a /grads/<slug>
-// page: schools with spot guides get their sections, the rest are listed as
-// "coming soon" with a link to their campus page.
+// page: schools with recorded spots get their sections, the rest are listed
+// under "More Bay Area campuses" with a link to their campus page. The page
+// never invents spots for a school that has none recorded.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -15,7 +16,11 @@ vi.mock("next/image", () => ({ default: () => null }));
 const hrefs = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
 
 describe("campus spots hub school coverage", () => {
-  const html = renderToStaticMarkup(createElement(CampusSpotsContent, { spots: [] }));
+  const recorded: LocationSpot[] = [{
+    id: 1, school_id: "sjsu", school_name: "San Jose State University", school_short: "SJSU",
+    name: "The SJSU Sign Wall", description: "", tip: "", icon: "🏫", image_url: "https://x/sign.jpg", order: 1,
+  }];
+  const html = renderToStaticMarkup(createElement(CampusSpotsContent, { spots: recorded }));
   const links = hrefs(html);
 
   it("links every grad school page exactly once", () => {
@@ -24,10 +29,16 @@ describe("campus spots hub school coverage", () => {
     }
   });
 
-  it("lists schools without a spot guide as coming soon", () => {
-    const comingSoon = html.split("Spot guides coming soon")[1] ?? "";
-    expect(hrefs(comingSoon)).toEqual(expect.arrayContaining(["/grads/stanford", "/grads/santa-clara"]));
-    expect(hrefs(comingSoon)).not.toContain("/grads/sjsu");
+  it("lists schools without recorded spots under more campuses", () => {
+    const more = html.split("More Bay Area campuses")[1] ?? "";
+    expect(hrefs(more)).toEqual(expect.arrayContaining(["/grads/stanford", "/grads/santa-clara"]));
+    expect(hrefs(more)).not.toContain("/grads/sjsu");
+  });
+
+  it("shows only recorded spots, with no stand-in spots or coming-soon promise", () => {
+    const titles = [...html.matchAll(/<h3 class="gg-pose-title">([^<]+)<\/h3>/g)].map((m) => m[1]);
+    expect(titles).toEqual(["The SJSU Sign Wall"]);
+    expect(html).not.toMatch(/coming soon/i);
   });
 });
 
@@ -54,7 +65,7 @@ describe("campus spots hub: USF cards come from the consolidated guide", () => {
   });
 
   it("leaves no USF placeholder behind: every card has its chosen photo", () => {
-    expect(usfSection).not.toContain("Photo via Supabase");
+    expect(usfSection).not.toContain('class="gg-pose-placeholder"');
     expect(spots.every((s) => s.image_url)).toBe(true);
   });
 });

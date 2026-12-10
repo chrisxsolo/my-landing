@@ -67,7 +67,7 @@ export default function PosingContent({ poses: posesFromDb }: { poses: Pose[] })
                         sizes="(max-width: 760px) 100vw, 36vw"
                       />
                     ) : (
-                      <div className="gg-pose-placeholder"><span>📷</span><p>Photo via Supabase</p></div>
+                      <div className="gg-pose-placeholder" aria-hidden="true"><span>📷</span></div>
                     )}
                   </div>
                   <div className="gg-pose-body">
