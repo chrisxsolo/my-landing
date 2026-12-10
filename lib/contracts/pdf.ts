@@ -177,8 +177,6 @@ function drawSigner(sheet: Sheet, signature: ContractDocumentSignature): void {
   drawFact(sheet, "Signed", `${formatSignedAt(signature.signedAt)} (${signature.signedAt})`);
   drawFact(sheet, "Signature", signature.method === "drawn" ? "Drawn by hand" : `Typed: ${signature.text}`);
   if (signature.role === "client") drawFact(sheet, "Electronic records consent", `Agreed (version ${signature.consentVersion})`);
-  if (signature.ipAddress) drawFact(sheet, "IP address", signature.ipAddress);
-  if (signature.userAgent) drawFact(sheet, "Browser", signature.userAgent);
 }
 
 function drawCertificate(sheet: Sheet, doc: ContractDocument, events: readonly ContractEventRow[]): void {
