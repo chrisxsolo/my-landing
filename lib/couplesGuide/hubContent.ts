@@ -3,6 +3,8 @@
 // prices, session lengths, and image minimums come from PRICING_CATALOG.couples,
 // the delivery window from PRICING_CATALOG.standardTurnaroundDays, and FAQ
 // answers from couplesFaqData (the same source as /couples-guide/faq).
+// Examples (outfits, prompts, light) describe published couples sessions — the
+// same galleries and journal posts clients see — not hypothetical ones.
 
 import { PRICING_CATALOG } from "@/lib/pricingCatalog";
 import { formatCurrency } from "@/lib/pricing";
@@ -28,7 +30,7 @@ export const APPROACH_POINTS = [
   { title: "Playful moments", text: "Silly prompts that get you laughing — the laugh is the photo." },
   { title: "Relaxed posing", text: "Simple direction, so you always know what to do with your hands." },
   { title: "Authentic connection", text: "Quiet in-between moments that look like your relationship." },
-  { title: "Bay Area scenery", text: "Coastline, gardens, and wooded paths chosen to fit the two of you." },
+  { title: "Bay Area scenery", text: "Bridge views, eucalyptus groves, city piers, and coastal bluffs, chosen to fit the two of you." },
 ];
 
 export const EXPECT_STEPS = [
@@ -38,7 +40,7 @@ export const EXPECT_STEPS = [
   },
   {
     title: "Choosing a location",
-    text: "We pick a spot together based on the mood you want, how much privacy you'd like, and practical things like walking and parking.",
+    text: "We pick a spot together based on the mood you want, how much privacy you'd like, and practical things like walking and parking. Some couples add a second stop: trees at Lovers' Lane first, then Crissy Field or Pier 7 for sunset.",
   },
   {
     title: "Picking outfits",
@@ -50,7 +52,7 @@ export const EXPECT_STEPS = [
   },
   {
     title: "Guided posing and natural interaction",
-    text: "I give clear, simple prompts — walk, lean in, whisper something — so you're never standing there wondering what to do.",
+    text: "I give clear, simple prompts — walk, lean in, go for a lift or a dip — so you're never standing there wondering what to do. Some of the couples in my portfolio were on their first photoshoot together.",
   },
   {
     title: "Candid moments",
@@ -64,32 +66,35 @@ export const EXPECT_STEPS = [
 
 export const WEAR_PRINCIPLES = [
   { title: "Coordinate, don't match", text: "Pick two or three colors that work together instead of identical outfits. One of you can carry a color while the other wears a neutral." },
-  { title: "Neutral and complementary palettes", text: "Cream, camel, olive, denim, soft blues, and muted earth tones photograph beautifully and won't fight the scenery." },
-  { title: "Clothes you can move in", text: "You'll walk, spin, and sit. Flowing dresses, relaxed trousers, and shoes you can actually walk in make the movement prompts work." },
-  { title: "Dress for the location", text: "Formal looks shine in gardens and architecture; relaxed layers fit beaches and trails. Bring a layer — the Bay is often cooler and windier than you expect." },
+  { title: "Neutral and complementary palettes", text: "Most couples in my portfolio chose neutral earth tones: white or cream dresses with tan, brown, rust, and dark trousers. They hold up in warm sunset light and under grey skies alike." },
+  { title: "Clothes you can move in", text: "You'll walk, spin, sit, and probably get lifted. Flowing dresses, relaxed trousers, and shoes you can actually walk in make the movement prompts work." },
+  { title: "Dress for the location", text: "Black, white, and cream stood out against the stone at the Palace of Fine Arts; rust and cream blended into the dry grass at Mori Point. Bring a layer — the Bay is often cooler and windier than you expect." },
   { title: "Skip busy patterns", text: "Small, high-contrast prints and big logos pull focus. Texture — knit, linen, satin — adds interest without distracting." },
   { title: "Let it look like you", text: "The best outfit is one you'd happily wear on a date together. If you feel like yourselves, it shows." },
 ];
 
 export const WEAR_BY_SETTING = [
-  { setting: "Beach", tips: "Light, flowing fabrics that catch the breeze; soft neutrals or whites; flats or bare feet for walking on sand." },
-  { setting: "City", tips: "Tailored pieces, deeper tones, and a jacket or coat; shoes you can walk a few blocks in." },
-  { setting: "Nature", tips: "Earthy greens, rust, and cream that sit naturally against trees; avoid long trains on dusty or muddy trails." },
+  { setting: "Coast", tips: "At Shark Fin Cove and Mori Point, flowing white dresses, linen shirts, and rust or cream tones caught the breeze and the warm light. Plan on flats, sneakers, or bare feet for sand and bluff trails." },
+  { setting: "City and waterfront", tips: "At Pier 7 a white dress next to a dark brown jacket gave clean contrast against the skyline; at Crissy Field a floral dress and a grey sweater read clearly under an overcast sky. Pick shoes that handle planks, gravel, and grass." },
+  { setting: "Wooded", tips: "At Lovers' Lane, white and cream stand out against the eucalyptus bark, with burgundy, brown, or khaki to ground them. Wear shoes you can walk a dirt path in." },
 ];
 
 export const LIGHT_POINTS = [
   { title: "Softer, directional light", text: "When the sun is low, light comes from the side and wraps around faces instead of beating down from above." },
   { title: "Warmer color", text: "Golden hour adds a natural warmth to skin tones and scenery that's hard to recreate in editing." },
   { title: "Fewer harsh shadows", text: "No squinting and no dark shadows under the eyes — just easy, flattering light." },
-  { title: "Overcast days work too", text: "Bay Area clouds and fog act like a giant softbox: even, gentle light that's lovely for close, romantic photos." },
+  { title: "Overcast days work too", text: "Clouds act like a giant softbox. An overcast session at Lovers' Lane gave even skin tones with no color cast, and a cloudy Pier 7 evening turned gold once the sun dipped under the cloud line." },
 ];
 
+// Prompts that appear in the published couples galleries.
 export const POSING_EXAMPLES = [
-  "Walking together and swinging your joined hands",
-  "Playfully chasing each other",
-  "Big hugs — sometimes after a run toward each other",
-  "Whispering something funny in each other's ear",
-  "Spinning around together",
+  "Walking hand in hand and glancing at each other",
+  "A lift or a carry",
+  "A dip, usually mid-laugh",
+  "A piggyback ride",
+  "Spinning each other around",
+  "Running across the sand together",
+  "Sitting close on a bench or a fallen log",
   "Small, quiet moments: foreheads together, a kiss on the temple",
 ];
 

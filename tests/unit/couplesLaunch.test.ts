@@ -5,7 +5,11 @@ import {
   planCouplesReorder,
   validateCouplesPortfolioUpdates,
 } from "@/lib/couplesPortfolioAdmin";
-import { GUIDE_ADD_ONS, GUIDE_PACKAGES, HUB_FAQS, TURNAROUND_WEEKS } from "@/lib/couplesGuide/hubContent";
+import {
+  GUIDE_ADD_ONS, GUIDE_PACKAGES, HUB_FAQS, TURNAROUND_WEEKS, WEAR_BY_SETTING, WEAR_PRINCIPLES,
+} from "@/lib/couplesGuide/hubContent";
+import { getAllCouplesLocations, getPublishedCouplesLocations } from "@/lib/couplesGuide/locations";
+import { SUPPORTING_TOPICS } from "@/lib/couplesGuide/supporting";
 import { PRICING_CATALOG } from "@/lib/pricingCatalog";
 import { exploreLinksFor } from "@/lib/blog/postService";
 import { getBlogCategory } from "@/lib/blogCategories";
@@ -91,5 +95,17 @@ describe("couples journal integration", () => {
 
   it("the couples journal archive collects posts detected as couples sessions", () => {
     expect(getBlogCategory("couples-photography")?.service).toBe("couples");
+  });
+});
+
+describe("couples location guides only cover photographed places", () => {
+  it("lists the three hand-written locations, all published", () => {
+    expect(getAllCouplesLocations().map((l) => l.slug)).toEqual(["palace-of-fine-arts", "crissy-field", "lovers-lane"]);
+    expect(getPublishedCouplesLocations()).toHaveLength(getAllCouplesLocations().length);
+  });
+
+  it("never mentions a retired placeholder location in guide copy", () => {
+    const copy = JSON.stringify([getAllCouplesLocations(), SUPPORTING_TOPICS, WEAR_BY_SETTING, WEAR_PRINCIPLES]);
+    expect(copy).not.toMatch(/Ocean Beach|Legion of Honor/);
   });
 });

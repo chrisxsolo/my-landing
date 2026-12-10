@@ -1,5 +1,8 @@
 import type { CouplesLocationData } from "@/lib/couplesGuide/types";
 
+// Written from the couples sessions photographed here: one at golden hour with
+// backlight through the eucalyptus, one on an overcast day. Details come from
+// those galleries and their journal posts.
 const loversLane: CouplesLocationData = {
   slug: "lovers-lane",
   name: "Lovers' Lane",
@@ -10,69 +13,69 @@ const loversLane: CouplesLocationData = {
 
   metaTitle: "Lovers' Lane Couples Photos | Presidio Photographer",
   metaDescription:
-    "Plan a Lovers' Lane couples or engagement session in the Presidio — wooded paths, tree-filtered light, and a quiet, romantic setting, with the best time, what to wear, and arrival tips.",
+    "Plan a Lovers' Lane couples session in the Presidio: the eucalyptus grove, golden hour backlight through the trees, soft overcast light, what to wear, and pairing it with a sunset stop.",
   canonicalPath: "/couples-guide/locations/lovers-lane",
   keywords: [
     "Lovers' Lane couples photos",
     "Lovers' Lane engagement photos",
     "Presidio couples photographer",
     "Presidio engagement photographer",
-    "forest couples photos San Francisco",
+    "eucalyptus grove couples photos San Francisco",
     "romantic photo locations San Francisco",
   ],
   published: true,
 
   cardSummary:
-    "A historic tree-lined path through the Presidio with greenery, dappled light, and a quiet, romantic feel — woods without leaving the city.",
-  bestFor: "Couples who want greenery, intimacy, and a soft, romantic wooded setting",
-  lightingChar: "Soft and tree-filtered; lower light levels under the canopy",
-  accessNote: "Natural, sometimes uneven paths; can be soft or muddy after rain",
-  heroAlt: "Couple walking a tree-lined path along Lovers' Lane in the Presidio of San Francisco",
+    "A eucalyptus grove in the Presidio with a long corridor of tall trunks, fallen logs, and a leaf-covered path. It glows with backlight at golden hour and stays soft and even on an overcast day.",
+  bestFor: "Couples who want a quiet, wooded setting in the city that photographs well in sun or cloud",
+  lightingChar: "Backlight and lens flare through the trees late in the day; soft and even when overcast",
+  accessNote: "Dirt path with leaves, bark, and fallen logs underfoot; wear shoes you can walk in",
+  heroAlt: "Couple embracing in the eucalyptus corridor at Lovers' Lane in the Presidio of San Francisco",
 
   heroTagline:
-    "Lovers' Lane is a historic, tree-lined walking path through the Presidio, with greenery, dappled light, and a quiet that feels far from the city. It's an easy choice for couples who want an intimate, romantic, wooded setting without leaving San Francisco.",
+    "Lovers' Lane runs through a eucalyptus grove in the Presidio. The tall trunks form a natural corridor, the ground is scattered with warm bark and dried leaves, and it feels tucked away even though you're still in San Francisco. I've photographed couples here at golden hour and on an overcast day, and it worked both times.",
 
   whyItWorks: [
-    "Lovers' Lane suits couples drawn to softness and privacy rather than landmarks. The trees, the path, and the filtered light create a gentle, romantic mood that's all about the two of you.",
-    "The name does a lot of the work, but the setting earns it — there's an unforced intimacy here that makes close, quiet photos feel natural. Nearby Presidio greenery, including the wooded areas around it, adds variety within a short walk.",
-    "Because it's tucked away and shaded, it's a comfortable, low-pressure spot for couples who feel a little camera-shy and would rather not be on display in a busy, open location.",
+    "The setting has a mood before anyone steps in front of the camera. The trunks rise straight up like columns, the bark has soft copper tones, and nothing about it feels manicured.",
+    "You get a lot of range without walking far: shaded stretches for quiet, close photos, open pockets where the sun breaks through, and fallen logs to sit or balance on. The grove near the Wood Line is where the backlight showed up during my golden hour session.",
+    "It's calm, which helps couples settle in. Some of my favorite frames from here are quiet ones: her head on his shoulder with her eyes closed, and a kiss on the temple.",
   ],
   photoVariety: [
-    "We lean into closer, warmer frames here — walking the path, quiet moments among the trees, and documentary-style interaction as you talk and laugh.",
-    "Wider compositions use the path and tree lines to frame you, while the canopy gives soft, even light for intimate portraits.",
+    "Close frames work well near the trees, where the light is softer and more scattered. Pulling back to show the full corridor gives a sense of scale, with two people small against the tall trunks and the path leading away behind them.",
+    "The fallen logs are worth using. In one session he lifted her off the ground beside a log just as the sun came through the canopy; in another, the couple sat on a log with her settled into his lap, foreheads nearly touching.",
   ],
   photoVarietyList: [
-    "Walking photos down the tree-lined path",
-    "Quiet, intimate close-ups in the greenery",
-    "Documentary-style candid interaction",
-    "Soft, evenly lit portraits under the canopy",
-    "Wider frames using the path and trees as lines",
-    "Romantic, looking-at-each-other moments",
+    "Wide shots down the eucalyptus corridor",
+    "Backlit portraits with lens flare between the trunks",
+    "Walking hand in hand along the path",
+    "Sitting together on a fallen log",
+    "Lifts, dips, and spins on the path",
+    "Quiet close-ups: foreheads together, a kiss on the temple",
   ],
   bestTimeOfDay: [
-    "Because the path is shaded, the light stays soft for more of the day than it does in open locations, which gives us flexibility. Late afternoon often filters warm light through the trees for a golden, romantic feel.",
-    "Deep shade can mean lower light levels, so very early or very late in the day gets dim under the canopy. We'll choose a start time that keeps the light flattering for the season — locked in once the session is booked.",
+    "For backlight, come late in the afternoon. During my golden hour session we started close to the trees in soft, scattered light, then moved deeper into the grove as the sun dropped low enough to break through the canopy.",
+    "The trees also make this a good first stop. Two of my couples started at Lovers' Lane and then moved to a waterfront spot for sunset, one to Crissy Field and one to Pier 7. A second location is an add-on; the couples pricing page has the details.",
   ],
   bestSeasons: [
-    "The wooded setting shifts gently through the year. Spring and summer bring full, green canopy and the softest filtered light; fall adds warmer tones and is often clear and calm.",
-    "Winter is quieter and atmospheric but cooler, and the ground can be soft or muddy after rain. These are general patterns, not promises — conditions under the trees change with recent weather, so practical footwear is always a good idea.",
+    "I've photographed couples here at golden hour and under full cloud cover. The grove looks much the same through the year, so the choice is mostly about light: sun for flare and warm tones, cloud for even skin tones.",
+    "Overcast is common in San Francisco and it suits this spot. On the cloudy session there were no harsh shadows and no color cast on the couple's skin, which direct sun through the canopy can cause. One caution: it was windier in the grove than down at Crissy Field on the day I photographed both, so bring a layer.",
   ],
   whatToWear: [
-    "Soft, earthy textures suit the greenery — warm neutrals, muted tones, and natural fabrics photograph beautifully against the trees. Avoid colors that blend straight into deep green so you both stay distinct.",
-    "It can be cool and damp under the canopy, so bring a layer, and wear shoes you're comfortable walking natural, sometimes uneven paths in. The what-to-wear guide covers palettes in more detail.",
+    "White and cream stand out against the bark and the forest floor. Couples here have worn a white smocked sundress with a deep burgundy polo and khakis, and a white top and maxi skirt with a camel jacket. Earthy, neutral tones fit the setting without disappearing into it.",
+    "Wear shoes you're comfortable walking a dirt path in, and expect leaves and bark underfoot. If you'd like to balance on a log, flat sandals or sneakers make that easier.",
   ],
   movementInteraction: [
-    "This setting is made for closeness and slow movement — strolling the path hand in hand, pausing to look at each other, hugging, and quiet, in-between moments among the trees.",
-    "We'll keep it gentle and unhurried, with simple prompts that get you interacting rather than posing stiffly. I guide all of it, so the intimacy feels natural rather than staged.",
+    "The path invites walking. One of my favorite frames from here is a couple mid-stride, hand in hand, grinning at each other. Lifts, dips, and a spin on the path all have room to work.",
+    "For quieter moments I'll have you lean against a trunk, sit on a log, or stand forehead to forehead in the middle of the corridor. I give direction throughout, and the photos still read as candid once you're relaxed.",
   ],
   parkingArrival: [
-    "Lovers' Lane sits within the Presidio, where parking is found in nearby lots and along park roads; availability varies, so allow extra time to park and walk to the meeting point.",
-    "I'll send the exact meeting spot before your session. Please keep to the marked paths to protect the setting, and avoid restricted areas. Trail conditions, closures, and access can change — especially after rain — so it's worth checking close to the date.",
+    "Lovers' Lane sits within the Presidio, where parking is found in nearby lots and along park roads; availability varies, so allow extra time to park and walk to the meeting point. I'll send the exact meeting spot before your session.",
+    "Weekday sessions are quieter; the golden hour session I photographed here was on a weekday and the path wasn't busy. Please keep to the marked paths to protect the grove.",
   ],
 
   ctaTitle: "Plan Your Lovers' Lane Couples Session",
   ctaBody:
-    "Send me your ideal date, the session type, and the mood you're after. I guide the posing, movement, and pacing throughout, so your Lovers' Lane session feels intimate, relaxed, and natural under the trees.",
+    "Send me your ideal date and the mood you're after. I'll plan the start time around the light, suggest a sunset stop if you'd like a second location, and guide the posing throughout.",
 };
 
 export default loversLane;
