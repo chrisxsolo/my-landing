@@ -1,16 +1,23 @@
 // POST /api/session-reminders
-// Generates all 5 client-experience touchpoint drafts for a session.
-// Body:     { inquiry_id }
+// Generates one requested touchpoint, or all five for the existing editor.
+// Body:     { inquiry_id, reminder_id? }
 // Response: { reminders: ReminderDraft[] }
 
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { daysUntilSession, normalizeReminderTiming, studioDate, STUDIO_TIME_ZONE } from "@/lib/sessionReminderTiming";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { buildReminderEmail, type ReminderEmailType } from "@/lib/reminderEmail";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+const requestSchema = z.object({
+  inquiry_id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]),
+  reminder_id: z.enum(["48hr", "day-before", "morning-of", "thank-you", "gallery-delivery", "payment"]).optional(),
+});
 
 export type ReminderDraft = {
   id: string;
@@ -97,16 +104,26 @@ export async function POST(req: NextRequest) {
   const deny = requireAdmin(req);
   if (deny) return deny;
 
-  let body: { inquiry_id: string | number };
-  try { body = await req.json(); }
-  catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
+  const parsed = requestSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "A valid inquiry_id and reminder_id are required" }, { status: 400 });
+  try {
+    return await generateSessionReminders(parsed.data);
+  } catch (error) {
+    console.error("[session-reminders] Draft generation failed", error);
+    return NextResponse.json({ error: "Could not prepare the reminder. Please try again." }, { status: 502 });
+  }
+}
 
-  const { inquiry_id } = body;
-  if (!inquiry_id) return NextResponse.json({ error: "inquiry_id required" }, { status: 400 });
-
+async function generateSessionReminders({ inquiry_id, reminder_id }: z.infer<typeof requestSchema>) {
   const supabase = createSupabaseServerClient();
   const { data: inq } = await supabase.from("inquiries").select("*").eq("id", inquiry_id).single();
   if (!inq) return NextResponse.json({ error: "Inquiry not found" }, { status: 404 });
+
+  if (reminder_id === "payment") {
+    const firstName = inq.name.split(" ")[0] || "there";
+    const body = `Hey ${firstName}, just checking in about payment for your photography session. Please refer to your invoice for the amount and payment details. If you've already sent it, let me know so I can check on my end. Thanks!`;
+    return NextResponse.json({ reminders: [{ id: "payment", label: "Payment check-in", emoji: "💳", subject: "Session payment check-in", body }], client_name: inq.name, client_email: inq.email });
+  }
 
   // Load any saved custom templates from site_settings
   const templateKeys = ["48hr","day-before","morning-of","thank-you","gallery-delivery"]
@@ -122,15 +139,13 @@ export async function POST(req: NextRequest) {
     : inq.date_in_mind ?? "your session date";
 
   // Compute how far away (or past) the session is relative to today
-  const todayNoon = new Date();
-  todayNoon.setHours(12, 0, 0, 0);
+  const todayNoon = new Date(`${studioDate()}T20:00:00Z`);
   const todayReadable = todayNoon.toLocaleDateString("en-US", {
-    weekday: "long", month: "long", day: "numeric", year: "numeric",
+    weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: STUDIO_TIME_ZONE,
   });
   let sessionTiming = "unknown";
-  if (inq.session_date) {
-    const sessionNoon = new Date(inq.session_date + "T12:00:00");
-    const diffDays = Math.round((sessionNoon.getTime() - todayNoon.getTime()) / 86_400_000);
+  const diffDays = daysUntilSession(inq.session_date);
+  if (diffDays !== null) {
     if      (diffDays === 0)  sessionTiming = "today";
     else if (diffDays === 1)  sessionTiming = "tomorrow";
     else if (diffDays === -1) sessionTiming = "yesterday";
@@ -143,6 +158,8 @@ export async function POST(req: NextRequest) {
     `Client first name: ${firstName}`,
     `Today's date: ${todayReadable}`,
     `Session date: ${sessionDateReadable} (${sessionTiming})`,
+    `Recorded meeting time: ${inq.preferred_time || "not recorded; check thread"}`,
+    `Recorded location: ${inq.location || "not recorded; check thread"}`,
     `Session type: ${inq.session_type ?? "photography"}`,
     `Original inquiry: ${inq.message}`,
     emailContext ? `\nEmail thread:\n${emailContext}` : "",
@@ -151,6 +168,7 @@ export async function POST(req: NextRequest) {
   const sharedSystem = `You are writing short, direct messages from Chris (photographer at soloxsnaps) to a photography client.
 Tone: genuine, warm but direct — not flowery, not salesy, not corporate.
 Length: 3–5 sentences max. Plain text only, no bullet points, no markdown.
+Use explicitly agreed meeting details from the latest email thread; do not treat a requested or preferred time as confirmed. Never invent meeting details.
 Phone: (408) 722-7680. Do not include any sign-off or signature — the email client adds that automatically.
 TIMING: The context tells you today's date and exactly how far away the session is. Always use the actual timing — never assume "yesterday" or "tomorrow" if the numbers say otherwise.`;
 
@@ -195,15 +213,15 @@ TIMING: The context tells you today's date and exactly how far away the session 
   ];
 
   const reminders = await Promise.all(
-    specs.map(async (spec): Promise<ReminderDraft> => {
+    specs.filter(spec => !reminder_id || spec.id === reminder_id).map(async (spec): Promise<ReminderDraft> => {
       const customInstr = settings[`reminder_instructions_${spec.id}`];
       const customSubject = settings[`reminder_subject_${spec.id}`];
       const instructions = customInstr
         ? `${spec.systemAddition}\n\nAdditional style notes from Chris (follow these closely):\n${customInstr}`
         : spec.systemAddition;
       const subject = customSubject || spec.subject;
-      const system = `${sharedSystem}\n\n${instructions}`;
-      const body = await generateOne(anthropic, system, contextBlock);
+      const system = `${sharedSystem}\n\n${instructions}\n\nTiming rule (overrides template style notes): These drafts may be sent at any hour. Never describe this check-in as happening at night, this evening, tonight, or this morning. Say "checking in ahead of your session" instead. Use the actual number of calendar days from context, not an assumed time of day.`;
+      const body = normalizeReminderTiming(spec.id, await generateOne(anthropic, system, contextBlock));
       const html = buildReminderEmail(spec.id as ReminderEmailType, firstName, body);
       return { id: spec.id, label: spec.label, emoji: spec.emoji, subject, body, html };
     })

@@ -1,3 +1,5 @@
+import { escapeHtml } from "./clientDocumentEmail";
+
 export type ReminderEmailType =
   | "48hr"
   | "day-before"
@@ -296,6 +298,6 @@ export function buildReminderEmail(
 function bodyToParagraphs(text: string): string {
   return text
     .split(/\n{2,}/)
-    .map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`)
+    .map(p => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
 }

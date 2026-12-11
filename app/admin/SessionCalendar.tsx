@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
+import SessionCalendarUpcoming from "./SessionCalendarUpcoming";
+import { studioDate } from "@/lib/sessionReminderTiming";
 import { T } from "@/app/admin/adminTheme";
 
-type Session = {
+export type Session = {
   id: number;
   name: string;
   session_type: string | null;
@@ -16,10 +18,7 @@ type Props = {
   sessions: Session[];
   onClientClick: (id: number) => void;
   onReschedule?: (id: number, newDate: string) => Promise<void>;
-  onRemindersClick?: (id: number) => void;
   onThankYouClick?: (id: number) => void;
-  remindersLoading?: Record<number, boolean>;
-  remindersOpen?: Record<number, boolean>;
   onAddEvent?: (date?: string) => void;
   onFinalPayment?: (id: number, amount: string, method: string) => Promise<boolean>;
   deposit1Amounts?: Map<number, string>;
@@ -49,11 +48,10 @@ function colorFor(s: Session): DayColor {
 
 export default function SessionCalendar({
   sessions, onClientClick, onReschedule,
-  onRemindersClick, onThankYouClick,
-  remindersLoading = {}, remindersOpen = {},
+  onThankYouClick,
   onAddEvent, onFinalPayment, deposit1Amounts = new Map(),
 }: Props) {
-  const today = new Date();
+  const today = new Date(`${studioDate()}T12:00:00`);
   today.setHours(0, 0, 0, 0);
 
   const [viewYear, setViewYear]   = useState(today.getFullYear());
@@ -79,10 +77,6 @@ export default function SessionCalendar({
   }
 
   const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth()+1).padStart(2,"0")}-${String(tomorrow.getDate()).padStart(2,"0")}`;
-
   const prevMonth = () => {
     if (viewMonth === 0) { setViewYear(y => y - 1); setViewMonth(11); }
     else setViewMonth(m => m - 1);
@@ -111,7 +105,7 @@ export default function SessionCalendar({
 
       <div className="p-5">
         {/* Header */}
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1" style={{ color: T.inkSoft, fontFamily: T.mono }}>
               📸 Session Calendar
@@ -262,7 +256,7 @@ export default function SessionCalendar({
                       📸
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-black truncate" style={{ color: T.ink }}>{s.name}</p>
+                      <button onClick={() => onClientClick(s.id)} aria-label={`Quick emails for ${s.name}`} className="text-sm font-black truncate text-left hover:underline" style={{ color: T.ink }}>{s.name}</button>
                       <p className="text-xs truncate" style={{ color: T.inkFaint }}>{s.session_type || "Session"}</p>
                       <div className="flex items-center gap-1.5 flex-wrap mt-2">
                         {isPaid && (
@@ -300,7 +294,7 @@ export default function SessionCalendar({
                           onClick={() => onClientClick(s.id)}
                           className="text-[11px] font-bold px-2.5 py-1 rounded-lg"
                           style={{ background: T.action, color: T.actionText }}>
-                          View →
+                          Quick emails →
                         </button>
                       </div>
                     </div>
@@ -380,93 +374,7 @@ export default function SessionCalendar({
           </div>
         )}
 
-        {/* Upcoming sessions strip — next 3 */}
-        {!selected && (() => {
-          const next3 = sessions
-            .filter(s => s.session_date >= todayStr)
-            .sort((a, b) => a.session_date.localeCompare(b.session_date))
-            .slice(0, 3);
-          if (!next3.length) return null;
-          return (
-            <div className="mt-4 space-y-1.5">
-              <p className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: T.inkFaint, fontFamily: T.mono }}>Next Up</p>
-              {next3.map(s => {
-                const col = colorFor(s);
-                const dt  = new Date(s.session_date + "T12:00:00");
-                const label = s.session_date === todayStr ? "TODAY" : s.session_date === tomorrowStr ? "TOMORROW" : dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase();
-                const isRescheduling = reschedulingId === s.id;
-                return (
-                  <div key={s.id} className="rounded-xl overflow-hidden" style={{ background: col.bg, border: `1px solid ${col.text}26` }}>
-                    <div className="flex items-start gap-3 px-3 py-2">
-                      <div className="w-1.5 h-8 rounded-full flex-shrink-0 mt-0.5" style={{ background: col.solid, boxShadow: `0 0 6px ${col.solid}` }} />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <div className="min-w-0">
-                            <p className="text-xs font-black truncate" style={{ color: T.ink }}>{s.name}</p>
-                            <p className="text-[11px] truncate" style={{ color: T.inkFaint }}>{s.session_type || "Session"}</p>
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <span className="text-[10px] font-black" style={{ color: col.text, fontFamily: T.mono }}>{label}</span>
-                            {onReschedule && (
-                              <button
-                                onClick={() => {
-                                  if (isRescheduling) { setReschedulingId(null); setRescheduleValue(""); }
-                                  else { setReschedulingId(s.id); setRescheduleValue(s.session_date); }
-                                }}
-                                className="text-[11px] font-bold px-2 py-1 rounded-lg transition-all hover:opacity-80"
-                                style={{ background: isRescheduling ? T.insetStrong : T.inset, color: T.inkSoft }}>
-                                {isRescheduling ? "✕" : "📅"}
-                              </button>
-                            )}
-                            {onRemindersClick && (
-                              <button
-                                onClick={() => onRemindersClick(s.id)}
-                                className="text-[11px] font-bold px-2 py-1 rounded-lg transition-all hover:opacity-80"
-                                style={{ background: remindersOpen[s.id] ? T.amberBg : T.inset, color: T.amber }}>
-                                {remindersLoading[s.id] ? "…" : "🔔"}
-                              </button>
-                            )}
-                            <button
-                              onClick={() => onClientClick(s.id)}
-                              className="text-[11px] font-bold px-2 py-1 rounded-lg transition-all hover:opacity-80"
-                              style={{ background: T.action, color: T.actionText }}>
-                              →
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    {isRescheduling && onReschedule && (
-                      <div className="flex items-center gap-2 px-3 pb-2.5">
-                        <input
-                          type="date"
-                          value={rescheduleValue}
-                          onChange={e => setRescheduleValue(e.target.value)}
-                          className="flex-1 text-xs rounded-lg px-2 py-1.5 outline-none"
-                          style={inputStyle}
-                        />
-                        <button
-                          onClick={async () => {
-                            if (!rescheduleValue) return;
-                            setRescheduleLoading(true);
-                            await onReschedule(s.id, rescheduleValue + "T12:00");
-                            setRescheduleLoading(false);
-                            setReschedulingId(null);
-                            setRescheduleValue("");
-                          }}
-                          disabled={!rescheduleValue || rescheduleLoading}
-                          className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-40 transition-colors"
-                          style={{ background: T.action, color: T.actionText }}>
-                          {rescheduleLoading ? "…" : "Save"}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })()}
+        {!selected && <SessionCalendarUpcoming sessions={sessions} today={todayStr} onClientClick={onClientClick} onReschedule={onReschedule} />}
       </div>
     </div>
   );

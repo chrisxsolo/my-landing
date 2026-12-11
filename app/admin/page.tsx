@@ -77,6 +77,9 @@ import ContractsTab from "@/app/admin/contracts/ContractsTab";
 import VaultTab from "@/app/admin/VaultTab";
 import AiTab from "@/app/admin/AiTab";
 import ChatTab from "@/app/admin/ChatTab";
+import { SessionReminderActions } from "@/app/admin/session-reminders/SessionReminderActions";
+import { SessionReminderDialog } from "@/app/admin/session-reminders/SessionReminderDialog";
+import type { QuickReminderType } from "@/lib/sessionReminderTiming";
 import SessionCalendar from "@/app/admin/SessionCalendar";
 import AccountsTab from "@/app/admin/AccountsTab";
 import PosesTab from "@/app/admin/PosesTab";
@@ -201,6 +204,7 @@ function AdminDashboard() {
   const [pw,setPw]=useState("");
   const [pwErr,setPwErr]=useState(false);
   const [tab,setTab]=useState<Tab>("home");
+  const [quickReminder,setQuickReminder]=useState<{id:number;type?:QuickReminderType}|null>(null);
   const [toast,setToast]=useState<{msg:string;ok:boolean}|null>(null);
 
   // Handle OAuth callback params after the layout verifies the server session
@@ -1669,7 +1673,7 @@ function AdminDashboard() {
       />
       {/* Safelight strip — the darkroom signature */}
       <div className="fixed top-0 left-0 right-0 h-[2px] z-50 pointer-events-none" style={{background:`linear-gradient(90deg, transparent, ${T.action}, transparent)`,animation:"adm-safelight 5s ease-in-out infinite"}} aria-hidden="true"/>
-      {toast&&<div role="status" aria-live="polite" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-sm font-bold adm-pop" style={{background:T.panelSolid,color:T.ink,border:`1px solid ${toast.ok?T.greenBorder:T.redBorder}`,boxShadow:T.shadowHover}}>
+      {toast&&<div role="status" aria-live="polite" className="fixed top-5 left-1/2 -translate-x-1/2 z-[90] px-5 py-2.5 rounded-full text-sm font-bold adm-pop" style={{background:T.panelSolid,color:T.ink,border:`1px solid ${toast.ok?T.greenBorder:T.redBorder}`,boxShadow:T.shadowHover}}>
         <span style={{color:toast.ok?T.green:T.red}}>{toast.ok?"● ":"● "}</span>{toast.msg}
       </div>}
 
@@ -1978,6 +1982,12 @@ function AdminDashboard() {
                 </div>
               </div>
 
+              <SessionReminderActions sessions={inquiries} onOpen={(id,type)=>setQuickReminder({id,type})} showToast={showToast} />
+              {quickReminder&&(()=>{
+                const session=inquiries.find(inquiry=>inquiry.id===quickReminder.id);
+                return session?<SessionReminderDialog key={`${session.id}:${quickReminder.type??"suggested"}`} session={session} initialType={quickReminder.type} onClose={()=>setQuickReminder(null)} showToast={showToast}/>:null;
+              })()}
+
               {/* Stats — clickable, animated */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 mb-5">
                 {([
@@ -2052,10 +2062,9 @@ function AdminDashboard() {
                   sessions={inquiries
                     .filter(i=>i.session_date&&i.booking_confirmed)
                     .map(i=>({id:i.id,name:i.name,session_type:i.session_type,session_date:i.session_date!,payment_status:inquiryCountsAsPaid(i)?"paid":i.payment_status,booking_confirmed:i.booking_confirmed,deposit2Received:finalPaymentIds.has(i.id)}))}
-                  onClientClick={(id)=>router.push(`/admin/conversation/${id}`)}
+                  onClientClick={(id)=>setQuickReminder({id})}
                   onReschedule={rescheduleSession}
-                  onRemindersClick={(id)=>router.push(`/admin/reminders/${id}`)}
-                  onThankYouClick={(id)=>router.push(`/admin/reminders/${id}?focus=thank-you`)}
+                  onThankYouClick={(id)=>setQuickReminder({id,type:"thank-you"})}
                   onAddEvent={(date)=>{setAddEventForm(f=>({...EMPTY_EVENT,session_date:date??f.session_date}));setAddEventOpen(true);}}
                   onFinalPayment={handleFinalPayment}
                   deposit1Amounts={deposit1Amounts}
@@ -2085,18 +2094,18 @@ function AdminDashboard() {
                                   <span className="text-[9px] font-black tracking-wide block leading-tight" style={{color:isToday?T.red:isTomorrow?T.amber:T.inkFaint}}>{dayLabel(inq.session_date!)}</span>
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-xs font-bold truncate" style={{color:T.ink}}>{inq.name}</p>
+                                  <button onClick={()=>setQuickReminder({id:inq.id})} className="text-xs font-bold truncate text-left hover:underline" style={{color:T.ink}}>{inq.name}</button>
                                   <p className="text-[10px] truncate" style={{color:T.inkFaint}}>{inq.session_type||"Session"}</p>
                                 </div>
                                 <div className="flex items-center gap-1 flex-shrink-0">
                                   {inquiryCountsAsPaid(inq)&&<span className="text-[9px] font-black px-1.5 py-0.5 rounded-full" style={{background:T.greenBg,color:T.green}}>✓</span>}
-                                  <button onClick={()=>router.push(`/admin/reminders/${inq.id}`)}
+                                  <button onClick={()=>setQuickReminder({id:inq.id})}
                                     className="px-1.5 py-0.5 rounded-lg transition-all hover:opacity-80 text-[11px]"
                                     style={{background:T.amberBg,color:T.amber}} title="Send reminder">🔔</button>
-                                  <button onClick={()=>router.push(`/admin/reminders/${inq.id}?focus=thank-you`)}
+                                  <button onClick={()=>setQuickReminder({id:inq.id,type:"thank-you"})}
                                     className="px-1.5 py-0.5 rounded-lg transition-all hover:opacity-80 text-[11px]"
                                     style={{background:T.violetBg,color:T.violet}} title="Thank you">🙏</button>
-                                  <button onClick={()=>router.push(`/admin/conversation/${inq.id}`)}
+                                  <button onClick={()=>setQuickReminder({id:inq.id})}
                                     className="text-[10px] px-2 py-0.5 rounded-lg transition-all hover:opacity-80 font-bold"
                                     style={{background:T.action,color:T.actionText}}>→</button>
                                 </div>

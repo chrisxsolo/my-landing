@@ -8,6 +8,8 @@ import { supabase } from "@/lib/supabase";
 import { checkAuth } from "@/lib/adminAuth";
 import { buildAdminPortalSessionHref } from "@/lib/adminPortalSessionNavigation";
 import type { GmailMessage } from "@/app/api/gmail/thread/route";
+import { loadReminderEdits, saveReminderEdits as persistReminderEdits } from "@/lib/sessionReminderDrafts";
+import { normalizeReminderTiming } from "@/lib/sessionReminderTiming";
 import { buildReminderEmail, type ReminderEmailType } from "@/lib/reminderEmail";
 import {
   loadAdminInquiry,
@@ -1053,15 +1055,15 @@ export default function ConversationPage() {
       // Restore any previously saved edits for this inquiry
       let savedEdits: Record<string, { subject: string; body: string }> = {};
       try {
-        const raw = localStorage.getItem(`reminders_${inquiryId}`);
-        if (raw) savedEdits = JSON.parse(raw) as Record<string, { subject: string; body: string }>;
+        savedEdits = loadReminderEdits(inquiryId);
       } catch { /* ignore */ }
       const firstName = inquiry.name.split(" ")[0] || "there";
       const merged = (json.reminders as ReminderDraft[]).map(r => {
         const saved = savedEdits[r.id];
         if (!saved) return r;
-        const html = buildReminderEmail(r.id as ReminderEmailType, firstName, saved.body);
-        return { ...r, subject: saved.subject, body: saved.body, html };
+        const body = normalizeReminderTiming(r.id, saved.body);
+        const html = buildReminderEmail(r.id as ReminderEmailType, firstName, body);
+        return { ...r, subject: saved.subject, body, html };
       });
       setReminders(merged);
     } catch {
@@ -1123,7 +1125,7 @@ export default function ConversationPage() {
     try {
       const edits: Record<string, { subject: string; body: string }> = {};
       for (const r of reminders) edits[r.id] = { subject: r.subject, body: r.body };
-      localStorage.setItem(`reminders_${inquiryId}`, JSON.stringify(edits));
+      persistReminderEdits(inquiryId, edits);
       showToast("Reminder drafts saved ✓");
     } catch {
       showToast("Could not save reminders", false);

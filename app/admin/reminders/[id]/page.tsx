@@ -5,6 +5,8 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { C } from "@/lib/colors";
 import { checkAuth } from "@/lib/adminAuth";
 import { Suspense } from "react";
+import { loadReminderEdits, saveReminderEdits as persistReminderEdits } from "@/lib/sessionReminderDrafts";
+import { normalizeReminderTiming } from "@/lib/sessionReminderTiming";
 import { buildReminderEmail, type ReminderEmailType } from "@/lib/reminderEmail";
 
 type ReminderDraft = {
@@ -67,15 +69,15 @@ function RemindersContent() {
         // Restore any edits the user saved before navigating away
         let savedEdits: Record<string, { subject: string; body: string }> = {};
         try {
-          const raw = localStorage.getItem(`reminders_${inquiryId}`);
-          if (raw) savedEdits = JSON.parse(raw) as Record<string, { subject: string; body: string }>;
+          savedEdits = loadReminderEdits(inquiryId);
         } catch { /* ignore */ }
         const firstName = (json.client_name ?? "").split(" ")[0] || "there";
         const merged = sorted.map((r: ReminderDraft) => {
           const saved = savedEdits[r.id];
           if (!saved) return r;
-          const html = buildReminderEmail(r.id as ReminderEmailType, firstName, saved.body);
-          return { ...r, subject: saved.subject, body: saved.body, html };
+          const body = normalizeReminderTiming(r.id, saved.body);
+          const html = buildReminderEmail(r.id as ReminderEmailType, firstName, body);
+          return { ...r, subject: saved.subject, body, html };
         });
         setReminders(merged);
         setClientName(json.client_name ?? "");
@@ -106,7 +108,7 @@ function RemindersContent() {
       try {
         const edits: Record<string, { subject: string; body: string }> = {};
         for (const r of next) edits[r.id] = { subject: r.subject, body: r.body };
-        localStorage.setItem(`reminders_${inquiryId}`, JSON.stringify(edits));
+        persistReminderEdits(inquiryId, edits);
       } catch { /* ignore */ }
       return next;
     });

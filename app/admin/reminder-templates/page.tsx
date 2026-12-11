@@ -41,8 +41,8 @@ const TEMPLATES: TemplateConfig[] = [
     label: "Day-Before Check-In",
     emoji: "🌅",
     defaultSubject: "See you tomorrow",
-    defaultInstructions: "Write a day-before reminder. Cover: (1) excited for tomorrow, (2) confirm meeting time and location if found in email thread — if not found, say you'll send details shortly, (3) your number if they need anything. 3–4 sentences max.",
-    tip: "Sent the evening before. Keep it short — just confirm the plan and your number.",
+    defaultInstructions: "Write a day-before reminder without assuming it is nighttime. Cover: (1) excited for tomorrow, (2) confirm meeting time and location if found in email thread — if not found, say you'll send details shortly, (3) your number if they need anything. 3–4 sentences max.",
+    tip: "Send any time the day before. Keep it short — just confirm the plan and your number.",
   },
   {
     id: "morning-of",
