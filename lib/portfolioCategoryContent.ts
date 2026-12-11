@@ -51,8 +51,8 @@ export const PORTFOLIO_CATEGORY_CONTENT: Record<string, PortfolioCategoryContent
       { label: "Best light", value: "Golden hour, especially with little ones" },
       { label: "The feel", value: "Playful and unhurried, never forced" },
     ],
-    pricingHref: "/pricing",
-    pricingLabel: "View pricing",
+    pricingHref: "/pricing/families",
+    pricingLabel: "View family pricing",
   },
   couples: {
     eyebrow: "Couples sessions",

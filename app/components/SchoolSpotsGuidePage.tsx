@@ -98,7 +98,7 @@ function GuideHero({ data, guide, hero, contactHref }: Props & { hero: PagePhoto
           {guide.intro.map((p) => <p key={p}>{p}</p>)}
           <div className="sp-actions">
             <Link href={contactHref} className="sp-btn sp-btn--primary">Book your {data.schoolShort} session</Link>
-            <Link href={`/portfolio?category=grads&school=${data.slug}`} className="sp-btn sp-btn--ghost">Graduation portfolio</Link>
+            <Link href={`/portfolio/grads?school=${data.slug}`} className="sp-btn sp-btn--ghost">Graduation portfolio</Link>
           </div>
         </div>
         {hero && (
@@ -211,7 +211,7 @@ function GuideFooter({ data, relatedPosts }: { data: SchoolLandingData; relatedP
           )}
           <div className="sp-foot-links">
             <Link href={data.canonicalPath} className="sp-pill">{data.schoolShort} graduation photographer <span aria-hidden>→</span></Link>
-            <Link href={`/portfolio?category=grads&school=${data.slug}`} className="sp-pill">Graduation portfolio <span aria-hidden>→</span></Link>
+            <Link href={`/portfolio/grads?school=${data.slug}`} className="sp-pill">Graduation portfolio <span aria-hidden>→</span></Link>
             <Link href="/pricing/grads" className="sp-pill">Grad pricing <span aria-hidden>→</span></Link>
             <Link href="/grad-guide/campus-spots" className="sp-pill">Bay Area campus spots <span aria-hidden>→</span></Link>
             <Link href="/grad-guide/what-to-wear" className="sp-pill">What to wear <span aria-hidden>→</span></Link>

@@ -7,10 +7,10 @@ import { getHomepagePhotos } from "@/app/components/public-site/homepagePhotos";
 
 export const revalidate = 3600;
 
-const PAGE_TITLE = "San Francisco Graduation & Couples Photographer";
+const PAGE_TITLE = "San Francisco Graduation & Couples Photos";
 const SOCIAL_TITLE = `${PAGE_TITLE} | SoloXSnaps`;
 const description =
-  "Graduation and couples photographer in San Francisco and the Bay Area, plus family and maternity sessions. Guided posing and transparent pricing.";
+  "San Francisco graduation and couples photographer Chris Solorzano. Browse Bay Area portraits, compare session prices and check available dates.";
 // 1200x630 crop for link previews (iMessage, Instagram, Facebook, X).
 const SOCIAL_IMAGE = "/images/about/chris-solorzano-sunset-beach-og.jpg";
 
@@ -36,6 +36,6 @@ export default async function ProfessionalHomePage() {
   return <main className="editorial-home">
     <JsonLd data={siteGraph(photos.hero.src)} />
     <Hero photos={photos} /><Sessions photos={photos} /><RecentWork photos={photos} featured={featured} />
-    <About portrait={portrait} /><Process /><Closing photos={photos} image={closing} />
+    <About portrait={portrait} /><Process /><Closing image={closing} />
   </main>;
 }

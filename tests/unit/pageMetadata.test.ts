@@ -113,6 +113,8 @@ describe("campus pages", () => {
 
 describe("static public pages", () => {
   const pages = [
+    ["/portfolio/grads", () => import("@/app/(professional)/portfolio/grads/page")],
+    ["/portfolio/families", () => import("@/app/(professional)/portfolio/families/page")],
     ["/pricing", () => import("@/app/(professional)/pricing/page")],
     ["/pricing/grads", () => import("@/app/(professional)/pricing/grads/page")],
     ["/pricing/events", () => import("@/app/(professional)/pricing/events/page")],

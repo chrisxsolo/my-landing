@@ -19,7 +19,7 @@ export default function PortfolioSchoolFilter({
   return (
     <nav className={styles.portSchoolFilter} aria-label="Filter grads by school">
       <Link
-        href="/portfolio?category=grads"
+        href="/portfolio/grads"
         className={styles.portSchoolFilterChip}
         aria-current={!activeSchool ? "true" : undefined}
       >
@@ -28,7 +28,7 @@ export default function PortfolioSchoolFilter({
       {schools.map((school) => (
         <Link
           key={school.slug}
-          href={`/portfolio?category=grads&school=${school.slug}`}
+          href={`/portfolio/grads?school=${school.slug}`}
           className={styles.portSchoolFilterChip}
           aria-current={activeSchool === school.slug ? "true" : undefined}
         >

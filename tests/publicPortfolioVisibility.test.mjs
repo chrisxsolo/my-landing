@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const professionalDataPath = new URL("../lib/professionalData.ts", import.meta.url);
 const couplesDataPath = new URL("../lib/couplesPortfolio.ts", import.meta.url);
 const couplesPagePath = new URL("../app/(professional)/portfolio/couples/page.tsx", import.meta.url);
-const portfolioPagePath = new URL("../app/(professional)/portfolio/page.tsx", import.meta.url);
+const portfolioPagePath = new URL("../app/(professional)/portfolio/PortfolioGallery.tsx", import.meta.url);
 
 // Couples launched as a public service (2026-10-25). Its gallery lives at
 // /portfolio/couples; the shared portfolio data only ever serves photos marked

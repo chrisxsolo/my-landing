@@ -76,6 +76,8 @@ const STATIC_ROUTES: Array<{
   { path: "/faq", changeFrequency: "monthly", priority: 0.6 },
   { path: "/faq/graduation", changeFrequency: "monthly", priority: 0.7 },
   { path: "/portfolio", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/portfolio/grads", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/portfolio/families", changeFrequency: "weekly", priority: 0.7 },
   { path: "/portfolio/couples", changeFrequency: "weekly", priority: 0.8 },
   { path: "/blog", changeFrequency: "weekly", priority: 0.7 },
   { path: "/about", changeFrequency: "monthly", priority: 0.6 },

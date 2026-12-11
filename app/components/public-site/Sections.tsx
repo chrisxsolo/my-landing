@@ -19,7 +19,7 @@ function Arrow() {
 function Actions({ explore = false }: { explore?: boolean }) {
   return <div className={styles.actions}>
     <Link prefetch={false} className={styles.button} href={explore ? "#sessions" : "/contact"}>{explore ? "Explore sessions" : "Book a session"}{explore && <Arrow />}</Link>
-    <Link prefetch={false} className={styles.outlineButton} href="/availability">Check availability</Link>
+    <Link prefetch={false} className={styles.outlineButton} href="/availability">See open dates</Link>
   </div>;
 }
 
@@ -40,9 +40,9 @@ export function Hero({ photos = defaults }: { photos?: SitePhotos }) {
 }
 
 const sessions = (photos: SitePhotos) => [
-  { title: "Graduation", copy: "Your milestone. Your next chapter.", href: "/pricing/grads", photo: photos.graduation, position: "center 35%" },
-  { title: "Couples", copy: "For anniversaries, engagements, or just because.", href: "/pricing/couples", photo: photos.couples, position: "center 38%" },
-  { title: "Families", copy: "The little moments. The people who matter.", href: "/pricing/families", photo: photos.families, position: "center" },
+  { title: "Graduation", copy: "Cap and gown portraits on campus, solo or with friends.", href: "/pricing/grads", photo: photos.graduation, position: "center 35%" },
+  { title: "Couples", copy: "Proposals, engagements and anniversaries around the Bay.", href: "/pricing/couples", photo: photos.couples, position: "center 38%" },
+  { title: "Families", copy: "Playful photos at the beach, in the park or at home.", href: "/pricing/families", photo: photos.families, position: "center" },
   { title: "Intimate Weddings", copy: "Elopements, courthouse vows, and your kind of celebration.", href: "/pricing/elopements", photo: photos.weddings, position: "center" },
 ];
 
@@ -58,14 +58,14 @@ export function Sessions({ photos = defaults }: { photos?: SitePhotos }) {
         <div className={styles.cardText}><h3>{title}</h3><p>{copy}</p><Arrow /></div>
       </Link>)}
     </div>
-    <p className={styles.sessionNote}>Something just for you? <Link prefetch={false} href="/pricing/maternity">Explore maternity sessions <span aria-hidden="true">↗</span></Link></p>
+    <p className={styles.sessionNote}>Expecting a baby? <Link prefetch={false} href="/pricing/maternity">Explore maternity sessions <span aria-hidden="true">↗</span></Link></p>
   </section>;
 }
 
 const recent = (photos: SitePhotos) => [
-  { photo: photos.recentGrad, label: "A chapter worth celebrating", kind: "Graduation", href: "/portfolio?category=grads", position: "center 30%" },
+  { photo: photos.recentGrad, label: "A chapter worth celebrating", kind: "Graduation", href: "/portfolio/grads", position: "center 30%" },
   { photo: photos.recentCouples, label: "Golden hour, together", kind: "Couples", href: "/portfolio/couples", position: "center 40%" },
-  { photo: photos.recentFamily, label: "The beautiful everyday", kind: "Families", href: "/portfolio?category=families", position: "center" },
+  { photo: photos.recentFamily, label: "The beautiful everyday", kind: "Families", href: "/portfolio/families", position: "center" },
   { photo: photos.recentWedding, label: "Just the two of you", kind: "Intimate weddings", href: "/pricing/elopements", position: "center" },
 ];
 
@@ -90,18 +90,19 @@ export function About({ portrait = ABOUT_PORTRAIT_SRC }: { portrait?: string }) 
     <div className={styles.aboutPhoto}><OptimizedPhoto src={portrait} alt={ABOUT_PORTRAIT_ALT} unoptimized sizes="(max-width: 700px) 100vw, 45vw" objectPosition="center 39%" /></div>
     <div className={styles.aboutCopy}>
       <h2 id="about-title">Hi, I’m Chris.</h2>
-      <p>I’m the photographer behind SoloXSnaps. I photograph graduations, couples, and families across the Bay Area, with a focus on bright, natural images and a relaxed, personalized experience.</p>
-      <p>You don’t need to know how to pose. Just show up as yourself — I’ll guide you from there.</p>
+      <p>I’m the photographer behind SoloXSnaps. I take graduation, couples and family portraits in natural light across San Francisco and the Bay Area.</p>
+      <p>I’ve found some of my favorite photo spots on runs along the coast from the San Francisco Zoo to Sutro Baths. If you’re deciding where to go, my <Link prefetch={false} href="/bay-area-locations">Bay Area location guide</Link> is a good place to start.</p>
+      <p>Never had your picture taken professionally? I’ll show you where to stand, what to do with your hands and when to look at each other instead of the camera.</p>
       <Link prefetch={false} className={styles.outlineButton} href="/about">More about me <Arrow /></Link>
     </div>
   </section>;
 }
 
 const steps = [
-  { name: "Plan", copy: "We’ll choose a session, location, and date that work for you.", path: "M5 5h22v23H5zM10 2v6m12-6v6M5 12h22" },
-  { name: "Prepare", copy: "Simple, helpful tips so you feel ready and confident.", path: "M13 6a3 3 0 1 1 4 3v4L3 24v3h28v-3L17 13" },
-  { name: "Photograph", copy: "A relaxed, guided session with natural posing and a focus on you.", path: "M3 10h7l3-4h8l3 4h7v18H3zM23 19a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" },
-  { name: "Receive", copy: `Your edited gallery, ready to relive and share within ${PRICING_CATALOG.standardTurnaroundDays / 7} weeks.`, path: "M4 5h26v24H4zM4 23l8-9 7 7 5-5 6 7M23 10h.01" },
+  { name: "Plan", copy: "Tell me who’s coming and which photos matter most. We’ll pick a date and a location that fit your plans.", path: "M5 5h22v23H5zM10 2v6m12-6v6M5 12h22" },
+  { name: "Prepare", copy: "Try on your outfit ahead of time. For graduation photos, pack your stole and tassel along with your cap and gown.", path: "M13 6a3 3 0 1 1 4 3v4L3 24v3h28v-3L17 13" },
+  { name: "Photograph", copy: "We’ll make time for the portraits you have in mind and the moments in between, like a hug after a cap toss.", path: "M3 10h7l3-4h8l3 4h7v18H3zM23 19a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" },
+  { name: "Receive", copy: `Within ${PRICING_CATALOG.standardTurnaroundDays / 7} weeks of your session, you’ll get a link to your edited gallery so you can download and share your favorites.`, path: "M4 5h26v24H4zM4 23l8-9 7 7 5-5 6 7M23 10h.01" },
 ];
 
 export function Process() {
@@ -114,9 +115,9 @@ export function Process() {
   </section>;
 }
 
-export function Closing({ photos = defaults, image }: { photos?: SitePhotos; image?: string }) {
+export function Closing({ image = defaults.contactCouples }: { image?: SitePhotos["contactCouples"] }) {
   return <section className={styles.closing} aria-labelledby="closing-title">
-    <div className={styles.closingPhoto}><OptimizedPhoto {...photos.recentCouples} src={image || photos.recentCouples.src} alt="" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1714px) 54vw, 925px" objectPosition="center 46%" /></div>
+    <div className={styles.closingPhoto}><OptimizedPhoto {...image} sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1714px) 54vw, 925px" objectPosition="center 46%" /></div>
     <div className={styles.closingContent}><h2 id="closing-title">Ready to plan <em>your session?</em></h2><Actions /></div>
   </section>;
 }

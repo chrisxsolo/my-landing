@@ -1,3 +1,4 @@
+import { FAMILY_PORTFOLIO_PATH, GRAD_PORTFOLIO_PATH } from "./portfolioRoutes";
 // ─────────────────────────────────────────────────────────────────────────────
 // lib/navConfig.ts
 //
@@ -69,9 +70,9 @@ export const DEFAULT_NAV_CONFIG: NavConfig = {
       href: "/portfolio",
       visible: true,
       children: [
-        { id: "grad-gallery", label: "Graduation", href: "/portfolio?category=grads" },
+        { id: "grad-gallery", label: "Graduation", href: GRAD_PORTFOLIO_PATH },
         { id: "couples-gallery", label: "Couples", href: "/portfolio/couples" },
-        { id: "family-gallery", label: "Family", href: "/portfolio?category=families" },
+        { id: "family-gallery", label: "Family", href: FAMILY_PORTFOLIO_PATH },
       ],
     },
     {
@@ -132,6 +133,9 @@ function cleanHref(value: unknown): string | null {
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > MAX_HREF_LEN) return null;
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
+  // Previously saved menus still point to the original category filters.
+  if (trimmed === "/portfolio?category=grads") return GRAD_PORTFOLIO_PATH;
+  if (trimmed === "/portfolio?category=families") return FAMILY_PORTFOLIO_PATH;
   return trimmed;
 }
 

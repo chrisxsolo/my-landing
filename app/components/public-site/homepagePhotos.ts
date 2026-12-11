@@ -17,8 +17,14 @@ export async function getHomepagePhotos() {
   const photos = Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => {
     const src = SLOT_KEYS[key as keyof typeof defaults]?.map((slot) => settings[slot]).find(Boolean) || fallback.src;
     const published = images.find((image) => image.image_url === src);
-    return [key, { src, alt: published?.alt || (src === fallback.src ? fallback.alt : "Bay Area photography by SoloXSnaps") }];
+    const alt = published?.alt?.trim();
+    return [key, { src, alt: alt || (src === fallback.src ? fallback.alt : "Bay Area photography by SoloXSnaps") }];
   })) as typeof defaults;
+  const closingSrc = settings.home_final_cta || photos.contactCouples.src;
+  const closing = Object.values(photos).find(photo => photo.src === closingSrc) ?? {
+    src: closingSrc,
+    alt: images.find(image => image.image_url === closingSrc)?.alt?.trim() || "",
+  };
   const posts = await getBlogPostSummaries("professional");
   const featured = Object.values(FEATURED_SESSION_SETTING_KEYS).map((key): FeaturedSession | undefined => {
     const post = settings[key] && posts.find((entry) => entry.slug === settings[key]);
@@ -26,5 +32,5 @@ export async function getHomepagePhotos() {
     return { title: post.title, href: `/blog/${post.slug}`, imageUrl: post.cover_image_url,
       imageAlt: post.cover_image_alt || post.title, location: "Featured session", description: post.meta_description || "" };
   });
-  return { photos, featured, closing: settings.home_final_cta || undefined, portrait: settings.home_about_portrait || ABOUT_PORTRAIT_SRC };
+  return { photos, featured, closing, portrait: settings.home_about_portrait || ABOUT_PORTRAIT_SRC };
 }

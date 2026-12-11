@@ -36,7 +36,7 @@ export default function SchoolGallery({ slug, schoolShort, photos, matchedCount 
         </div>
         {more && (
           <p style={{ marginTop: 24 }}>
-            <Link href={`/portfolio?category=grads&school=${slug}`} className="school-link school-link--ghost">
+            <Link href={`/portfolio/grads?school=${slug}`} className="school-link school-link--ghost">
               See more {schoolShort} sessions in the portfolio
             </Link>
           </p>

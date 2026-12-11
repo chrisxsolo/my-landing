@@ -1,3 +1,4 @@
+import { FAMILY_PORTFOLIO_PATH, GRAD_PORTFOLIO_PATH } from "./portfolioRoutes";
 // lib/serviceRegistry.ts
 // The services the public site sells, and where each one lives: its pricing
 // page, portfolio, planning guide, and the inquiry-form value that books it.
@@ -29,7 +30,7 @@ export type PublicService = {
 export const PUBLIC_SERVICES: readonly PublicService[] = [
   {
     id: "grads", serviceType: "grads", label: "Graduation",
-    pricingPath: "/pricing/grads", portfolioPath: "/portfolio?category=grads", guidePath: "/grad-guide",
+    pricingPath: "/pricing/grads", portfolioPath: GRAD_PORTFOLIO_PATH, guidePath: "/grad-guide",
     inquirySessionType: "Graduation Portrait", onPricingHub: true,
   },
   {
@@ -39,7 +40,7 @@ export const PUBLIC_SERVICES: readonly PublicService[] = [
   },
   {
     id: "families", serviceType: "families", label: "Family",
-    pricingPath: "/pricing/families", portfolioPath: "/portfolio?category=families", guidePath: "/family-guide",
+    pricingPath: "/pricing/families", portfolioPath: FAMILY_PORTFOLIO_PATH, guidePath: "/family-guide",
     inquirySessionType: "Family Session", onPricingHub: true,
   },
   {
