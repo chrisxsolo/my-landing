@@ -6,6 +6,7 @@ import {
   getClientSessionProgress,
   type ClientSessionDTO,
 } from "@/lib/clientSessions";
+import type { PortalDocumentTile } from "@/lib/portalDocuments/types";
 import { G } from "@/lib/portalTheme";
 import PortalStyleTag from "@/app/components/portal-style-tag";
 import SessionProgressTracker from "@/app/components/session-progress-tracker";
@@ -22,6 +23,22 @@ function formatDate(value: string | null) {
     day: "numeric",
     year: "numeric",
   }).format(new Date(`${value}T12:00:00`));
+}
+
+type DetailTile = {
+  label: string;
+  value: string | null;
+  link?: { href: string; text: string };
+};
+
+/** A linked native document when there is one, otherwise the status typed on the session. */
+function documentTile(label: string, document: PortalDocumentTile | null | undefined, stored: string | null): DetailTile {
+  if (!document) return { label, value: stored };
+  return {
+    label,
+    value: document.status,
+    link: document.href ? { href: document.href, text: document.action } : undefined,
+  };
 }
 
 function getSessionIntro(session: ClientSessionDTO) {
@@ -44,13 +61,15 @@ export default function SessionCard({ session }: SessionCardProps) {
   const nextStep = steps[currentIndex + 1]?.label ?? "Gallery delivered";
   const delivered = session.currentStatus === "delivered";
 
-  const details = [
+  const galleryUrl = session.galleryUrl ?? session.documents?.galleryHref ?? null;
+
+  const details: DetailTile[] = [
     { label: "Date", value: formatClientSessionDateTime(session.sessionDate) },
     { label: "Location", value: session.location },
     { label: "Meeting point", value: session.meetingPoint },
     { label: "Est. delivery", value: formatDate(session.estimatedDeliveryDate) },
-    { label: "Invoice", value: session.invoiceStatus },
-    { label: "Contract", value: session.contractStatus },
+    documentTile("Invoice", session.documents?.invoice, session.invoiceStatus),
+    documentTile("Contract", session.documents?.contract, session.contractStatus),
   ];
 
   return (
@@ -66,9 +85,9 @@ export default function SessionCard({ session }: SessionCardProps) {
             {!delivered && <span className="gp-mono">Next: {nextStep}</span>}
           </div>
 
-          {session.galleryUrl && (
+          {galleryUrl && (
             <Link
-              href={session.galleryUrl}
+              href={galleryUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="gp-btn"
@@ -96,7 +115,7 @@ export default function SessionCard({ session }: SessionCardProps) {
         {/* Details */}
         <div className="gp-rule" style={{ margin: "22px 0 18px" }} />
         <div className="grid gap-2 sm:grid-cols-3">
-          {details.map(({ label, value }) => (
+          {details.map(({ label, value, link }) => (
             <div key={label} className="gp-tile">
               <div className="gp-mono" style={{ marginBottom: "5px" }}>{label}</div>
               <div style={{
@@ -107,6 +126,16 @@ export default function SessionCard({ session }: SessionCardProps) {
               }}>
                 {value || "—"}
               </div>
+              {link && (
+                <Link
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="gp-doc-link"
+                >
+                  {link.text} →
+                </Link>
+              )}
             </div>
           ))}
         </div>

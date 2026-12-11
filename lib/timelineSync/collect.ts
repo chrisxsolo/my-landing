@@ -23,6 +23,7 @@ import { classifyProviderMessage, PROVIDER_DISCOVERY_QUERY, type ProviderEvent }
 import { attributeProviderEvents, type KnownClient } from "@/lib/providerEventAttribution";
 import { addEvidence, type EvidenceBook, type MilestoneKind } from "@/lib/timelineSync/evidence";
 import type { AgreedSession } from "@/lib/timelineSync/plan";
+import type { ThreadDetails } from "@/lib/timelineSync/sessionDetails";
 import type { DiscoveryStage, StageOutcome } from "@/lib/timelineSync/report";
 
 const SENT_DOCUMENTS_QUERY = "in:sent (subject:Invoice OR subject:Contract) SoloxSnaps";
@@ -160,6 +161,8 @@ type ThreadScanOutcome = {
   notScanned: number;
   /** Shoot date/time both sides agreed on, per client address. */
   agreed: Map<string, AgreedSession>;
+  /** Meeting point and gallery link found in the thread, per client address. */
+  details: Map<string, ThreadDetails>;
 };
 
 /**
@@ -175,6 +178,7 @@ export async function collectThreadMilestones(
 ): Promise<ThreadScanOutcome> {
   const scan = await scanMilestonesForClients(auth, targets, { deadlineAt });
   const agreed = new Map<string, AgreedSession>();
+  const details = new Map<string, ThreadDetails>();
   for (const [email, m] of scan.results) {
     addEvidence(book, email, "reply", m.replySentAt);
     addEvidence(book, email, "invoiceSent", m.invoiceSentAt);
@@ -183,6 +187,7 @@ export async function collectThreadMilestones(
     addEvidence(book, email, "contractSigned", m.contractSignedAt);
     addEvidence(book, email, "galleryDelivered", m.galleryDeliveredAt);
     if (m.sessionDate || m.sessionTime) agreed.set(email, { sessionDate: m.sessionDate, sessionTime: m.sessionTime });
+    if (m.meetingPoint || m.galleryUrl) details.set(email, { meetingPoint: m.meetingPoint, galleryUrl: m.galleryUrl });
   }
-  return { scanned: scan.results.size, failed: scan.failed.length, notScanned: scan.notScanned.length, agreed };
+  return { scanned: scan.results.size, failed: scan.failed.length, notScanned: scan.notScanned.length, agreed, details };
 }

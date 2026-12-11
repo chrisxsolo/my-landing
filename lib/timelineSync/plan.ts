@@ -47,6 +47,10 @@ export type SyncSession = {
   contract_status: string | null;
   current_status: string;
   estimated_delivery_date: string | null;
+  meeting_point: string | null;
+  gallery_url: string | null;
+  /** Only sessions created since the portal began filling itself in are given email details. */
+  portal_autofill?: boolean | null;
 };
 
 export type AgreedSession = { sessionDate: string | null; sessionTime: string | null };

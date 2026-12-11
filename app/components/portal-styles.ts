@@ -110,7 +110,20 @@ export const PORTAL_STYLES = `
   }
   .gp-ghost:hover { border-color: ${G.borderStrong}; color: ${G.ink}; }
 
+  .gp-doc-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: ${G.accent};
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .gp-btn:focus-visible,
+  .gp-doc-link:focus-visible,
   .gp-ghost:focus-visible {
     outline: 2px solid ${G.accent};
     outline-offset: 2px;

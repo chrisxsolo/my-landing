@@ -15,6 +15,7 @@ import {
   pickNewestInquiry,
   type InquirySeedRow,
 } from "@/lib/clientSessionInquirySeed";
+import { loadPortalDocumentsSafely } from "@/lib/portalDocuments/load";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -164,7 +165,11 @@ export async function GET(req: NextRequest) {
     }
 
     const reconciledRows = await reconcileRows([...rowsById.values()], inquiries);
-    const sessions = sortSessions(reconciledRows).map(toClientSessionDTO);
+    // Document links go only to the address they were sent to: a session
+    // reached through an account link under another email gets none.
+    const ownRows = reconciledRows.filter((row) => normalizeClientEmail(row.client_email) === email);
+    const documents = await loadPortalDocumentsSafely(createSupabaseAdminClient(), ownRows);
+    const sessions = sortSessions(reconciledRows).map((row) => toClientSessionDTO(row, documents.get(row.id)));
     return NextResponse.json({ sessions });
   } catch (err) {
     console.error("[client-sessions]", err);

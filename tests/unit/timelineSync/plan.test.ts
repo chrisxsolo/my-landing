@@ -32,7 +32,7 @@ const inquiry = (over: Partial<SyncInquiry> = {}): SyncInquiry => ({
 const session = (over: Partial<SyncSession> = {}): SyncSession => ({
   id: "s1", client_email: EMAIL, client_name: "Alex Example", session_type: "Graduation", session_date: null,
   invoice_status: null, contract_status: null, current_status: "inquiry_received",
-  estimated_delivery_date: null, ...over,
+  estimated_delivery_date: null, meeting_point: null, gallery_url: null, portal_autofill: true, ...over,
 });
 
 describe("evidence windows", () => {

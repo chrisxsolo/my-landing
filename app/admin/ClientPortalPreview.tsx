@@ -151,12 +151,9 @@ export default function ClientPortalPreview({ email, onClose }: Props) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/admin/sessions")
+    fetch(`/api/admin/sessions?email=${encodeURIComponent(email)}`)
       .then(r => r.json())
-      .then(json => {
-        const all: AdminClientSessionDTO[] = json.sessions ?? [];
-        setSessions(all.filter(s => s.clientEmail.toLowerCase() === email.toLowerCase()));
-      })
+      .then(json => setSessions((json.sessions ?? []) as AdminClientSessionDTO[]))
       .catch(() => setSessions([]))
       .finally(() => setLoading(false));
   }, [email]);

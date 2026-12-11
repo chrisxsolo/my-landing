@@ -4,8 +4,9 @@
 // table silently loses rows here exactly as it does in production.
 //
 // Supported: select (columns ignored; rows are stored with any embeds already
-// inside), eq, neq, in, is, not(col, "is", null), contains, order, range,
-// limit, single, maybeSingle, insert, update, upsert, delete, rpc.
+// inside), eq, neq, in, is, ilike (an escaped literal, matched whole and
+// case-insensitively), not(col, "is", null), contains, order, range, limit,
+// returns, single, maybeSingle, insert, update, upsert, delete, rpc.
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Row = Record<string, unknown>;
@@ -60,6 +61,12 @@ class Query implements PromiseLike<{ data: unknown; error: { message: string; co
   gt(col: string, v: unknown) { this.filters.push((r) => r[col] !== null && r[col] !== undefined && compare(r[col], v) > 0); return this; }
   in(col: string, vs: unknown[]) { this.filters.push((r) => vs.includes(r[col])); return this; }
   is(col: string, v: unknown) { this.filters.push((r) => (r[col] ?? null) === v); return this; }
+  ilike(col: string, pattern: string) {
+    const literal = pattern.replace(/\\(.)/g, "$1").toLowerCase();
+    this.filters.push((r) => String(r[col] ?? "").toLowerCase() === literal);
+    return this;
+  }
+  returns() { return this; }
   not(col: string, op: string, v: unknown) {
     if (op !== "is" || v !== null) throw new Error(`fake: unsupported not(${op})`);
     this.filters.push((r) => r[col] !== null && r[col] !== undefined);

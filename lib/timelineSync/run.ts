@@ -38,6 +38,7 @@ import {
   type SyncInquiry,
   type SyncSession,
 } from "@/lib/timelineSync/plan";
+import { mergeSessionPlans, planSessionDetails, type ThreadDetails } from "@/lib/timelineSync/sessionDetails";
 import {
   buildSyncMessage,
   deriveSyncStatus,
@@ -47,7 +48,8 @@ import {
 } from "@/lib/timelineSync/report";
 
 const SESSION_COLUMNS =
-  "id, client_email, client_name, session_type, session_date, invoice_status, contract_status, current_status, estimated_delivery_date";
+  "id, client_email, client_name, session_type, session_date, invoice_status, contract_status, current_status, " +
+  "estimated_delivery_date, meeting_point, gallery_url, portal_autofill";
 const INQUIRY_COLUMNS =
   "id, email, name, status, created_at, last_message_at, session_type, session_date, date_in_mind, preferred_time, " +
   "location, reply_sent_at, invoice_sent_at, contract_sent_at, deposit_paid_at, gallery_delivered_at, booking_confirmed";
@@ -123,9 +125,17 @@ async function discover(
   return { stages: [sentDocuments, sentReplies, payments, signed, provider], provider };
 }
 
-function planSessions(sessions: SyncSession[], inquiries: SyncInquiry[], book: EvidenceBook, today: string) {
+function planSessions(
+  sessions: SyncSession[],
+  inquiries: SyncInquiry[],
+  book: EvidenceBook,
+  details: Map<string, ThreadDetails>,
+  today: string,
+) {
   const pairing = pairSessionsWithInquiries(sessions, inquiries);
   const ambiguous = new Set(pairing.ambiguousSessionIds);
+  const sessionCount = new Map<string, number>();
+  for (const s of sessions) sessionCount.set(s.client_email.toLowerCase(), (sessionCount.get(s.client_email.toLowerCase()) ?? 0) + 1);
   let skippedChanges = 0;
   const planned = sessions.map(session => {
     const email = session.client_email.toLowerCase();
@@ -140,7 +150,11 @@ function planSessions(sessions: SyncSession[], inquiries: SyncInquiry[], book: E
     const window = inquiry
       ? inquiryWindows(inquiries.filter(i => i.email.toLowerCase() === email)).get(inquiry.id) ?? OPEN_WINDOW
       : OPEN_WINDOW;
-    return { session, plan: planSessionUpdates(session, evidenceInWindow(book, email, window), inquiry, today) };
+    const plan = planSessionUpdates(session, evidenceInWindow(book, email, window), inquiry, today);
+    // The thread scan reads the client's latest conversation, so what it
+    // found is only placed when the client has a single session to put it on.
+    const fromThread = planSessionDetails(session, details.get(email), sessionCount.get(email) === 1);
+    return { session, plan: mergeSessionPlans(plan, fromThread) };
   });
   return { planned, skippedChanges };
 }
@@ -230,7 +244,7 @@ export async function runTimelineSync(
   const scanPlan = selectScanTargets(inquiries, startedAt, AI_SCAN_CLIENT_LIMIT);
   const scan = await collectThreadMilestones(auth, book, scanPlan.targets, startedAt + SCAN_BUDGET_MS);
 
-  const sessionPlans = planSessions(sessions, inquiries, book, todayInClientSessionTimeZone());
+  const sessionPlans = planSessions(sessions, inquiries, book, scan.details, todayInClientSessionTimeZone());
   const inquiryPlans = planInquiries(sessions, inquiries, book, scan.agreed, reviewSince);
   const writes = await applyPlans(supabase, sessionPlans, inquiryPlans);
   const reconcile = await reconcileReplies(supabase, auth, ownerEmails, startedAt);

@@ -14,6 +14,7 @@ import {
   normalizeClientSessionStatus,
   type ClientSessionStatus,
 } from "@/lib/clientSessions";
+import { cleanMeetingPoint, extractGalleryLinks } from "@/lib/emailThreadDetails";
 import { excludePaymentReportNotices } from "@/lib/paymentReportNotice";
 
 const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -32,6 +33,10 @@ export type EmailMilestones = {
   sessionDate: string | null;
   /** Shoot start time both sides agreed on, as 24h HH:MM. */
   sessionTime: string | null;
+  /** The exact spot to meet at, as worded in the thread. */
+  meetingPoint: string | null;
+  /** The gallery address the photographer sent, taken from the email itself. */
+  galleryUrl: string | null;
 };
 
 export type MilestoneScanClient = { email: string; name: string | null };
@@ -66,7 +71,8 @@ function stripHtml(html: string): string {
     .replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-function extractBestText(part: MimePart): string {
+/** `best` is what the model reads; `raw` keeps the HTML so link addresses survive. */
+function extractText(part: MimePart): { best: string; raw: string } {
   let plain = ""; let html = "";
   function walk(p: MimePart) {
     if (p.mimeType === "text/plain" && p.body?.data && !plain) plain = decodeBody(p.body.data);
@@ -74,14 +80,25 @@ function extractBestText(part: MimePart): string {
     (p.parts ?? []).forEach(walk);
   }
   walk(part);
-  return plain || stripHtml(html);
+  return { best: plain || stripHtml(html), raw: `${plain}\n${html}` };
 }
 
 function extractJson(raw: string): string {
   return raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
 }
 
-export type ThreadEntry = { index: number; iso: string; direction: string; subject: string; body: string };
+const FROM_PHOTOGRAPHER = "ME → CLIENT";
+const FROM_CLIENT = "CLIENT → ME";
+
+export type ThreadEntry = {
+  index: number;
+  iso: string;
+  direction: string;
+  subject: string;
+  body: string;
+  /** Client-gallery addresses in the whole message, not just the part the model reads. */
+  galleryLinks: string[];
+};
 
 /**
  * The client's recent conversation, oldest first. Throws when Gmail could not
@@ -125,14 +142,16 @@ export function toThreadEntries(messages: GmailFullMessage[], clientEmail: strin
     const header = (name: string) =>
       headers.find(h => h.name.toLowerCase() === name.toLowerCase())?.value ?? "";
     const from = header("From").toLowerCase();
-    const body = (extractBestText(msg.payload ?? {}) || msg.snippet || "").slice(0, BODY_CHAR_LIMIT);
+    const text = extractText(msg.payload ?? {});
+    const body = (text.best || msg.snippet || "").slice(0, BODY_CHAR_LIMIT);
     if (!body) continue;
     entries.push({
       index: 0, // assigned after sorting
       iso,
-      direction: from.includes(clientEmail.toLowerCase()) ? "CLIENT → ME" : "ME → CLIENT",
+      direction: from.includes(clientEmail.toLowerCase()) ? FROM_CLIENT : FROM_PHOTOGRAPHER,
       subject: header("Subject"),
       body,
+      galleryLinks: extractGalleryLinks(text.raw),
     });
   }
   entries.sort((a, b) => a.iso.localeCompare(b.iso));
@@ -148,6 +167,7 @@ type MilestoneIndices = {
   gallery_delivered: number | null;
   session_date: string | null;
   session_time: string | null;
+  meeting_point: string | null;
 };
 
 const SCAN_SYSTEM_PROMPT = `You analyze the email thread between a photographer (SoloxSnaps) and one specific client to detect booking milestones. Emails are numbered chronologically and labeled with direction: "ME → CLIENT" is the photographer writing to the client, "CLIENT → ME" is the client writing back.
@@ -163,11 +183,12 @@ Identify the FIRST email (lowest number) that clearly shows each milestone:
 Also extract:
 - session_date: the shoot date once both sides clearly agree on it (e.g. client says "let's lock in 8/1" and the photographer confirms). Output as YYYY-MM-DD, inferring the year from the email dates around it. If the date was later rescheduled, use the FINAL agreed date. null when no date is clearly agreed — a list of candidate dates the client is still deciding between does NOT count.
 - session_time: the shoot start time once both sides clearly agree on it (e.g. photographer proposes "Would 4:00pm work?" and the client confirms). Output as 24-hour HH:MM. If the time was later changed, use the FINAL agreed time. null when no time is clearly agreed.
+- meeting_point: the exact spot where the photographer and client will meet at the start of the shoot (e.g. "front steps of Tower Hall", "the fountain by the main entrance"), in the words used in the thread and under 120 characters. Only when the photographer states it or both sides clearly agree on it. If it later changed, use the FINAL one. A campus, park or city on its own is the location, NOT a meeting point. null when no specific spot is given.
 
 Be conservative: only report a milestone when the evidence is clear for THIS client. Mentioning a future invoice ("I'll send an invoice") does NOT count as invoice_sent. Discussing price is not deposit_paid.
 
 Respond ONLY with valid JSON — no markdown, no code fences, no explanation:
-{"reply_sent":<email number or null>,"invoice_sent":<email number or null>,"contract_sent":<email number or null>,"deposit_paid":<email number or null>,"contract_signed":<email number or null>,"gallery_delivered":<email number or null>,"session_date":<"YYYY-MM-DD" or null>,"session_time":<"HH:MM" or null>}`;
+{"reply_sent":<email number or null>,"invoice_sent":<email number or null>,"contract_sent":<email number or null>,"deposit_paid":<email number or null>,"contract_signed":<email number or null>,"gallery_delivered":<email number or null>,"session_date":<"YYYY-MM-DD" or null>,"session_time":<"HH:MM" or null>,"meeting_point":<text or null>}`;
 
 const INDEX_FIELDS = [
   "reply_sent", "invoice_sent", "contract_sent", "deposit_paid", "contract_signed", "gallery_delivered",
@@ -201,7 +222,19 @@ export function parseMilestoneIndices(raw: string, emailCount: number): Mileston
     ...indices,
     session_date: text(record.session_date, /^\d{4}-\d{2}-\d{2}$/),
     session_time: text(record.session_time, /^([01]\d|2[0-3]):[0-5]\d$/),
+    meeting_point: cleanMeetingPoint(record.meeting_point),
   };
+}
+
+/**
+ * The gallery address in the delivery email, or in a later one from the
+ * photographer. Read from the message itself, never from the model, and never
+ * from the client's own mail: a link they forward is not the studio's gallery.
+ */
+export function galleryLinkFrom(entries: ThreadEntry[], deliveredIndex: number | null): string | null {
+  if (deliveredIndex === null) return null;
+  const sent = entries.find(e => e.index >= deliveredIndex && e.direction === FROM_PHOTOGRAPHER && e.galleryLinks.length);
+  return sent?.galleryLinks[0] ?? null;
 }
 
 /**
@@ -224,7 +257,7 @@ export async function scanClientEmailMilestones(
   const anthropic = new Anthropic({ timeout: MODEL_TIMEOUT_MS, maxRetries: 0 });
   const res = await anthropic.messages.create({
     model: "claude-haiku-4-5",
-    max_tokens: 200,
+    max_tokens: 320,
     system: SCAN_SYSTEM_PROMPT,
     messages: [{
       role: "user",
@@ -246,6 +279,8 @@ export async function scanClientEmailMilestones(
     galleryDeliveredAt: dateOf(indices.gallery_delivered),
     sessionDate: indices.session_date,
     sessionTime: indices.session_time,
+    meetingPoint: indices.meeting_point,
+    galleryUrl: galleryLinkFrom(entries, indices.gallery_delivered),
   };
 }
 

@@ -1,3 +1,5 @@
+import type { PortalDocuments } from "@/lib/portalDocuments/types";
+
 export const CLIENT_SESSION_TABLE = "client_sessions";
 export const ADMIN_USERS_TABLE = "admin_users";
 export const CLIENT_SESSION_TIME_ZONE = "America/Los_Angeles";
@@ -68,6 +70,11 @@ export type ClientSessionRow = {
   created_at: string;
   updated_at: string;
   google_linked_at: string | null;
+  /**
+   * True on sessions created since the portal began filling itself in.
+   * Optional: a database without the column reads as "not auto-filled".
+   */
+  portal_autofill?: boolean | null;
 };
 
 export type ClientSessionDTO = {
@@ -85,6 +92,8 @@ export type ClientSessionDTO = {
   contractStatus: string | null;
   backupStatus: string | null;
   clientNotes: string | null;
+  /** Live invoice, contract and gallery for an auto-filled session; absent otherwise. */
+  documents?: PortalDocuments | null;
 };
 
 export type AdminClientSessionDTO = ClientSessionDTO & {
@@ -324,8 +333,9 @@ export function findMatchingClientSession<T extends MatchableClientSession>(
   return exactMatch ?? null;
 }
 
-export function toClientSessionDTO(row: ClientSessionRow): ClientSessionDTO {
+export function toClientSessionDTO(row: ClientSessionRow, documents?: PortalDocuments | null): ClientSessionDTO {
   return {
+    ...(documents ? { documents } : {}),
     id: row.id,
     clientEmail: row.client_email,
     clientName: row.client_name,
@@ -343,9 +353,9 @@ export function toClientSessionDTO(row: ClientSessionRow): ClientSessionDTO {
   };
 }
 
-export function toAdminClientSessionDTO(row: ClientSessionRow): AdminClientSessionDTO {
+export function toAdminClientSessionDTO(row: ClientSessionRow, documents?: PortalDocuments | null): AdminClientSessionDTO {
   return {
-    ...toClientSessionDTO(row),
+    ...toClientSessionDTO(row, documents),
     clientUserId: row.client_user_id,
     internalNotes: row.internal_notes,
     createdAt: row.created_at,

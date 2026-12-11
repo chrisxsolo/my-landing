@@ -44,7 +44,7 @@ describe("parseMilestoneIndices", () => {
     }), 3);
     expect(parsed).toEqual({
       reply_sent: 2, invoice_sent: null, contract_sent: null, deposit_paid: null, contract_signed: null,
-      gallery_delivered: null, session_date: null, session_time: "16:00",
+      gallery_delivered: null, session_date: null, session_time: "16:00", meeting_point: null,
     });
   });
 

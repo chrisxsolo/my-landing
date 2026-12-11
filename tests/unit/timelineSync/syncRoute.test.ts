@@ -58,7 +58,7 @@ const inquiryRow = (over: Row = {}): Row => ({
 const sessionRow = (over: Row = {}): Row => ({
   id: "s1", client_email: CLIENT, client_name: "Alex Example", session_type: "Graduation", session_date: null,
   invoice_status: null, contract_status: null, current_status: "inquiry_received",
-  estimated_delivery_date: null, ...over,
+  estimated_delivery_date: null, meeting_point: null, gallery_url: null, portal_autofill: false, ...over,
 });
 
 const INVOICE_AT = recent(3);
@@ -203,6 +203,39 @@ describe("POST /api/admin/sessions/sync-sent-invoices", () => {
     const { body } = await runSync(thread, tables);
     expect(tables.inquiries[0]).toMatchObject({ invoice_sent_at: thread[1].at, contract_sent_at: thread[1].at });
     expect(body.report.status).toBe("complete");
+  });
+
+  describe("session details from the thread", () => {
+    const GALLERY = "https://studio-name.pixieset.com/alexgrad/";
+    const thread: FakeMail[] = [
+      { id: "t1", box: `thread:${CLIENT}`, from: CLIENT, to: OWNER, subject: "Graduation photos", at: recent(9), body: "Where should we meet?" },
+      { id: "t2", box: `thread:${CLIENT}`, from: OWNER, to: CLIENT, subject: "Re: Graduation photos", at: recent(8), body: "Let's meet at the front steps of the library." },
+      { id: "t3", box: `thread:${CLIENT}`, from: OWNER, to: CLIENT, subject: "Your photos", at: recent(1), body: `Your gallery is ready: ${GALLERY}` },
+    ];
+    const scanned = () => { state.aiText = JSON.stringify({ reply_sent: 2, gallery_delivered: 3, meeting_point: "Front steps of the library" }); };
+
+    it("fills the meeting point and gallery link on a new session", async () => {
+      scanned();
+      const tables = { inquiries: [inquiryRow()], client_sessions: [sessionRow({ portal_autofill: true })] };
+      await runSync(thread, tables);
+      expect(tables.client_sessions[0]).toMatchObject({
+        meeting_point: "Front steps of the library", gallery_url: GALLERY, current_status: "delivered",
+      });
+    });
+
+    it("leaves a session from before auto-fill exactly as it was", async () => {
+      scanned();
+      const tables = { inquiries: [inquiryRow()], client_sessions: [sessionRow({ portal_autofill: false })] };
+      await runSync(thread, tables);
+      expect(tables.client_sessions[0]).toMatchObject({ meeting_point: null, gallery_url: null });
+    });
+
+    it("keeps a meeting point that was typed by hand", async () => {
+      scanned();
+      const tables = { inquiries: [inquiryRow()], client_sessions: [sessionRow({ portal_autofill: true, meeting_point: "Clock tower" })] };
+      await runSync(thread, tables);
+      expect(tables.client_sessions[0].meeting_point).toBe("Clock tower");
+    });
   });
 
   it("makes a failed thread scan visible", async () => {

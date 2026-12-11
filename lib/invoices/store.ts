@@ -15,6 +15,8 @@ const PAYMENT_COLUMNS = "id,invoice_id,inquiry_id,amount_cents,method,payment_ty
 const PRACTICE_PAYMENT_COLUMNS = "id,invoice_id,amount_cents,method,payment_type,note,status,paid_at";
 const ADMIN_ACTOR = "admin";
 const MAX_INVOICES = 1000;
+/** One client never has more live documents than this; a bound, not a page size. */
+const MAX_CLIENT_DOCUMENTS = 25;
 
 export interface SavedInvoice { id: string; invoice_number: number; revision: number; total_cents: number }
 
@@ -82,6 +84,14 @@ export async function listInvoiceRecords(db: SupabaseClient): Promise<InvoiceRec
 export async function listInvoicesForInquiry(db: SupabaseClient, inquiryId: number): Promise<InvoiceRecord[]> {
   const { data, error } = await db.from(INVOICES_TABLE).select("*").eq("inquiry_id", inquiryId).order("invoice_number", { ascending: false });
   if (error) throwInvoiceError("list booking invoices", error);
+  return toRecords(db, (data ?? []) as InvoiceRow[]);
+}
+
+/** The issued, real invoices addressed to one client email, newest first. `emailPattern` is an escaped ILIKE literal. */
+export async function listIssuedInvoicesForClient(db: SupabaseClient, emailPattern: string): Promise<InvoiceRecord[]> {
+  const { data, error } = await db.from(INVOICES_TABLE).select("*").eq("is_practice", false).eq("status", "sent")
+    .ilike("client_email", emailPattern).order("invoice_number", { ascending: false }).limit(MAX_CLIENT_DOCUMENTS);
+  if (error) throwInvoiceError("list client invoices", error);
   return toRecords(db, (data ?? []) as InvoiceRow[]);
 }
 

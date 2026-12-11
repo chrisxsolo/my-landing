@@ -10,6 +10,8 @@ import type { ContractEmailRow, ContractEventRow, ContractFieldsInput, ContractR
 
 const ADMIN_ACTOR = "admin";
 const MAX_CONTRACTS = 1000;
+/** One client never has more live documents than this; a bound, not a page size. */
+const MAX_CLIENT_DOCUMENTS = 25;
 /** A list never carries the drawn signature images. */
 const SIGNATURE_SUMMARY = "id,contract_id,role,signer_name,signer_email,method,signature_text,document_sha256,consent_version,consent_text,intent_text,ip_address,user_agent,signed_at";
 
@@ -66,6 +68,14 @@ export async function listContractsForInquiry(db: SupabaseClient, inquiryId: num
   const { data, error } = await db.from(CONTRACTS_TABLE).select("*").eq("inquiry_id", inquiryId).order("created_at", { ascending: false });
   if (error) throwContractError("list contracts for booking", error);
   return toRecords(db, (data ?? []) as ContractRow[]);
+}
+
+/** The issued, real contracts addressed to one client email that have not been replaced, newest first. `emailPattern` is an escaped ILIKE literal. */
+export async function listIssuedContractsForClient(db: SupabaseClient, emailPattern: string): Promise<ContractRow[]> {
+  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").eq("is_practice", false).eq("status", "sent").is("superseded_by_id", null)
+    .ilike("client_email", emailPattern).order("created_at", { ascending: false }).limit(MAX_CLIENT_DOCUMENTS);
+  if (error) throwContractError("list client contracts", error);
+  return (data ?? []) as ContractRow[];
 }
 
 /** Creates a draft (id null) or replaces one. `supersedesId` is only read when creating. */

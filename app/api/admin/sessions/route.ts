@@ -4,10 +4,13 @@ import { isAdminUser } from "@/lib/auth/is-admin";
 import { ensureAdminPortalSession } from "@/lib/adminPortalSessionUpsert";
 import {
   CLIENT_SESSION_TABLE,
+  escapeIlikePattern,
   isClientSessionStatus,
+  normalizeClientSessionEmail,
   type ClientSessionRow,
   toAdminClientSessionDTO,
 } from "@/lib/clientSessions";
+import { loadPortalDocumentsSafely } from "@/lib/portalDocuments/load";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 
@@ -115,12 +118,34 @@ function buildWriteData(body: Record<string, unknown>, requireEmail: boolean) {
   return { data };
 }
 
+/**
+ * One client's sessions exactly as their portal shows them, linked invoice,
+ * contract and gallery included. The full list skips those lookups.
+ */
+async function loadClientPreview(email: string) {
+  const supabase = createSupabaseAdminClient();
+  const { data, error } = await supabase
+    .from(CLIENT_SESSION_TABLE)
+    .select("*")
+    .ilike("client_email", escapeIlikePattern(email))
+    .order("created_at", { ascending: false })
+    .returns<ClientSessionRow[]>();
+
+  if (error) throw error;
+  const rows = data ?? [];
+  const documents = await loadPortalDocumentsSafely(supabase, rows);
+  return rows.map((row) => toAdminClientSessionDTO(row, documents.get(row.id)));
+}
+
 export async function GET(req: NextRequest) {
   try {
     const admin = await requireSupabaseAdmin(req);
     if (admin.response) return admin.response;
 
     const supabase = createSupabaseAdminClient();
+    const email = normalizeClientSessionEmail(req.nextUrl.searchParams.get("email"));
+    if (email) return NextResponse.json({ sessions: await loadClientPreview(email) });
+
     const { data, error } = await supabase
       .from(CLIENT_SESSION_TABLE)
       .select("*")
@@ -128,7 +153,7 @@ export async function GET(req: NextRequest) {
       .returns<ClientSessionRow[]>();
 
     if (error) throw error;
-    return NextResponse.json({ sessions: (data ?? []).map(toAdminClientSessionDTO) });
+    return NextResponse.json({ sessions: (data ?? []).map((row) => toAdminClientSessionDTO(row)) });
   } catch (err) {
     console.error("[admin/sessions] GET", err);
     return NextResponse.json({ error: "Failed to load sessions" }, { status: 500 });
