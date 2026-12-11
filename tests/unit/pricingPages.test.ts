@@ -50,6 +50,15 @@ function expectAll(html: string, needles: string[]) {
   }
 }
 
+function expectInquiryLinks(html: string, sessionType: string) {
+  const links = [...html.matchAll(/href="(\/contact[^"]*)"/g)];
+  expect(links.length).toBeGreaterThan(1);
+  for (const [, href] of links) {
+    const url = new URL(href.replaceAll("&amp;", "&"), "https://www.soloxsnaps.com");
+    expect(url.searchParams.get("sessionType")).toBe(sessionType);
+  }
+}
+
 const TWO_WEEK = `${PRICING_CATALOG.standardTurnaroundDays / 7}-week`;
 const POLICY = getBookingPolicyItems();
 
@@ -57,6 +66,7 @@ describe("pricing pages render values from the catalog, not hardcoded literals",
   it("families page matches the catalog (incl. the $150 expedited add-on)", async () => {
     const f = PRICING_CATALOG.families;
     const html = await renderPage(() => import("@/app/(professional)/pricing/families/page"));
+    expectInquiryLinks(html, "Family Session");
 
     expectAll(html, [
       fc(f.packages.standard.price), // $350
@@ -76,6 +86,7 @@ describe("pricing pages render values from the catalog, not hardcoded literals",
   it("graduation page matches the catalog", async () => {
     const g = PRICING_CATALOG.graduation;
     const html = await renderPage(() => import("@/app/(professional)/pricing/grads/page"));
+    expectInquiryLinks(html, "Graduation Portrait");
 
     expectAll(html, [
       fc(g.packages.mini.price), // $325
@@ -151,6 +162,7 @@ describe("pricing pages render values from the catalog, not hardcoded literals",
     const e = PRICING_CATALOG.elopement;
     const hours = e.durationMinutes / 60;
     const html = await renderPage(() => import("@/app/(professional)/pricing/elopements/page"));
+    expectInquiryLinks(html, "Elopement / Courthouse Ceremony");
 
     expectAll(html, [
       fc(e.startingPrice), // $950
@@ -186,6 +198,7 @@ describe("pricing pages render values from the catalog, not hardcoded literals",
   it("events page matches the catalog", async () => {
     const e = PRICING_CATALOG.events;
     const html = await renderPage(() => import("@/app/(professional)/pricing/events/page"));
+    expectInquiryLinks(html, "Event Coverage");
 
     expectAll(html, [
       fc(e.smallEvent.hourlyRate), // $500

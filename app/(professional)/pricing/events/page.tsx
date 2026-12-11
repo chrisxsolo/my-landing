@@ -11,6 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { BookingDetails, ServiceHeader } from "../ServiceHeader";
+import { pricingInquiryHref } from "@/lib/serviceRegistry";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -27,6 +28,8 @@ import { serviceEntity } from "@/lib/seo/schema";
 // Cached/ISR: refreshed at most hourly, or immediately on admin content saves
 // (POST /api/admin/revalidate).
 export const revalidate = 3600;
+
+const INQUIRY_HREF = pricingInquiryHref("events");
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Bay Area Event Photography Pricing",
@@ -115,7 +118,7 @@ export default async function EventPricingPage() {
           { href: "#medium-events", label: "Medium event coverage", detail: `${formatCurrency(eventPricing.mediumEvent.hourlyRate)} per hour · ${eventPricing.mediumEvent.minimumHours}-hour minimum` },
           { href: "#large-events", label: "Half-day and full-day coverage", detail: `Half-day ${formatCurrency(eventPricing.largeEvent.halfDayPrice)} · Full-day from ${formatCurrency(eventPricing.largeEvent.fullDayStartingPrice)}` },
         ]}
-        bookingHref="/contact"
+        bookingHref={INQUIRY_HREF}
         bookingLabel="Send an Event Inquiry"
       />
       <BookingDetails items={infoCards} />
@@ -154,7 +157,7 @@ export default async function EventPricingPage() {
               <p className={styles.pricingPrice}>{formatCurrency(eventPricing.smallEvent.hourlyRate)}</p>
               <p className={styles.pricingMeta}>per hour · {eventPricing.smallEvent.minimumHours}-hour minimum</p>
             </div>
-            <Link href="/contact" className={styles.pricingLink}>Send Inquiry</Link>
+            <Link href={INQUIRY_HREF} className={styles.pricingLink}>Send Inquiry</Link>
           </div>
         </div>
 
@@ -217,7 +220,7 @@ export default async function EventPricingPage() {
           </p>
 
           <div className={styles.pricingInvestment}>
-            <Link href="/contact" className={styles.pricingLink}>Get a custom quote</Link>
+            <Link href={INQUIRY_HREF} className={styles.pricingLink}>Get a custom quote</Link>
           </div>
         </div>
       </section>
@@ -229,7 +232,7 @@ export default async function EventPricingPage() {
             <p className={styles.pricingKicker}>Ready to book?</p>
             <h2 className={styles.pricingTitle} style={{ fontSize: 38 }}>Send the date, location, and event type.</h2>
           </div>
-          <Link href="/contact" className={styles.pricingLink}>Send Inquiry</Link>
+          <Link href={INQUIRY_HREF} className={styles.pricingLink}>Send Inquiry</Link>
         </div>
       </section>
     </main>

@@ -13,6 +13,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { BookingDetails, ServiceHeader } from "../ServiceHeader";
+import { pricingInquiryHref } from "@/lib/serviceRegistry";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import type { CSSProperties } from "react";
@@ -29,6 +30,8 @@ import { serviceEntity } from "@/lib/seo/schema";
 // Cached/ISR: refreshed at most hourly, or immediately on admin content saves
 // (POST /api/admin/revalidate).
 export const revalidate = 3600;
+
+const INQUIRY_HREF = pricingInquiryHref("elopements");
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Elopement & Courthouse Wedding Photographer",
@@ -114,7 +117,7 @@ export default async function ElopementPricingPage() {
         options={[
           { href: "#ceremony", label: "Elopement and courthouse coverage", detail: `${elopementPricing.minimumImages}+ edited images · Longer coverage is quoted individually` },
         ]}
-        bookingHref="/contact"
+        bookingHref={INQUIRY_HREF}
         bookingLabel="Send an Elopement Inquiry"
       />
       <BookingDetails items={infoCards} />
@@ -153,7 +156,7 @@ export default async function ElopementPricingPage() {
               <p className={styles.pricingPrice}>{formatCurrency(elopementPricing.startingPrice)}</p>
               <p className={styles.pricingMeta}>starting at</p>
             </div>
-            <Link href="/contact" className={styles.pricingLink}>Send an Elopement Inquiry</Link>
+            <Link href={INQUIRY_HREF} className={styles.pricingLink}>Send an Elopement Inquiry</Link>
           </div>
         </div>
 
@@ -181,7 +184,7 @@ export default async function ElopementPricingPage() {
               need longer, or want a second nearby spot for portraits, and I&rsquo;ll put a quote together.
             </p>
           </div>
-          <Link href="/contact" className={styles.pricingLink}>Send Inquiry</Link>
+          <Link href={INQUIRY_HREF} className={styles.pricingLink}>Send Inquiry</Link>
         </div>
       </section>
     </main>

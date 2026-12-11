@@ -1,10 +1,12 @@
 // Related content for library locations — only pages that exist and are live:
 // the location guide pages that cover the same place key (static or
 // published database guides), and published journal posts from the sessions
-// linked to the location. Two queries for the whole library.
+// linked to the location.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { findGuideForPlace, GUIDE_LABEL, LOCATION_GUIDE_TYPES } from "@/lib/locations/guideCoverage";
+import { findGuideForPlace, GUIDE_LABEL, LOCATION_GUIDE_TYPES, type GuideMatch } from "@/lib/locations/guideCoverage";
 import { loadPublishedDbGuides } from "@/lib/locations/registry";
+import { findFamilyLocation } from "@/lib/locations/guideListings";
+import { getFamilyLocationHero } from "@/lib/familyGuide/photos";
 import type { LibraryLocation } from "@/lib/locationLibrary/load";
 
 const MAX_JOURNAL_LINKS = 3;
@@ -49,19 +51,29 @@ async function loadJournalPosts(client: SupabaseClient, sessionIds: string[]): P
   }));
 }
 
-function guideLinks(loc: LibraryLocation, dbGuides: Awaited<ReturnType<typeof loadPublishedDbGuides>>): RelatedLink[] {
+function guideMatches(loc: LibraryLocation, dbGuides: Awaited<ReturnType<typeof loadPublishedDbGuides>>): GuideMatch[] {
   const keys = [loc.row.location_key, ...loc.row.alias_keys].filter((k): k is string => !!k);
   const seen = new Set<string>();
-  const out: RelatedLink[] = [];
+  const out: GuideMatch[] = [];
   for (const guide of LOCATION_GUIDE_TYPES) {
     for (const key of keys) {
       const match = findGuideForPlace(guide, key, dbGuides);
       if (!match || seen.has(match.url)) continue;
       seen.add(match.url);
-      out.push({ kind: "guide", label: `${GUIDE_LABEL[guide]} guide`, href: match.url });
+      out.push(match);
     }
   }
   return out;
+}
+
+// Family routes also admit unpublished guides once a photo is available.
+async function availableFamilySlugs(matches: GuideMatch[]): Promise<Set<string>> {
+  const slugs = new Set(matches.filter((match) => match.guide === "family").map((match) => match.slug));
+  const available = await Promise.all([...slugs].map(async (slug) => {
+    const location = await findFamilyLocation(slug);
+    return location && (location.published || await getFamilyLocationHero(slug)) ? slug : null;
+  }));
+  return new Set(available.filter((slug) => slug !== null));
 }
 
 /** Related links per location id (guides for the place key, then newest journal posts). */
@@ -71,14 +83,18 @@ export async function loadRelatedContent(
   const liveSessions = (loc: LibraryLocation) => loc.links.filter((l) => !l.excluded).map((l) => l.sessionId);
   const sessionIds = [...new Set(locations.flatMap(liveSessions))];
   const [dbGuides, posts] = await Promise.all([loadPublishedDbGuides(client), loadJournalPosts(client, sessionIds)]);
+  const matches = locations.map((loc) => guideMatches(loc, dbGuides));
+  const familySlugs = await availableFamilySlugs(matches.flat());
   const out: Record<number, RelatedLink[]> = {};
-  for (const loc of locations) {
+  for (const [index, loc] of locations.entries()) {
     const ids = new Set(liveSessions(loc));
     const journals = posts.filter((p) => ids.has(p.sessionId))
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
       .slice(0, MAX_JOURNAL_LINKS)
       .map((p): RelatedLink => ({ kind: "journal", label: p.title, href: `/blog/${p.slug}` }));
-    out[loc.row.id] = [...guideLinks(loc, dbGuides), ...journals];
+    const guides = matches[index].filter((match) => match.guide !== "family" || familySlugs.has(match.slug))
+      .map((match): RelatedLink => ({ kind: "guide", label: `${GUIDE_LABEL[match.guide]} guide`, href: match.url }));
+    out[loc.row.id] = [...guides, ...journals];
   }
   return out;
 }

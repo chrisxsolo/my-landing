@@ -97,4 +97,4 @@ async function loadPublicLocations(): Promise<PublicLocationCard[]> {
   }
 }
 
-export const getPublicLocations = cachePublicContent(loadPublicLocations, ["bay-area-library-v2"]);
+export const getPublicLocations = cachePublicContent(loadPublicLocations, ["bay-area-library-v3"]);

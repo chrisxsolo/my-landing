@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { BookingDetails, ServiceHeader } from "../ServiceHeader";
+import { pricingInquiryHref } from "@/lib/serviceRegistry";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -33,6 +34,8 @@ import { serviceEntity } from "@/lib/seo/schema";
 // Cached/ISR: refreshed at most hourly, or immediately on admin content saves
 // (POST /api/admin/revalidate).
 export const revalidate = 3600;
+
+const INQUIRY_HREF = pricingInquiryHref("families");
 
 // ── SEO metadata (tab title + Google description) ────────────────────────────
 export const metadata: Metadata = buildPageMetadata({
@@ -112,7 +115,7 @@ export default async function FamilyPricingPage() {
           href: `#${key}`, label: pkg.label,
           detail: `${formatCurrency(pkg.price)} · Up to ${pkg.durationMinutes} minutes · ${pkg.minimumImages}+ edited images`,
         }))}
-        bookingHref="/contact"
+        bookingHref={INQUIRY_HREF}
         bookingLabel="Book a Session"
       />
       <BookingDetails items={infoCards} />
@@ -159,7 +162,7 @@ export default async function FamilyPricingPage() {
               <p className={styles.pricingPrice}>{formatCurrency(familyPricing.packages.standard.price)}</p>
               <p className={styles.pricingMeta}>starting from</p>
             </div>
-            <Link href="/contact" className={styles.pricingLink}>Book This Session</Link>
+            <Link href={INQUIRY_HREF} className={styles.pricingLink}>Book This Session</Link>
           </div>
         </div>
 
@@ -230,7 +233,7 @@ export default async function FamilyPricingPage() {
               <p className={styles.pricingPrice}>{formatCurrency(familyPricing.packages.extended.price)}</p>
               <p className={styles.pricingMeta}>starting from</p>
             </div>
-            <Link href="/contact" className={styles.pricingLink}>Book This Session</Link>
+            <Link href={INQUIRY_HREF} className={styles.pricingLink}>Book This Session</Link>
           </div>
         </div>
       </section>
@@ -250,7 +253,7 @@ export default async function FamilyPricingPage() {
             <p className={styles.pricingKicker}>Ready for family photos?</p>
             <h2 className={styles.pricingTitle} style={{ fontSize: 38 }}>Send the people, date, and location.</h2>
           </div>
-          <Link href="/contact" className={styles.pricingLink}>Send Inquiry</Link>
+          <Link href={INQUIRY_HREF} className={styles.pricingLink}>Send Inquiry</Link>
         </div>
         <p className={styles.pricingCopy} style={{ marginTop: 18, fontSize: 15 }}>
           Expecting? <Link href="/pricing/maternity">Maternity sessions</Link> are{" "}

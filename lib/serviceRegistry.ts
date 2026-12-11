@@ -6,6 +6,7 @@
 // reference one list. tests/unit/serviceConsistency.test.ts checks every path
 // here against the real routes.
 
+import { buildBookingIntentParams } from "./bookingIntent";
 import type { ServiceType } from "./contentEngine/taxonomy";
 import {
   COUPLES_GUIDE_PATH, COUPLES_SESSION_TYPE, ENGAGEMENT_SESSION_TYPE, PROPOSAL_SESSION_TYPE,
@@ -57,6 +58,13 @@ export const PUBLIC_SERVICES: readonly PublicService[] = [
     inquirySessionType: "Event Coverage", onPricingHub: false,
   },
 ];
+
+export function pricingInquiryHref(id: PublicService["id"]): string {
+  const service = PUBLIC_SERVICES.find((entry) => entry.id === id);
+  if (!service) throw new Error(`Missing public pricing service: ${id}`);
+  const params = buildBookingIntentParams({ sourcePage: `${id}-pricing`, sessionType: service.inquirySessionType });
+  return `/contact?${params}`;
+}
 
 /** Contact form "Session type" options: every service, then the open-ended ones. */
 export const INQUIRY_SESSION_TYPES: readonly string[] = [

@@ -16,6 +16,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { BookingDetails, ServiceHeader } from "../ServiceHeader";
+import { pricingInquiryHref } from "@/lib/serviceRegistry";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import type { CSSProperties } from "react";
@@ -35,6 +36,8 @@ import { serviceEntity } from "@/lib/seo/schema";
 // Cached/ISR: refreshed at most hourly, or immediately on admin content saves
 // (POST /api/admin/revalidate).
 export const revalidate = 3600;
+
+const INQUIRY_HREF = pricingInquiryHref("grads");
 
 // ── SEO metadata (tab title + Google description) ────────────────────────────
 export const metadata: Metadata = buildPageMetadata({
@@ -136,7 +139,7 @@ export default async function GradPricingPage() {
           { href: "#individual", label: "Individual graduation portraits", detail: individualPackages.map((pkg) => `${pkg.kicker} ${formatCurrency(pkg.price)}`).join(" · ") },
           { href: "#group", label: "Group graduation portraits", detail: "Rates per graduate, based on group size" },
         ]}
-        bookingHref="/contact"
+        bookingHref={INQUIRY_HREF}
         bookingLabel="Book a Session"
       />
       <BookingDetails items={infoCards} />
@@ -188,7 +191,7 @@ export default async function GradPricingPage() {
                 </div>
               ))}
             </div>
-            <Link href="/contact" className={styles.pricingLink}>Book This Session</Link>
+            <Link href={INQUIRY_HREF} className={styles.pricingLink}>Book This Session</Link>
           </div>
         </div>
 
@@ -263,7 +266,7 @@ export default async function GradPricingPage() {
           </p>
 
           <div className={styles.pricingInvestment}>
-            <Link href="/contact" className={styles.pricingLink}>Book a Group Session</Link>
+            <Link href={INQUIRY_HREF} className={styles.pricingLink}>Book a Group Session</Link>
           </div>
         </div>
       </section>
@@ -325,7 +328,7 @@ export default async function GradPricingPage() {
               covers outfits, posing, prep, and the best campus spots.
             </p>
           </div>
-          <Link href="/contact" className={styles.pricingLink}>Send Inquiry</Link>
+          <Link href={INQUIRY_HREF} className={styles.pricingLink}>Send Inquiry</Link>
         </div>
       </section>
     </main>

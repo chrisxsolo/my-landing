@@ -135,10 +135,7 @@ export const SPOTS_GUIDE_CSS = `
     .spg-sunset { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 760px) {
-    /* The site layout already pads every <section> 20px on phones; let the
-       inner columns fill it so the whole guide shares one 20px gutter. */
-    .sp-page .sp-shell, .sp-page .spg-wide, .sp-page .ssg-shell { width: 100%; }
-    .spg-jump { padding: 22px 20px 0; }
+    .sp-page .sp-shell, .sp-page .spg-wide, .sp-page .ssg-shell { width: calc(100% - 40px); }
     .spg-must-grid { grid-template-columns: 1fr; }
     .spg-must--photo { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; }
     .spg-must-img { aspect-ratio: 1 / 1; }
