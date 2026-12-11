@@ -45,7 +45,8 @@ export default function JournalSort({ value, onChange }: { value: SortOrder; onC
   return <div ref={root} className={styles.sort} onKeyDown={onKeyDown} onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
   }}>
-    <button ref={trigger} type="button" className={styles.trigger} aria-haspopup="menu" aria-expanded={open} aria-controls={id}
+    {/* Keep focus on the active option until click toggles the menu in WebKit. */}
+    <button ref={trigger} onMouseDown={event => { if (open) event.preventDefault(); }} type="button" className={styles.trigger} aria-haspopup="menu" aria-expanded={open} aria-controls={id}
       aria-label={`Sort posts: ${selected.label}`} onClick={() => open ? close() : show()}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6" /></svg>
       <span>{selected.label}</span>
