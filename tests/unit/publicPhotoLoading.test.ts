@@ -3,8 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import HomeHero from "@/app/components/HomeHero";
 import HomeFeaturedWork from "@/app/components/HomeFeaturedWork";
-import CouplesPosingGuideClient from "@/app/(professional)/couples-posing-guide/CouplesPosingGuideClient";
-import { adjacentInspirationIndices } from "@/app/(professional)/couples-posing-guide/useInspirationPhotoWarmup";
 import { addMountedSlides, slidesToMount } from "@/lib/heroSlides";
 import { MAX_PAGE_PHOTOS, limitPagePhotos } from "@/lib/publicPhotoWarmup";
 
@@ -12,7 +10,6 @@ vi.mock("@vercel/analytics", () => ({ track: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 const imgTags = (html: string) => html.match(/<img\b[^>]*>/g) ?? [];
-const eagerTags = (html: string) => imgTags(html).filter((tag) => !tag.includes('loading="lazy"'));
 
 describe("homepage photos are ready before visitors select a slide", () => {
   it("ships only the first slide in the HTML, preloaded at high priority", () => {
@@ -65,30 +62,7 @@ describe("homepage mosaic requests photos at their rendered width", () => {
   });
 });
 
-describe("below-the-fold galleries load as the visitor scrolls", () => {
-  const images = Array.from({ length: 20 }, (_, i) => ({
-    id: `img-${i}`, image_url: `/inspo-${i}.jpg`, title: `Reference ${i}`, client_notes: null,
-    creator_name: null, attribution_text: null, external_source_url: null, categories: ["Walking"],
-    tags: [], related_prompt_number: null, width: 1200, height: 1500, alt_text: null, visibility: "public",
-  }));
-
-  it("renders the couples posing gallery lazily instead of eager for every tile", () => {
-    const html = renderToStaticMarkup(createElement(CouplesPosingGuideClient, {
-      mode: "client", isAdmin: false, prompts: [], images,
-      promptCategories: [], inspirationCategories: ["Walking"],
-    }));
-    expect(imgTags(html)).toHaveLength(20);
-    expect(eagerTags(html)).toEqual([]);
-  });
-
-  it("warms only the lightbox's neighbours, and nothing while it is closed", () => {
-    expect(adjacentInspirationIndices(null, 20)).toEqual([]);
-    expect(adjacentInspirationIndices(0, 20)).toEqual([1, 19]);
-    expect(adjacentInspirationIndices(19, 20)).toEqual([0, 18]);
-    expect(adjacentInspirationIndices(0, 2)).toEqual([1]);
-    expect(adjacentInspirationIndices(0, 1)).toEqual([]);
-  });
-
+describe("hovered links warm only what a visitor sees first", () => {
   it("prefetches only a destination's first photos, not its whole gallery", () => {
     const photos = Array.from({ length: 30 }, (_, i) => ({ src: `/p-${i}.jpg` }));
     expect(limitPagePhotos(photos)).toHaveLength(MAX_PAGE_PHOTOS);

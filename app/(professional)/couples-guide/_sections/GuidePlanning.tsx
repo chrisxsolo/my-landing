@@ -143,9 +143,6 @@ export function PosingSection() {
           If something feels awkward, we skip it — I always have another idea. Nervous? That&rsquo;s normal, and
           movement-based prompts are the fastest way past it.
         </p>
-        <p className="cg-more">
-          <Link href="/couples-posing-guide" className="fg-inline-link">See my couples posing approach →</Link>
-        </p>
       </div>
     </section>
   );

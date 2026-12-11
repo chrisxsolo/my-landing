@@ -5,7 +5,7 @@ import { warmPhoto, type PhotoRequest } from "@/lib/photoWarmup";
 const PUBLIC_PHOTO_PATHS = [
   "/about", "/availability", "/portfolio", "/pricing", "/blog", "/contact",
   "/grad-guide", "/grads", "/family-guide", "/couples-guide", "/portrait-guide",
-  "/bay-area-locations", "/couples-posing-guide", "/faq", "/terms", "/privacy",
+  "/bay-area-locations", "/faq", "/terms", "/privacy",
 ];
 const PAGE_CACHE_MS = 5 * 60 * 1000;
 const MAX_CACHED_PAGES = 32;

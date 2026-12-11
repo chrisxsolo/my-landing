@@ -127,6 +127,10 @@ const nextConfig: NextConfig = {
       { source: "/booking-process", destination: "/", permanent: true },
       { source: "/journal", destination: "/blog", permanent: true },
       { source: "/journal/:slug", destination: "/blog/:slug", permanent: true },
+      // The couples posing guide is a private admin reference
+      // (/admin/guides/couples-posing); its former public URL goes to the
+      // client-facing couples guide.
+      { source: "/couples-posing-guide", destination: "/couples-guide", permanent: true },
     ];
   },
 };

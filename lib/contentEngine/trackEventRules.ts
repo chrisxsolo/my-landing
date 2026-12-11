@@ -32,7 +32,6 @@ const KNOWN_ROUTES: RegExp[] = [
   /^\/family-guide(?:\/[a-z0-9-]+)?(?:\/[a-z0-9-]+)?$/,
   /^\/couples-guide(?:\/[a-z0-9-]+)?(?:\/[a-z0-9-]+)?$/,
   /^\/portrait-guide(?:\/[a-z0-9-]+)?(?:\/[a-z0-9-]+)?$/,
-  /^\/couples-posing-guide$/,
   /^\/pricing(?:\/[a-z0-9-]+)?$/,
   /^\/faq\/graduation$/,
   /^\/(about|contact|faq|availability|bay-area-locations)$/,

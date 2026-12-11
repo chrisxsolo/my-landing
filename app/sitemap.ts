@@ -42,7 +42,6 @@ const STATIC_ROUTES: Array<{
   { path: "/pricing", changeFrequency: "monthly", priority: 0.8 },
   { path: "/pricing/grads", changeFrequency: "monthly", priority: 0.8 },
   { path: "/pricing/couples", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/couples-posing-guide", changeFrequency: "monthly", priority: 0.6 },
   { path: "/pricing/families", changeFrequency: "monthly", priority: 0.7 },
   { path: "/pricing/elopements", changeFrequency: "monthly", priority: 0.7 },
   { path: "/pricing/maternity", changeFrequency: "monthly", priority: 0.7 },

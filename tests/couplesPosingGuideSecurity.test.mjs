@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 
 const adminRoutePath = new URL("../app/api/admin/couples-posing-guide/route.ts", import.meta.url);
-const pagePath = new URL("../app/(professional)/couples-posing-guide/page.tsx", import.meta.url);
+const publicPagePath = new URL("../app/(professional)/couples-posing-guide/page.tsx", import.meta.url);
+const referencePagePath = new URL("../app/admin/guides/couples-posing/page.tsx", import.meta.url);
+const sitemapPath = new URL("../app/sitemap.ts", import.meta.url);
+const nextConfigPath = new URL("../next.config.ts", import.meta.url);
 const migrationPath = new URL(
   "../supabase/migrations/20260607000000_create_couples_posing_guide.sql",
   import.meta.url,
@@ -26,11 +29,18 @@ test("admin inspiration API protects every handler with requireAdmin", async () 
   assert.ok((source.match(/requireAdmin\(req\)/g) ?? []).length >= 4);
 });
 
-test("guide page resolves admin mode on the server and filters images before hydration", async () => {
-  const source = await readFile(pagePath, "utf8");
-  assert.match(source, /await cookies\(\)/);
-  assert.match(source, /filterInspirationImagesForMode/);
-  assert.match(source, /displayMode === "photographer"/);
+test("the posing guide has no public page; only the admin-gated reference loads prompts", async () => {
+  await assert.rejects(access(publicPagePath), { code: "ENOENT" });
+  const [reference, sitemap, nextConfig] = await Promise.all([
+    readFile(referencePagePath, "utf8"),
+    readFile(sitemapPath, "utf8"),
+    readFile(nextConfigPath, "utf8"),
+  ]);
+  const gate = reference.indexOf('if (!isAdmin) redirect("/admin")');
+  assert.ok(gate > 0, "reference page redirects signed-out visitors");
+  assert.ok(gate < reference.indexOf("listCouplesPosingPrompts("), "gate runs before prompts load");
+  assert.doesNotMatch(sitemap, /couples-posing-guide/);
+  assert.match(nextConfig, /source: "\/couples-posing-guide", destination: "\/couples-guide", permanent: true/);
 });
 
 test("migration creates a private bucket and keeps table access server-only", async () => {
@@ -77,7 +87,7 @@ test("prompt migration seeds all 23 prompts and keeps writes server-only", async
 test("mobile admin includes a prompt editor and database-backed prompt loading", async () => {
   const [managerSource, pageSource, editorSource] = await Promise.all([
     readFile(promptManagerPath, "utf8"),
-    readFile(pagePath, "utf8"),
+    readFile(referencePagePath, "utf8"),
     readFile(adminEditorPath, "utf8"),
   ]);
   assert.match(managerSource, /Add prompt/);
