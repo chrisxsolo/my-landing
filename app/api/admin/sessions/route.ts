@@ -7,6 +7,7 @@ import {
   escapeIlikePattern,
   isClientSessionStatus,
   normalizeClientSessionEmail,
+  shouldClearPortalLogin,
   type ClientSessionRow,
   toAdminClientSessionDTO,
 } from "@/lib/clientSessions";
@@ -89,10 +90,7 @@ function buildWriteData(body: Record<string, unknown>, requireEmail: boolean) {
 
   if (requireEmail && !email) return { error: "Client email is required." };
   if (email === undefined && requireEmail) return { error: "Client email is required." };
-  if (email) {
-    data.client_email = email.toLowerCase();
-    data.client_user_id = null;
-  }
+  if (email) data.client_email = email.toLowerCase();
 
   if ("currentStatus" in body) {
     if (!isClientSessionStatus(body.currentStatus)) return { error: "Invalid session status." };
@@ -254,14 +252,12 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    const nextEmail = readText(body.clientEmail)?.toLowerCase();
-    const currentEmail = existingSession.client_email.toLowerCase();
-    if (nextEmail && nextEmail !== currentEmail) {
-      result.data.client_user_id = null;
-    }
-    if (body.unlinkAccount === true) {
-      result.data.client_user_id = null;
-    }
+    const clearLogin = shouldClearPortalLogin({
+      currentEmail: existingSession.client_email,
+      nextEmail: readText(body.clientEmail),
+      unlinkRequested: body.unlinkAccount === true,
+    });
+    if (clearLogin) result.data.client_user_id = null;
 
     const { data, error } = await supabase
       .from(CLIENT_SESSION_TABLE)

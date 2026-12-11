@@ -187,6 +187,21 @@ export function normalizeClientSessionEmail(value: string | null | undefined) {
   return trimmed.length ? trimmed : null;
 }
 
+/**
+ * Whether an admin edit should drop a session's portal login. Only a new
+ * client email or an explicit unlink does: every other edit keeps it, or the
+ * session would read as "not logged in" again after any change.
+ */
+export function shouldClearPortalLogin(input: {
+  currentEmail: string;
+  nextEmail: string | null | undefined;
+  unlinkRequested: boolean;
+}) {
+  if (input.unlinkRequested) return true;
+  const nextEmail = normalizeClientSessionEmail(input.nextEmail);
+  return nextEmail !== null && nextEmail !== normalizeClientSessionEmail(input.currentEmail);
+}
+
 // ILIKE treats % and _ as wildcards, so an email like jo_n@yahoo.com would
 // match join@yahoo.com and cross-link another client's session. Escape the
 // pattern chars so email lookups match literally (case-insensitively).
