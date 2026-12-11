@@ -21,7 +21,7 @@ import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 export const dynamic = "force-dynamic";
 
 function sortSessions(rows: ClientSessionRow[]) {
-  return rows.sort((a, b) => {
+  return [...rows].sort((a, b) => {
     const aTime = a.session_date ? new Date(a.session_date).getTime() : 0;
     const bTime = b.session_date ? new Date(b.session_date).getTime() : 0;
     return bTime - aTime;
@@ -70,15 +70,16 @@ function matchingInquiry(row: ClientSessionRow, inquiries: InquirySeedRow[]) {
     sessionType: row.session_type,
     sessionDate: row.session_date,
   });
-  return inquiries.find((inquiry) => {
+  const matches = inquiries.filter((inquiry) => {
     const candidate = buildClientSessionMatchKey({
       clientEmail: inquiry.email,
       sessionType: inquiry.session_type,
       sessionDate: inquiry.session_date ?? inquiry.date_in_mind,
     });
-    return candidate.sessionDate === target.sessionDate
+    return candidate.email === target.email && candidate.sessionDate === target.sessionDate
       && candidate.sessionType === target.sessionType;
-  }) ?? null;
+  });
+  return matches.length === 1 ? matches[0] : null;
 }
 
 async function reconcileRows(rows: ClientSessionRow[], inquiries: InquirySeedRow[]) {
@@ -97,7 +98,8 @@ async function reconcileRows(rows: ClientSessionRow[], inquiries: InquirySeedRow
     if (!row.session_date && details.session_date) updates.session_date = details.session_date;
     if (Object.keys(updates).length === 0) return row;
 
-    const { error } = await supabase.from(CLIENT_SESSION_TABLE).update(updates).eq("id", row.id);
+    const { error } = await supabase.from(CLIENT_SESSION_TABLE).update(updates).eq("id", row.id)
+      .eq("client_user_id", row.client_user_id).eq("client_email", row.client_email);
     if (error) throw error;
     return { ...row, ...updates };
   }));
@@ -111,7 +113,7 @@ async function linkEmailMatches(userId: string, email: string) {
     .is("client_user_id", null)
     .ilike("client_email", escapeIlikePattern(email));
 
-  if (error) console.error("[client-sessions] email link failed", error);
+  if (error) throw error;
 }
 
 async function createSessionFromInquiry(userId: string, email: string) {
@@ -147,32 +149,22 @@ export async function GET(req: NextRequest) {
     const user = await getUserFromRequest(req);
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const email = normalizeClientEmail(user.email);
+    const email = user.email_confirmed_at ? normalizeClientEmail(user.email) : null;
     if (email) await linkEmailMatches(user.id, email);
 
-    const [byUserId, byEmail, inquiries] = await Promise.all([
-      fetchRowsByUserId(user.id),
-      email ? fetchRowsByEmail(email) : Promise.resolve([]),
-      email ? fetchMatchingInquiries(email) : Promise.resolve([]),
-    ]);
-
-    const rowsById = new Map<string, ClientSessionRow>();
-    for (const row of [...byUserId, ...byEmail]) rowsById.set(row.id, row);
-
-    if (rowsById.size === 0 && email) {
-      const created = await createSessionFromInquiry(user.id, email);
-      if (created) rowsById.set(created.id, created);
-    }
-
-    const reconciledRows = await reconcileRows([...rowsById.values()], inquiries);
+    const linked = await fetchRowsByUserId(user.id);
+    const created = !linked.length && email ? await createSessionFromInquiry(user.id, email) : null;
+    const rows = created ? [created] : linked;
+    const inquiries = rows.length && email ? await fetchMatchingInquiries(email) : [];
+    const reconciledRows = await reconcileRows(rows, inquiries);
     // Document links go only to the address they were sent to: a session
     // reached through an account link under another email gets none.
-    const ownRows = reconciledRows.filter((row) => normalizeClientEmail(row.client_email) === email);
+    const ownRows = email ? reconciledRows.filter(row => normalizeClientEmail(row.client_email) === email) : [];
     const documents = await loadPortalDocumentsSafely(createSupabaseAdminClient(), ownRows);
     const sessions = sortSessions(reconciledRows).map((row) => toClientSessionDTO(row, documents.get(row.id)));
     return NextResponse.json({ sessions });
-  } catch (err) {
-    console.error("[client-sessions]", err);
+  } catch {
+    console.error("[client-sessions] Could not load account sessions");
     return NextResponse.json({ error: "Failed to load sessions" }, { status: 500 });
   }
 }

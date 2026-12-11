@@ -310,8 +310,8 @@ function getMatchableSessionDate(row: MatchableClientSession) {
   return row.session_date ?? row.sessionDate ?? null;
 }
 
-export function getClientSessionEmailMatches(
-  rows: MatchableClientSession[],
+export function getClientSessionEmailMatches<T extends MatchableClientSession>(
+  rows: T[],
   clientEmail: string | null | undefined,
 ) {
   const normalizedEmail = normalizeClientSessionEmail(clientEmail);
@@ -319,18 +319,17 @@ export function getClientSessionEmailMatches(
   return rows.filter((row) => normalizeClientSessionEmail(getMatchableEmail(row)) === normalizedEmail);
 }
 
-export function findMatchingClientSession<T extends MatchableClientSession>(
+export function matchingClientSessions<T extends MatchableClientSession>(
   rows: T[],
   input: ClientSessionMatchInput,
 ) {
   const target = buildClientSessionMatchKey(input);
-  if (!target.email) return null;
+  if (!target.email) return [];
 
   const emailMatches = getClientSessionEmailMatches(rows, target.email);
-  if (emailMatches.length === 0) return null;
-  if (emailMatches.length === 1) return emailMatches[0] ?? null;
+  if (emailMatches.length <= 1) return emailMatches;
 
-  const exactMatch = emailMatches.find((row) => {
+  return emailMatches.filter((row) => {
     const candidate = buildClientSessionMatchKey({
       clientEmail: getMatchableEmail(row),
       sessionType: getMatchableSessionType(row),
@@ -344,8 +343,14 @@ export function findMatchingClientSession<T extends MatchableClientSession>(
       candidate.sessionType === target.sessionType
     );
   });
+}
 
-  return exactMatch ?? null;
+export function findMatchingClientSession<T extends MatchableClientSession>(
+  rows: T[],
+  input: ClientSessionMatchInput,
+) {
+  const matches = matchingClientSessions(rows, input);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 export function toClientSessionDTO(row: ClientSessionRow, documents?: PortalDocuments | null): ClientSessionDTO {

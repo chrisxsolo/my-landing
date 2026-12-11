@@ -3,6 +3,7 @@ import {
   CLIENT_SESSION_TABLE,
   escapeIlikePattern,
   findMatchingClientSession,
+  matchingClientSessions,
   normalizeClientSessionEmail,
   normalizeClientSessionStatus,
   resolveEffectiveSessionStatus,
@@ -56,12 +57,14 @@ export async function ensureAdminPortalSession(
 
   if (existingError) throw existingError;
 
-  const matched = findMatchingClientSession(existingRows ?? [], {
+  const matches = matchingClientSessions(existingRows ?? [], {
     clientEmail: normalizedEmail,
     sessionType: input.sessionType,
     sessionDate: input.sessionDate,
   });
 
+  if (matches.length > 1) throw new Error("Multiple portal sessions match. Select the intended session first.");
+  const [matched] = matches;
   if (matched) {
     const updateFields: Record<string, unknown> = {};
     if (input.location) updateFields.location = input.location.trim();

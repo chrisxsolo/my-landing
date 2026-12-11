@@ -11,33 +11,39 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   const user = await getUserFromRequest(req);
-  if (!user || !user.email) {
+  if (!user?.email_confirmed_at || !user.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  return provision(user.id, user.email.toLowerCase().trim()).catch(() => {
+    console.error("[provision-session] Could not provision account");
+    return NextResponse.json({ error: "Could not load your session. Please retry." }, { status: 500 });
+  });
+}
+
+async function provision(userId: string, email: string) {
   const admin = createSupabaseAdminClient();
-  const email = user.email.toLowerCase().trim();
 
-  // Check for existing session(s) with this email
-  const { data: existing } = await admin
-    .from(CLIENT_SESSION_TABLE)
-    .select("id, client_user_id")
-    .ilike("client_email", escapeIlikePattern(email));
 
-  if (existing && existing.length > 0) {
-    // Link any unlinked sessions to this user
-    const unlinked = existing.filter((s: { id: string; client_user_id: string | null }) => !s.client_user_id);
-    if (unlinked.length > 0) {
-      await admin
-        .from(CLIENT_SESSION_TABLE)
-        .update({ client_user_id: user.id })
-        .in("id", unlinked.map((s: { id: string }) => s.id));
-    }
-    return NextResponse.json({ ok: true, linked: unlinked.length });
+  const pattern = escapeIlikePattern(email);
+  const { data: existing, error: readError } = await admin.from(CLIENT_SESSION_TABLE)
+    .select("id").ilike("client_email", pattern).limit(1);
+  if (readError) throw readError;
+  if (existing?.length) {
+    const { data, error } = await admin.from(CLIENT_SESSION_TABLE)
+      .update({ client_user_id: userId, google_linked_at: new Date().toISOString() })
+      .ilike("client_email", pattern).is("client_user_id", null).select("id");
+    if (error) throw error;
+    return NextResponse.json({ ok: true, linked: data?.length ?? 0 });
   }
 
+  const { data: owned, error: ownerError } = await admin.from(CLIENT_SESSION_TABLE)
+    .select("id").eq("client_user_id", userId).limit(1);
+  if (ownerError) throw ownerError;
+  if (owned?.length) return NextResponse.json({ ok: true, linked: 0 });
+
   // No session found — check inquiries table for matching email
-  const { data: inquiry } = await admin
+  const { data: inquiry, error: inquiryError } = await admin
     .from("inquiries")
     .select("id,name,email,session_type,session_date,date_in_mind,location,school,booking_confirmed,preferred_time,created_at")
     .ilike("email", escapeIlikePattern(email))
@@ -45,10 +51,11 @@ export async function POST(req: NextRequest) {
     .limit(1)
     .maybeSingle<InquirySeedRow>();
 
+  if (inquiryError) throw inquiryError;
   const sessionRow = inquiry
-    ? buildClientSessionInsertSeed(user.id, inquiry)
+    ? buildClientSessionInsertSeed(userId, inquiry)
     : {
-        client_user_id: user.id,
+        client_user_id: userId,
         client_email: email,
         client_name: null,
         current_status: "inquiry_received",
@@ -58,10 +65,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { error } = await admin.from(CLIENT_SESSION_TABLE).insert(sessionRow);
-  if (error) {
-    console.error("[provision-session]", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  if (error) throw error;
 
   return NextResponse.json({ ok: true, created: true, fromInquiry: !!inquiry });
 }
