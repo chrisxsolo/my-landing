@@ -1,6 +1,7 @@
 import { galleryPath } from "@/lib/portfolioRoutes";
 import type { PageMetadataInput } from "@/lib/seo/siteMetadata";
-import Link from "next/link";
+import FilterLink from "./_components/FilterLink";
+import PortfolioSpread from "./_components/PortfolioSpread";
 import { redirect } from "next/navigation";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { FALLBACK_CATEGORIES, getPortfolioData, type PortfolioImage, type PortfolioCategory } from "@/lib/professionalData";
@@ -26,6 +27,8 @@ import { personRef, webPageEntity } from "@/lib/seo/schema";
 
 const CURATED_LIMIT = 30;
 const FIRST_ROW_PHOTOS = 4;
+// Tie the focal point to the photo, even when the featured order changes.
+const WOODLAND_PORTRAIT = "408841f140de331a020ba2fb6741566af8a6c494d5fcf3f675790539b5894003.jpg";
 
 type Props = {
   page: PageMetadataInput;
@@ -157,29 +160,45 @@ function Cover({ selected, categories, displayImages, totalInView }: Gallery) {
         <h1 id="portfolio-title">
           {selected ? <>{selected.name} <em>portfolio</em></> : <>Selected <em>work</em></>}
         </h1>
-        {/* Category description — comes from Supabase portfolio_categories.description */}
+        <Filters categories={categories} selectedCategory={selected?.slug} />
+      </div>
+      {heroBg && heroImage && (
+        <PortfolioSpread id={`${heroImage.id}-${companion?.id ?? "single"}`}>
+          <div>
+            <OptimizedPhoto
+              src={heroBg}
+              alt={heroImage.alt}
+              className={heroBg.endsWith(WOODLAND_PORTRAIT) ? album.woodland : undefined}
+              sizes={companion
+                ? "(max-width: 760px) calc(62vw - 23px), (max-width: 1580px) calc(62vw - 55px), 930px"
+                : "(max-width: 760px) calc(100vw - 32px), (max-width: 1580px) calc(100vw - 80px), 1500px"}
+              priority
+              quality={90}
+            />
+          </div>
+          {companion && (
+            <div>
+              <OptimizedPhoto
+                src={companion.image_url}
+                alt={companion.alt}
+                sizes="(max-width: 760px) calc(38vw - 14px), (max-width: 1580px) calc(38vw - 35px), 563px"
+                loading="eager"
+                quality={85}
+              />
+            </div>
+          )}
+        </PortfolioSpread>
+      )}
+      <div className={album.caption}>
         <p className={album.description}>
           {selected?.description ?? "Graduation, couples, and family sessions across the Bay Area."}
         </p>
-
-        <div className={album.controls}>
-          {/* Honest curation badge — e.g. "Curated · 30 of 78" */}
-          <span className={styles.portCountBadge}>
-            {displayImages.length < totalInView
-              ? `Curated · ${displayImages.length} of ${totalInView}`
-              : `${displayImages.length} ${displayImages.length === 1 ? "photo" : "photos"}`}
-          </span>
-          <Filters categories={categories} selectedCategory={selected?.slug} />
-        </div>
+        <span className={styles.portCountBadge}>
+          {displayImages.length < totalInView
+            ? `Curated · ${displayImages.length} of ${totalInView}`
+            : `${displayImages.length} ${displayImages.length === 1 ? "photo" : "photos"}`}
+        </span>
       </div>
-      {heroBg && heroImage && (
-        <div className={album.spread}>
-          <div><OptimizedPhoto src={heroBg} alt={heroImage.alt} sizes={companion
-              ? "(max-width: 760px) calc(62vw - 23px), (max-width: 1580px) calc(62vw - 55px), 930px"
-              : "(max-width: 760px) calc(100vw - 32px), (max-width: 1580px) calc(100vw - 80px), 1500px"} priority quality={90} /></div>
-          {companion && <div><OptimizedPhoto src={companion.image_url} alt={companion.alt} sizes="(max-width: 760px) calc(38vw - 14px), (max-width: 1580px) calc(38vw - 35px), 563px" loading="eager" quality={85} /></div>}
-        </div>
-      )}
     </section>
   );
 }
@@ -187,22 +206,24 @@ function Cover({ selected, categories, displayImages, totalInView }: Gallery) {
 function Filters({ categories, selectedCategory }: { categories: PortfolioCategory[]; selectedCategory?: string }) {
   return (
     <nav className={styles.portFilterRow} aria-label="Portfolio filters">
-      <Link
+      <FilterLink
+        prefetch
         href="/portfolio"
         className={styles.portFilterLink}
         aria-current={!selectedCategory ? "page" : undefined}
       >
         All
-      </Link>
+      </FilterLink>
       {categories.map((cat) => (
-        <Link
+        <FilterLink
           key={cat.slug}
+          prefetch
           href={galleryPath(cat.slug) ?? `/portfolio?category=${encodeURIComponent(cat.slug)}`}
           className={styles.portFilterLink}
           aria-current={selectedCategory === cat.slug ? "page" : undefined}
         >
           {cat.name}
-        </Link>
+        </FilterLink>
       ))}
     </nav>
   );

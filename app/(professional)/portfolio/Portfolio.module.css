@@ -1,8 +1,3 @@
-/* ── SMOOTH PAGE TRANSITIONS when switching categories ─────────────────────
-   Uses CSS View Transitions API (Chrome/Safari 2024+) for a cross-fade
-   when clicking All / Grads / Families. No JS needed. */
-@view-transition { navigation: auto; }
-
 /* ── ENTRANCE ANIMATIONS ────────────────────────────────────────────────── */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(20px); }
@@ -23,6 +18,8 @@
 
 /* ── PAGE WRAPPER ───────────────────────────────────────────────────────── */
 .portfolioPage {
+  --album-width: min(1500px, 100% - 80px);
+  --album-gap: clamp(20px, 2vw, 28px);
   background: #f5f6f4;
   color: #111;
   padding-top: 0; /* hero handles its own top spacing */
@@ -163,6 +160,7 @@
 
 /* Individual filter tab (All / Grads / Families) */
 .portFilterLink {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 34px;
@@ -188,7 +186,7 @@
    Light background, tight grid of images.
    To change background color: update #f5f6f4 */
 .portGallery {
-  padding: 28px 20px 110px;
+  padding: var(--album-gap) 0 110px;
   background: #f5f6f4;
 }
 
@@ -466,18 +464,19 @@
 /* ── GRAD SCHOOL FILTER (in-wall) ──────────────────────────────────────────
    Chip row above the grid; filters the wall by ?school=<slug>. */
 .portSchoolFilter {
-  width: min(1500px, 100%);
-  margin: 0 auto;
-  padding: 0 20px 4px;
+  width: var(--album-width);
+  margin: var(--album-gap) auto 0;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 .portSchoolFilterChip {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 16px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 clamp(8px, 1.15vw, 16px);
   border: 1px solid rgba(61, 107, 94, 0.24);
   border-radius: 100px;
   background: #fff;
@@ -497,6 +496,16 @@
   background: #3d6b5e;
   border-color: #3d6b5e;
   color: #fff;
+}
+
+@media (max-width: 760px) {
+  .portfolioPage { --album-width: calc(100% - 32px); }
+}
+@media (max-width: 790px) {
+  .portSchoolFilter { display: grid; grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 470px) {
+  .portSchoolFilter { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* ── CASE STUDIES ──────────────────────────────────────────────────────────
@@ -763,7 +772,7 @@
     font-size: clamp(3rem, 14vw, 5rem);
   }
   .portGallery {
-    padding: 20px 12px 82px;
+    padding-bottom: 82px;
   }
   .portImageWall {
     grid-template-columns: repeat(2, minmax(0, 1fr));

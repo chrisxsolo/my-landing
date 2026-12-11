@@ -1,4 +1,4 @@
-import Link from "next/link";
+import FilterLink from "./FilterLink";
 import { GRAD_SCHOOLS } from "@/lib/portfolioCategoryContent";
 import styles from "@/app/(professional)/portfolio/Portfolio.module.css";
 
@@ -18,22 +18,22 @@ export default function PortfolioSchoolFilter({
 
   return (
     <nav className={styles.portSchoolFilter} aria-label="Filter grads by school">
-      <Link
+      <FilterLink
         href="/portfolio/grads"
         className={styles.portSchoolFilterChip}
         aria-current={!activeSchool ? "true" : undefined}
       >
         All schools
-      </Link>
+      </FilterLink>
       {schools.map((school) => (
-        <Link
+        <FilterLink
           key={school.slug}
           href={`/portfolio/grads?school=${school.slug}`}
           className={styles.portSchoolFilterChip}
           aria-current={activeSchool === school.slug ? "true" : undefined}
         >
           {school.label}
-        </Link>
+        </FilterLink>
       ))}
     </nav>
   );

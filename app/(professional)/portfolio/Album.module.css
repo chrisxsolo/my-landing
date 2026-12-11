@@ -1,22 +1,42 @@
-.cover { width: min(1500px, calc(100% - 80px)); margin-inline: auto; padding-top: clamp(28px, 4vw, 64px); }
-.header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 28px; }
+.cover { width: var(--album-width); margin-inline: auto; padding-top: clamp(28px, 4vw, 64px); }
+.header, .caption { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .header h1 { margin: 0; }
-.description { max-width: 55ch; margin: 12px 0 0; color: var(--draft-copy); }
-.controls { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: end; gap: 8px; max-width: 38vw; }
-.spread { display: flex; align-items: stretch; gap: clamp(5px, .7vw, 12px); margin-top: clamp(22px, 3vw, 44px); }
+.header nav, .caption span { flex-shrink: 0; }
+.caption { margin-top: 16px; }
+.description { max-width: 72ch; margin: 0; color: var(--draft-copy); }
+.pending { position: absolute; inset: auto 20% 4px; height: 2px; background: currentColor; }
+.stage { position: relative; margin-top: clamp(22px, 3vw, 44px); }
+.outgoing { position: absolute; inset: 0; pointer-events: none; background: var(--draft-paper); }
+.spread { display: flex; align-items: stretch; gap: clamp(5px, .7vw, 12px); }
 .spread > div { position: relative; flex: 1.65; aspect-ratio: 1.5; min-width: 0; }
 .spread > div:nth-child(2) { flex: 1; aspect-ratio: auto; }
 .spread img { object-position: center 35%; }
-.spread > div:only-child { flex: none; width: 100%; height: auto; max-height: 70svh; }
+/* The couple is in the lower third of this vertical portrait. */
+.spread img.woodland { object-position: center 80%; }
+.spread > div:only-child { flex: none; width: 100%; aspect-ratio: 2.43; }
 .spread > div:only-child img { object-fit: contain !important; }
-.wall { width: min(1500px, 100%); margin-inline: auto; columns: 4; column-gap: clamp(8px, 1vw, 16px); }
+.wall { width: var(--album-width); margin-inline: auto; columns: 4; column-gap: clamp(8px, 1vw, 16px); }
 .print { break-inside: avoid; position: relative; margin: 0 0 clamp(8px, 1vw, 16px); aspect-ratio: 4 / 5; }
 .image { object-fit: contain !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .header h1, .caption, .wall { transition: opacity 240ms ease-out; }
+  @starting-style {
+    .header h1, .caption { opacity: .55; }
+    .wall { opacity: 0; }
+  }
+}
 @media (max-width: 980px) { .wall { columns: 3; } }
 @media (max-width: 760px) {
-  .cover { width: calc(100% - 32px); }
-  .header { display: block; }
-  .controls { max-width: none; align-items: start; margin-top: 16px; }
+  .header { flex-direction: column; align-items: flex-start; }
+  .header nav { width: 100%; justify-content: center; }
   .spread > div { aspect-ratio: .84; }
+  .spread > div:only-child { aspect-ratio: 1.37; }
+  .spread img.woodland { object-position: center 60%; }
   .wall { columns: 2; }
+}
+@media (max-width: 600px) {
+  .caption { flex-direction: column; align-items: flex-start; gap: 10px; }
+}
+@media (max-width: 360px) {
+  main section.cover .header h1 { font-size: 11vw !important; }
 }
