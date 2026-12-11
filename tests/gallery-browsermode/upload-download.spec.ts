@@ -25,7 +25,10 @@ test("browser-only processing and downloads preserve originals, orientation and 
   await page.locator('input[type="file"]').first().setInputFiles({ name: "Oriented-original.jpg", mimeType: "image/jpeg", buffer: original });
   const result = await completed;
   expect(result.status(), JSON.stringify(await result.json())).toBe(200);
-  await expect(page.getByRole("complementary", { name: "Photo upload queue" }).getByText("ready", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Oriented-original.jpg", exact: true })).toBeVisible();
+  const queue = page.getByRole("complementary", { name: "Photo upload queue" });
+  await expect(queue.getByText("Uploads complete", { exact: true })).toBeVisible();
+  await expect(queue.getByText(/uploads in progress/)).toHaveCount(0);
   const photoResult = await db.from("gallery_photos").select("*").eq("gallery_id", gallery.id).single();
   expect(photoResult.error).toBeNull(); const photo = photoResult.data!;
   expect(photo).toMatchObject({ status: "ready", width: 400, height: 600, capture_date: "2026-12-10T18:30:00+00:00" });

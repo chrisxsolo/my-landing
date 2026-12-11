@@ -5,5 +5,5 @@ export default async function GalleryEditorPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <GalleryEditor id={id} />;
+  return <GalleryEditor key={id} id={id} />;
 }

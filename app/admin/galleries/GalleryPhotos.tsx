@@ -42,13 +42,20 @@ export default function GalleryPhotos({
   async function execute(body: unknown, path = "/photos", method = "PATCH") {
     setBusy(true);
     setError("");
+    let saved = false;
     try {
       await galleryApi(base + path, body, method);
-      await Promise.all([load(), reload()]);
+      saved = true;
       setSelected([]);
+      await Promise.all([load(), reload()]);
+      return true;
     } catch (e) {
-      setError(errorMessage(e));
-      showToast(errorMessage(e), false);
+      const message = saved
+        ? `Your change was saved, but the gallery could not refresh. Reload the page. ${errorMessage(e)}`
+        : errorMessage(e);
+      setError(message);
+      showToast(message, false);
+      return saved;
     } finally {
       setBusy(false);
     }
@@ -107,7 +114,7 @@ export default function GalleryPhotos({
   async function saveSet(event: React.FormEvent) {
     event.preventDefault();
     if (!dialog) return;
-    await execute(
+    const saved = await execute(
       dialog.action === "create"
         ? {
             name: dialog.name,
@@ -123,6 +130,7 @@ export default function GalleryPhotos({
           ? "PATCH"
           : "DELETE",
     );
+    if (!saved) return;
     if (dialog.action === "delete") setSetId("");
     setDialog(undefined);
   }
@@ -340,6 +348,7 @@ export default function GalleryPhotos({
           setDialog={setDialog}
           busy={busy}
           saveSet={saveSet}
+          error={error}
         />
       )}
     </>

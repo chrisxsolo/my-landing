@@ -56,14 +56,21 @@ for (const action of ["cancel", "trash"] as const) {
         await modal.getByRole("textbox").fill(first.title);
         await modal.getByRole("button", { name: "Confirm", exact: true }).click();
       }
-      await expect(queue.getByText("canceled", { exact: true })).toBeVisible();
+      await expect(queue.getByText("Uploads complete", { exact: true })).toBeVisible();
+      await expect(queue.getByText(/uploads in progress/)).toHaveCount(0);
       expect(await page.evaluate(() => (window as typeof window & { cloudAborts: number }).cloudAborts)).toBe(1);
+      const canceled = await db.from("gallery_photos").select("id").eq("gallery_id", first.id);
+      expect(canceled.error).toBeNull();
+      expect(canceled.data).toEqual([]);
       await page.getByRole("link", { name: "← Client Galleries", exact: true }).click();
       await page.locator(`a[href="/admin/galleries/${next.id}"]`).first().click();
       expect(await page.evaluate(() => (window as typeof window & { pageIdentity: string }).pageIdentity)).toBe(identity);
       await choose(page, "local-original.jpg", bytes);
-      await expect(queue.getByText("ready", { exact: true })).toBeVisible({ timeout: 30000 });
+      await expect(page.getByRole("img", { name: "local-original.jpg", exact: true })).toBeVisible({ timeout: 30000 });
+      await expect(queue.getByText("Uploads complete", { exact: true })).toBeVisible();
+      await expect(queue.getByText(/uploads in progress/)).toHaveCount(0);
       const result = await db.from("gallery_photos").select("status").eq("gallery_id", next.id).single();
+      expect(result.error).toBeNull();
       expect(result.data?.status).toBe("ready");
     } finally {
       for (const gallery of [first, next]) {

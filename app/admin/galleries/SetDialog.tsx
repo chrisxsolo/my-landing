@@ -10,11 +10,13 @@ export default function SetDialog({
   setDialog,
   busy,
   saveSet,
+  error,
 }: {
   dialog: SetDialogValue;
   setDialog: (dialog: SetDialogValue | undefined) => void;
   busy: boolean;
   saveSet: (event: React.FormEvent) => Promise<void>;
+  error?: string;
 }) {
   return (
     <Modal
@@ -42,6 +44,7 @@ export default function SetDialog({
             />
           </label>
         )}
+        {error && <p className={s.error} role="alert">{error}</p>}
         <button
           disabled={busy}
           className={`${s.button} ${s.primary}`}

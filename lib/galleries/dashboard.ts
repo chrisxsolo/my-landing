@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { GALLERY_TABLES as T } from "./constants";
 import { checked } from "./http";
-import { adminGallery, requirePhoto } from "./store";
-import { photoUrl } from "./media";
+import { adminGallery } from "./store";
+import { galleryCover, photoUrl } from "./media";
 import type { Gallery } from "./types";
 const filters = z.object({
   inquiry_id: z
@@ -113,9 +113,7 @@ async function dashboardCard(
   gallery: Gallery,
   totals: { id: string; photo_count: number; storage_bytes: number }[],
 ) {
-  const photo = gallery.cover_photo_id
-    ? await requirePhoto(db, gallery.id, gallery.cover_photo_id)
-    : null;
+  const photo = await galleryCover(db, gallery);
   const count = totals.find((p) => p.id === gallery.id);
   return {
     ...adminGallery(gallery),

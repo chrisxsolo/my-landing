@@ -6,6 +6,8 @@ import {
   downloadReceipt,
   receiptCookie,
 } from "@/lib/galleries/downloadReceipt";
+// Up to 10,000 UUIDs plus download options, without raising other route limits.
+const DOWNLOAD_BODY_MAX_BYTES = 400_000;
 export function POST(
   req: NextRequest,
   ctx: { params: Promise<{ slug: string }> },
@@ -16,7 +18,7 @@ export function POST(
       db,
       req,
       access,
-      await body(req, downloadInput),
+      await body(req, downloadInput, DOWNLOAD_BODY_MAX_BYTES),
     );
     const response = galleryJson(job, 202);
     response.cookies.set(

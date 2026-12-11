@@ -37,9 +37,12 @@ test("reselecting after a lost preparation response resumes the immutable origin
     const completed = page.waitForResponse(r => r.url().includes("/derivatives") && r.request().postDataJSON()?.action === "complete");
     await page.locator('input[type="file"]').first().setInputFiles(file);
     expect((await completed).status()).toBe(200);
-    await expect(queue.getByText("ready", { exact: true })).toBeVisible();
+    await expect(page.getByRole("img", { name: "transparent.png", exact: true })).toBeVisible();
+    await expect(queue.getByText("Uploads complete", { exact: true })).toBeVisible();
+    await expect(queue.getByText(/uploads in progress/)).toHaveCount(0);
     const after = await db.from("gallery_photos").select("*").eq("gallery_id", gallery.id).single();
     expect(after.error).toBeNull();
+    expect(after.data?.status).toBe("ready");
     expect(after.data?.id).toBe(before.data?.id);
     expect(after.data?.browser_attempt.id).toBe(before.data?.browser_attempt.id);
     const original: Buffer[] = []; for await (const chunk of await storage.get(after.data!.original_key)) original.push(Buffer.from(chunk));

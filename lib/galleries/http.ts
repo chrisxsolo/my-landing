@@ -60,10 +60,35 @@ export async function galleryRoute(
 export async function body<S extends z.ZodType>(
   req: NextRequest,
   schema: S,
+  maxBytes = 100_000,
 ): Promise<z.infer<S>> {
-  if (Number(req.headers.get("content-length")) > 100_000)
+  if (Number(req.headers.get("content-length")) > maxBytes)
     throw new GalleryError("Request is too large.", 413);
-  return schema.parse(await req.json().catch(() => null));
+  const reader = req.body?.getReader();
+  if (!reader) return schema.parse(null);
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        await reader.cancel();
+        throw new GalleryError("Request is too large.", 413);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    // Invalid JSON is reported through the same schema validation as before.
+  }
+  return schema.parse(parsed);
 }
 export function checked<T>(result: {
   data: T;
