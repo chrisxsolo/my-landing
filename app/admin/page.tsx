@@ -2,15 +2,17 @@
 import { supabase } from '@/lib/supabase'
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, useCallback, useSyncExternalStore, Suspense } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { C } from "@/lib/colors";
 import { T, INQ_STATUS, inquiryCardChrome } from "@/app/admin/adminTheme";
+import { StudioWorkspaces, MobileStudioNavigation } from "./StudioNavigation";
+import studio from "./studio-navigation.module.css";
 import CommandPalette from "@/app/admin/CommandPalette";
 import { FOLLOW_UPS_PATH, FollowUpChip, FollowUpHeaderButton, FollowUpMobileLink, FollowUpSidebarLink } from "@/app/admin/follow-ups/FollowUpEntryPoints";
 import { fetchFollowUpSummary } from "@/app/admin/follow-ups/followUpsApi";
 import { EMPTY_FOLLOW_UP_SUMMARY } from "@/lib/inquiryFollowUp/summary";
 import AdminWebsiteNavigation from "@/app/admin/AdminWebsiteNavigation";
-import { BUSINESS_TABS, MOBILE_NAV_ITEMS, TAB_LABELS, TOOL_TABS, isTab, navItem, type Tab } from "@/app/admin/adminTabs";
+import { BUSINESS_TABS, TAB_LABELS, TOOL_TABS, isTab, navItem, type Tab } from "@/app/admin/adminTabs";
 
 function subscribeReducedMotion(onChange:()=>void){
   const mq=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -203,7 +205,15 @@ function AdminDashboard() {
   const authed=useAdminAuthed();
   const [pw,setPw]=useState("");
   const [pwErr,setPwErr]=useState(false);
-  const [tab,setTab]=useState<Tab>("home");
+  const tabParam = useSearchParams().get("tab");
+  const requestedTab = isTab(tabParam) ? tabParam : "home";
+  const [previousTabParam, setPreviousTabParam] = useState(tabParam);
+  const [tab,setTab]=useState<Tab>(requestedTab);
+  // Keep URL navigation (including Back/Forward) in sync with the local sidebar tabs.
+  if (previousTabParam !== tabParam) {
+    setPreviousTabParam(tabParam);
+    setTab(requestedTab);
+  }
   const [quickReminder,setQuickReminder]=useState<{id:number;type?:QuickReminderType}|null>(null);
   const [toast,setToast]=useState<{msg:string;ok:boolean}|null>(null);
 
@@ -211,9 +221,6 @@ function AdminDashboard() {
   useEffect(() => {
     const searchParams=new URLSearchParams(window.location.search);
     const gmailParam=searchParams.get("gmail");
-    // An unknown ?tab= (old link, typo) stays on Home instead of a blank page.
-    const tabParam=searchParams.get("tab");
-    if(isTab(tabParam))setTab(tabParam);
     if(gmailParam==="connected"){
       showToast("Gmail connected ✓ — you can now send emails from here");
       router.replace("/admin?tab=inquiries");
@@ -1728,8 +1735,8 @@ function AdminDashboard() {
       <div className="sticky top-0 z-40 px-3 md:px-6 h-14 flex items-center justify-between" style={{background:"rgba(19,17,20,0.82)",backdropFilter:"blur(20px)",borderBottom:`1px solid ${T.border}`}}>
         <span className="shrink-0 flex items-center gap-2.5" style={{color:T.ink}}>
           <span className="w-2 h-2 rounded-full" style={{background:T.action,boxShadow:`0 0 8px ${T.action}`}}/>
-          <span className="text-base md:text-lg font-bold" style={{fontFamily:T.display}}>Chris<span style={{color:T.action}}>.</span></span>
-          <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-[0.22em]" style={{color:T.inkFaint,fontFamily:T.mono}}>Darkroom</span>
+          <span className="text-base md:text-lg font-bold" style={{fontFamily:T.display}}>The Darkroom</span>
+          <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-[0.22em]" style={{color:T.inkFaint,fontFamily:T.mono}}>SoloXSnaps</span>
         </span>
         <div className="flex items-center gap-2 md:gap-3">
           <button onClick={()=>setPaletteOpen(true)}
@@ -1758,7 +1765,7 @@ function AdminDashboard() {
           const go=(t:Tab)=>{cancelAll();setTab(t);};
           const pendingNavCount=inquiries.filter(inquiryNeedsReply).length;
           const NavBtn=({t,icon,label,badge}:{t:Tab;icon:string;label:string;badge?:number})=>(
-            <button onClick={()=>go(t)}
+            <button aria-current={tab===t?"page":undefined} onClick={()=>go(t)}
               className="w-full flex items-center gap-2.5 px-3 py-[7px] rounded-xl text-[13px] font-semibold transition-all text-left group"
               style={tab===t
                 ?{background:T.action,color:T.actionText,boxShadow:T.glow}
@@ -1829,45 +1836,12 @@ function AdminDashboard() {
         {/* ── MAIN CONTENT COLUMN (mobile nav + content) ── */}
         <div className="flex-1 min-w-0 flex flex-col">
 
-        {/* Mobile tab nav — only visible on mobile */}
-        {(()=>{
-          const cancelAll=()=>{cancelEditPortfolioImage();cancelEditCategory();setEditingInquiry(null);setInquiryDeleteConfirm(null);};
-          const go=(t:Tab)=>{cancelAll();setTab(t);};
-          // Same source as the sidebar (adminTabs ← WEBSITE_NAV_GROUPS), so no tab can be left out here.
-          return(
-            <div className="md:hidden sticky top-14 z-30 overflow-x-auto flex items-center gap-1.5 px-3 py-2 [&::-webkit-scrollbar]:hidden" style={{background:"rgba(19,17,20,0.88)",backdropFilter:"blur(16px)",borderBottom:`1px solid ${T.border}`}}>
-              <button onClick={()=>setPaletteOpen(true)} aria-label="Search tabs, actions and clients"
-                className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all"
-                style={{color:T.inkSoft,background:T.inset,border:`1px solid ${T.border}`}}>
-                <span className="text-sm leading-none">🔍</span>
-                <span>Search</span>
-              </button>
-              {MOBILE_NAV_ITEMS.map(({t,icon,label})=>(
-                <Fragment key={t}>
-                  <button onClick={()=>go(t)}
-                    className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all"
-                    style={tab===t?{background:T.action,color:T.actionText,boxShadow:T.glow}:{color:T.inkSoft,background:T.inset}}>
-                    <span className="text-sm leading-none">{icon}</span>
-                    <span>{label}</span>
-                  </button>
-                  {t==="inquiries"&&<FollowUpMobileLink summary={followUpSummary}/>}
-                </Fragment>
-              ))}
-              <button onClick={()=>router.push("/admin/content-engine")}
-                className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all"
-                style={{color:T.inkSoft,background:T.inset}}>
-                <span className="text-sm leading-none">🎞️</span>
-                <span>Content Engine</span>
-              </button>
-              <button onClick={()=>adminLogout().then(()=>{setPw("");}).catch(error=>{console.error("[admin] sign out failed",error);showToast("Could not sign out — try again",false);})}
-                className="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-semibold whitespace-nowrap transition-all"
-                style={{color:T.inkFaint,background:T.inset,border:`1px solid ${T.border}`}}>
-                <span className="text-sm leading-none">←</span>
-                <span>Sign out</span>
-              </button>
-            </div>
-          );
-        })()}
+        <MobileStudioNavigation tab={tab} onNavigate={next => {
+          cancelEditPortfolioImage(); cancelEditCategory(); setEditingInquiry(null); setInquiryDeleteConfirm(null); setTab(next);
+        }} onSearch={() => setPaletteOpen(true)} followUps={<FollowUpMobileLink summary={followUpSummary} />}
+          onSignOut={() => { adminLogout().then(() => setPw("")).catch(error => {
+            console.error("[admin] sign out failed", error); showToast("Could not sign out — try again", false);
+          }); }} />
 
         {/* ── MAIN CONTENT — key={tab} re-runs the rise animation on every tab switch ── */}
         <div key={tab} className="admx flex-1 px-4 py-4 md:px-8 md:py-8 adm-rise">
@@ -1918,17 +1892,12 @@ function AdminDashboard() {
           const isGalleryDue=(i:Inquiry)=>inquiryCountsAsPaid(i)&&!!i.session_date&&i.session_date<todayStr&&i.session_date>=galleryCutoff&&!i.gallery_delivered_at;
           const galleriesDue=inquiries.filter(isGalleryDue).length;
 
-          const pillStyle={background:T.panel,border:`1px solid ${T.border}`,color:T.inkSoft} as const;
-          const pillCls="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all hover:-translate-y-px hover:shadow-sm active:translate-y-0";
           return(
             <div>
               {/* Greeting + quick actions */}
               <div className="adm-rise flex flex-wrap items-end justify-between gap-4 mb-6">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.28em] mb-2" style={{color:T.action,fontFamily:T.mono}}>Soloxsnaps · The Darkroom</p>
-                  <h1 className="text-[30px] font-semibold leading-none" style={{color:T.ink,fontFamily:T.display}}>
-                    {now.getHours()<12?"Good morning":now.getHours()<17?"Good afternoon":"Good evening"}, <em>Chris</em>
-                  </h1>
+                  <h1 className="text-[clamp(2rem,4vw,3.4rem)] leading-none" style={{color:T.ink,fontFamily:T.display}}>Studio dashboard</h1>
                   <p className="text-sm mt-2 font-medium" style={{color:T.inkSoft}}>
                     {now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}
                     <span style={{color:T.inkFaint}}> · </span>
@@ -1955,32 +1924,21 @@ function AdminDashboard() {
                     )}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button onClick={()=>{setTab("clients");setAddClientOpen(true);}}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all hover:-translate-y-px active:translate-y-0"
-                    style={{background:T.action,color:T.actionText,boxShadow:T.shadow}}>
-                    + New Client
-                  </button>
-                  <button onClick={()=>router.push("/admin/reminder-templates")} className={pillCls} style={pillStyle}>
-                    🔔 Reminders
-                  </button>
-                  <Link href={FOLLOW_UPS_PATH} className={pillCls} style={pillStyle}>
-                    ⏳ Follow-ups{followUpSummary.actionable>0?` · ${followUpSummary.actionable}`:""}
-                  </Link>
-                  <Link href="/admin/sessions" className={pillCls} style={pillStyle}>
-                    🗂️ Portal Sessions
-                  </Link>
-                  <Link href="/admin/content-engine" className={pillCls} style={pillStyle}>
-                    🎞️ Content Engine
-                  </Link>
-                  <a href={`webcal://soloxsnaps.com/api/calendar/sessions?token=${process.env.NEXT_PUBLIC_ICS_TOKEN??""}`} className={pillCls} style={pillStyle}>
-                    📅 Subscribe
-                  </a>
-                  <a href="/admin/availability" className={pillCls} style={pillStyle}>
-                    📆 Availability
-                  </a>
+                <div className={studio.homeActions}>
+                  <button onClick={()=>{setTab("clients");setAddClientOpen(true);}} className="min-h-11 rounded-lg px-4 text-sm font-bold"
+                    style={{background:T.action,color:T.actionText}}>+ New client</button>
+                  <details><summary>Studio tools</summary>
+                    <div className={studio.utilities} style={{background:T.panelSolid,borderColor:T.controlBorder}}>
+                      <Link href="/admin/reminder-templates">Reminders</Link>
+                      <Link href={FOLLOW_UPS_PATH}>Follow-ups{followUpSummary.actionable>0?` · ${followUpSummary.actionable}`:""}</Link>
+                      <Link href="/admin/content-engine">Content Engine</Link>
+                      <a href={`webcal://soloxsnaps.com/api/calendar/sessions?token=${process.env.NEXT_PUBLIC_ICS_TOKEN??""}`}>Subscribe to calendar</a>
+                      <Link href="/admin/availability">Availability</Link>
+                    </div>
+                  </details>
                 </div>
               </div>
+              <StudioWorkspaces onTab={setTab} />
 
               <SessionReminderActions sessions={inquiries} onOpen={(id,type)=>setQuickReminder({id,type})} showToast={showToast} />
               {quickReminder&&(()=>{

@@ -61,9 +61,9 @@ function MoreMenu({ detail, dirty, busy, on, ask }: BarProps) {
   const draft = contract.status === "draft";
   const item = "text-left";
   return (
-    <details className="relative">
+    <details className="sm:relative">
       <summary className={`${linkButtonClass} cursor-pointer list-none`} style={linkButtonStyle}>More</summary>
-      <div className="absolute right-0 z-20 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
+      <div className="absolute left-0 z-20 sm:left-auto sm:right-0 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
         {draft && contract.inquiry_id !== null && <Button small kind="quiet" className={item} disabled={busy || dirty} onClick={() => ask("refresh")}>Refresh from booking</Button>}
         {!draft && !contract.superseded_by_id && <Button small kind="quiet" className={item} disabled={busy} onClick={() => ask("replace")}>Replace with a new version</Button>}
         {contract.status === "sent" && <Button small kind="quiet" className={item} disabled={busy} onClick={on.rotateLink}>Replace client link</Button>}
@@ -167,8 +167,8 @@ export function ContractActions(props: Props) {
   const { status } = detail.summary;
   const remindersOff = !draft && !detail.remindersEnabled && (status === "sent" || status === "viewed");
   return (
-    <div className="flex flex-col items-end gap-2">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex min-w-0 flex-col items-start gap-2 xl:items-end">
+      <div className="relative flex flex-wrap items-center gap-2 xl:justify-end">
         {draft ? <DraftBar {...props} ask={setAsking} /> : <IssuedBar {...props} ask={setAsking} />}
       </div>
       {remindersOff && <p className="text-xs" style={{ color: T.inkFaint }}>{REMINDERS_OFF}</p>}

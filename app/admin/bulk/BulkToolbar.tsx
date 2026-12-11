@@ -54,7 +54,7 @@ export function BulkToolbar<Row extends { id: string }>(props: Props<Row>) {
       setJob(null);
     }
   }
-  return <div className="space-y-3 px-4 py-3" style={light ? { background: C.p1_08 } : { background: T.inset, color: T.ink }}>
+  return <div className={!selection.selected.length && ["invoices", "contracts"].includes(props.noun) ? "px-2 py-1" : "space-y-3 px-4 py-3"} style={light ? { background: C.p1_08 } : { background: T.inset, color: T.ink }}>
     <SelectionControls {...props} onAction={action => setJob({ action, rows: [...selection.selected] })} />
     {selection.busy && job && <p role="status" aria-live="polite">Processing {progress.done} of {progress.total}… Keep this tab open.</p>}
     {result && <div role="status" className="text-sm">
@@ -117,6 +117,6 @@ function SelectionControls<Row extends { id: string }>({ noun, visibleCount, sel
         })}
       </>}
     </div>
-    <p className={light ? "text-xs opacity-75" : "text-xs"} style={light ? undefined : { color: T.inkSoft }}>Select all applies only to the {visibleCount} visible {noun}. Changing filters clears the selection.</p>
+    <p className={!selection.selected.length && ["invoices", "contracts"].includes(noun) ? "sr-only" : light ? "text-xs opacity-75" : "text-xs"} style={light ? undefined : { color: T.inkSoft }}>Select all applies only to the {visibleCount} visible {noun}. Changing filters clears the selection.</p>
   </>;
 }

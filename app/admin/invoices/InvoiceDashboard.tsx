@@ -2,6 +2,7 @@
 // The Invoices dashboard: what is owed, what is late, and every invoice with
 // search, status filters and sorting.
 
+import { DocumentListHeader, DocumentMetric as Metric, DocumentMetrics } from "./DocumentDashboardLayout";
 import { useMemo } from "react";
 import { T } from "@/app/admin/adminTheme";
 import { PracticeBadge } from "../practice/PracticeBadge";
@@ -27,25 +28,15 @@ const SORTS: readonly { key: DashboardSort; label: string }[] = [
 
 const shortDate = (iso: string | null) => (iso ? formatLongDate(iso).replace(/^(\w{3})\w*/, "$1") : "—");
 
-function Metric({ label, value, detail, color = T.ink }: { label: string; value: string; detail: string; color?: string }) {
-  return (
-    <div className="rounded-2xl p-4" style={{ background: T.panel, border: `1px solid ${T.border}` }}>
-      <p className="text-[10px] font-black uppercase tracking-[0.16em]" style={{ color: T.inkFaint }}>{label}</p>
-      <p className="mt-2 text-2xl tabular-nums" style={{ color, fontFamily: T.display }}>{value}</p>
-      <p className="mt-1 text-xs" style={{ color: T.inkSoft }}>{detail}</p>
-    </div>
-  );
-}
-
 function Metrics({ metrics }: { metrics: InvoiceMetrics }) {
   const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <DocumentMetrics>
       <Metric label="Outstanding" value={formatCents(metrics.outstandingCents)} detail={`${plural(metrics.awaitingPayment, "invoice")} awaiting payment`} />
       <Metric label="Overdue" value={formatCents(metrics.overdueCents)} detail={plural(metrics.overdue, "invoice")} color={metrics.overdueCents > 0 ? T.red : T.ink} />
       <Metric label="Received this month" value={formatCents(metrics.receivedThisMonthCents)} detail="Recorded on invoices" color={T.green} />
       <Metric label="Drafts" value={String(metrics.drafts)} detail="Not sent to anyone" />
-    </div>
+    </DocumentMetrics>
   );
 }
 
@@ -55,10 +46,10 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }:
     <li><div className="flex items-center">
       <SelectionCheckbox label={`Select invoice #${row.number} for ${row.clientName || "No client"}`} checked={checked} disabled={disabled} onChange={onSelect} />
       <button type="button" disabled={disabled} onClick={() => onOpen(row.id)}
-        className="grid min-w-0 w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] md:grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem]"
+        className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 xl:gap-x-4 xl:px-4 py-3 text-left transition-colors hover:bg-white/[0.04] xl:grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem]"
         style={{ borderTop: `1px solid ${T.rowBorder}` }}>
-        <span className="text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.number}</span>
-        <span className="min-w-0">
+        <span className="col-start-1 row-start-2 text-xs xl:col-auto xl:row-auto xl:text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.number}</span>
+        <span className="col-start-1 row-start-1 min-w-0 xl:col-auto xl:row-auto">
           <span className="flex items-center gap-2 text-sm font-semibold" style={{ color: T.ink }}><span className="truncate">{row.clientName || "No client yet"}</span>{row.practice && <PracticeBadge />}</span>
           <span className="block truncate text-xs" style={{ color: T.inkSoft }}>
             {[row.serviceLabel, row.sessionDate && `Session ${shortDate(row.sessionDate)}`].filter(Boolean).join(" · ") || "No session details"}
@@ -67,15 +58,16 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }:
             {row.pendingReports > 0 && <span style={{ color: T.amber }}> · payment reported, not verified</span>}
           </span>
         </span>
-        <span className="hidden text-xs md:block" style={{ color: T.inkSoft }}>
+        <span className="hidden text-xs xl:block" style={{ color: T.inkSoft }}>
           <span className="block">Issued {shortDate(row.issueDate)}</span>
           <span className="block">Due {shortDate(row.dueDate)}</span>
         </span>
-        <span className="hidden text-right text-sm md:block">{money(row.totalCents)}</span>
-        <span className="hidden text-right text-sm md:block">{money(row.paidCents, row.paidCents > 0 ? T.green : T.inkFaint)}</span>
-        <span className="hidden text-right text-sm md:block">{money(row.outstandingCents, row.overdueCents > 0 ? T.red : T.ink)}</span>
-        <span className="justify-self-end"><StatusChip status={row.status} /></span>
-        <span className="col-span-3 flex justify-between text-xs md:hidden" style={{ color: T.inkSoft }}>
+        <span className="hidden text-right text-sm xl:block">{money(row.totalCents)}</span>
+        <span className="hidden text-right text-sm xl:block">{money(row.paidCents, row.paidCents > 0 ? T.green : T.inkFaint)}</span>
+        <span className="hidden text-right text-sm xl:block">{money(row.outstandingCents, row.overdueCents > 0 ? T.red : T.ink)}</span>
+        <span className="col-start-2 row-start-1 justify-self-end xl:col-auto xl:row-auto"><StatusChip status={row.status} /></span>
+        {row.dueDate && <span className="col-start-2 row-start-2 text-right text-xs xl:hidden" style={{ color: row.overdueCents > 0 ? T.red : T.inkSoft }}>Due {shortDate(row.dueDate)}</span>}
+        <span className="col-span-2 flex flex-wrap justify-between gap-x-2 text-xs xl:hidden" style={{ color: T.inkSoft }}>
           <span>Total {money(row.totalCents)}</span><span>Paid {money(row.paidCents)}</span><span>Owed {money(row.outstandingCents, row.overdueCents > 0 ? T.red : T.ink)}</span>
         </span>
       </button>
@@ -87,7 +79,7 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }:
 function ListHeader() {
   const cell = "text-[10px] font-black uppercase tracking-[0.14em]";
   return (
-    <div className="ml-11 hidden grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem] gap-x-4 px-4 pb-2 md:grid" style={{ color: T.inkFaint }}>
+    <div className="ml-11 hidden grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem] gap-x-4 px-4 pb-2 xl:grid" style={{ color: T.inkFaint }}>
       <span className={cell}>Invoice</span><span className={cell}>Client</span><span className={cell}>Dates</span>
       <span className={`${cell} text-right`}>Total</span><span className={`${cell} text-right`}>Paid</span><span className={`${cell} text-right`}>Outstanding</span>
       <span className={`${cell} text-right`}>Status</span>
@@ -116,31 +108,28 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
   const selection = useBulkSelection(rows, JSON.stringify([filter, query]));
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em]" style={{ color: T.amber }}>Client work</p>
-          <h2 className="text-3xl" style={{ color: T.ink, fontFamily: T.display }}>Invoices</h2>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="min-w-0 space-y-3 md:space-y-5">
+      <DocumentListHeader title="Invoices" createLabel="New invoice" onNew={onNew}>
           <Button onClick={onSettings}>Payment settings</Button>
           <a href={exportUrl} className="rounded-full px-4 py-2 text-sm font-semibold" style={{ background: T.inset, color: T.ink, border: `1px solid ${T.borderStrong}` }}>Export CSV</a>
           <Button onClick={onPractice}>Practice invoice</Button>
-          <Button kind="primary" onClick={onNew}>New invoice</Button>
-        </div>
-      </div>
+      </DocumentListHeader>
       <Metrics metrics={metrics} />
+      <Button className="w-full sm:hidden" kind="primary" onClick={onNew}>New invoice</Button>
       <InvoiceListAlerts invoices={invoices} onOpen={onOpen} onChanged={onChanged} showToast={showToast} />
       <Panel className="!p-0">
-        <SavedViews state={remembered} presets={[{ name: "Unpaid invoices", value: { filter: "unpaid", query: "", sort: "due" } }, { name: "Overdue invoices", value: { filter: "overdue", query: "", sort: "due" } }]} />
-        <div className="flex flex-wrap items-center gap-2 p-4">
-          <input type="search" value={query} onChange={(event) => remembered.setView(current => ({ ...current, query: event.target.value }))} placeholder="Search number, client or email" aria-label="Search invoices"
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-3 pb-0 sm:flex sm:p-4 sm:pb-0">
+          <input type="search" value={query} onChange={(event) => remembered.setView(current => ({ ...current, query: event.target.value }))} placeholder="Search invoices…" aria-label="Search invoices"
             className={`${inputClass} md:max-w-xs`} style={inputStyle} />
-          <select value={sort} onChange={(event) => remembered.setView(current => ({ ...current, sort: event.target.value as DashboardSort }))} aria-label="Sort invoices" className={`${inputClass} !w-auto`} style={{ ...inputStyle, colorScheme: "dark" }}>
+          <select value={sort} onChange={(event) => remembered.setView(current => ({ ...current, sort: event.target.value as DashboardSort }))} aria-label="Sort invoices" className={`${inputClass} !w-auto max-w-28 sm:max-w-none`} style={{ ...inputStyle, colorScheme: "dark" }}>
             {SORTS.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
           </select>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto px-4 pb-4" role="tablist" aria-label="Filter by status">
+        <details className="mx-3 mb-2 rounded-lg sm:mx-4">
+          <summary className="w-fit cursor-pointer py-1 text-xs font-semibold" style={{ color: T.inkSoft }}>Saved views</summary>
+          <SavedViews state={remembered} presets={[{ name: "Unpaid invoices", value: { filter: "unpaid", query: "", sort: "due" } }, { name: "Overdue invoices", value: { filter: "overdue", query: "", sort: "due" } }]} />
+        </details>
+        <div className="flex gap-1.5 overflow-x-auto px-3 pb-2 sm:px-4" role="tablist" aria-label="Filter by status">
           {DASHBOARD_FILTERS.map(({ key, label }) => (
             <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => remembered.setView(current => ({ ...current, filter: key }))}
               className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"

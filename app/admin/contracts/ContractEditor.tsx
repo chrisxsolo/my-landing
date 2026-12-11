@@ -120,10 +120,10 @@ function Header({ detail, dirty, onBack, children }: { detail: ContractDetailRes
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <button type="button" onClick={onBack} className="text-xs font-semibold" style={{ color: T.inkSoft }}>← Contracts</button>
-        <h2 className="flex flex-wrap items-center gap-3 text-3xl" style={{ color: T.ink, fontFamily: T.display }}>
+        <button type="button" onClick={onBack} className="mb-1 inline-flex min-h-8 items-center text-xs font-semibold" style={{ color: T.inkSoft }}>← Contracts</button>
+        <h1 className="flex flex-wrap items-center gap-3 text-3xl" style={{ color: T.ink, fontFamily: T.display }}>
           Contract #{contract.contract_number} <ContractStatusChip status={summary.status} />{contract.is_practice && <PracticeBadge />}
-        </h2>
+        </h1>
         <p className="text-sm" style={{ color: T.inkSoft }}>{subtitle.filter(Boolean).join(" · ")}{dirty ? " · unsaved changes" : ""}</p>
       </div>
       {children}
@@ -163,11 +163,16 @@ export function ContractEditor(props: Props) {
       )}
       {contract.is_practice && <PracticeNotice kind="contract" inbox={contract.client_email} />}
       <RelatedNotices detail={detail} onOpen={(other) => leave(() => onOpen(other))()} />
+      <nav aria-label="Contract sections" className="flex flex-wrap gap-x-5 border-y py-2 text-sm xl:hidden" style={{ borderColor: T.rowBorder, color: T.inkSoft }}>
+        <a href="#contract-document" className="py-1 underline">{draft ? "Edit details" : "Contract text"}</a>
+        <a href="#contract-standing" className="py-1 underline">{draft ? "Preview" : "Signatures"}</a>
+        <a href="#contract-history" className="py-1 underline">History</a>
+      </nav>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        {draft ? <DraftForm editor={editor} detail={detail} form={form} onOpenSettings={openSettings} /> : <div className="min-w-0"><TextPanel detail={detail} dirty={false} /></div>}
+        <div id="contract-document" className="min-w-0 scroll-mt-20" tabIndex={-1}>{draft ? <DraftForm editor={editor} detail={detail} form={form} onOpenSettings={openSettings} /> : <TextPanel detail={detail} dirty={false} />}</div>
         <div className="min-w-0 space-y-5">
-          {draft ? <TextPanel detail={detail} dirty={editor.dirty} /> : <><ContractStanding detail={detail} /><ContractSignatures detail={detail} /></>}
-          <ContractHistory events={detail.events} emails={detail.emails} />
+          <div id="contract-standing" className="scroll-mt-20 space-y-5" tabIndex={-1}>{draft ? <TextPanel detail={detail} dirty={editor.dirty} /> : <><ContractStanding detail={detail} /><ContractSignatures detail={detail} /></>}</div>
+          <div id="contract-history" className="scroll-mt-20" tabIndex={-1}><ContractHistory events={detail.events} emails={detail.emails} /></div>
         </div>
       </div>
       {emailKind && (

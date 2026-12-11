@@ -129,9 +129,7 @@ export default function GalleryEditor({ id }: { id: string }) {
         <div className={s.top} style={{ marginBottom: 0 }}>
           <div>
             <div className={s.actions} style={{ marginBottom: 8 }}>
-              <p className={s.eyebrow} style={{ margin: 0 }}>
-                Collection
-              </p>
+
               <span className={s.badge}>{gallery.status}</span>
               {gallery.is_practice && <span className={s.badge}>Practice</span>}
             </div>

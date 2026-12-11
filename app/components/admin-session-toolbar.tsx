@@ -24,7 +24,7 @@ type AdminSessionToolbarProps = {
 };
 
 const DARK_INPUT = { background: T.inset, borderColor: T.border, color: T.ink } as const;
-const FIELD_CLASS = "min-h-11 w-full min-w-0 rounded-lg border px-3 text-sm font-semibold outline-none";
+const FIELD_CLASS = "min-h-11 w-full min-w-0 rounded-lg border px-3 text-sm";
 
 function isPortalLoginFilter(value: string): value is PortalLoginFilter {
   return (PORTAL_LOGIN_FILTER_VALUES as readonly string[]).includes(value);
@@ -48,14 +48,14 @@ export default function AdminSessionToolbar({
   };
 
   return (
-    <div className="mb-4 rounded-xl border p-4" style={{ background: T.panel, borderColor: T.border }}>
-      <div className="grid gap-3 md:grid-cols-[1fr_200px_230px]">
-        <input
+    <div className="mb-3 border-t pt-5" style={{ borderColor: T.border }}>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-[1fr_175px_200px]">
+        <input type="search"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search name, email, type, location, date..."
+          placeholder="Search clients or sessions…"
           aria-label="Search sessions"
-          className={FIELD_CLASS}
+          className={`${FIELD_CLASS} col-span-2 md:col-auto`}
           style={DARK_INPUT}
         />
         <select
@@ -84,8 +84,8 @@ export default function AdminSessionToolbar({
           ))}
         </select>
       </div>
-      <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: T.inkFaint, fontFamily: T.mono }}>
-        {shownCount} of {totalCount} sessions
+      <p aria-live="polite" className="mt-5 text-xs" style={{ color: T.inkFaint, fontFamily: T.mono }}>
+        {shownCount === totalCount ? shownCount : `${shownCount} of ${totalCount}`} {totalCount === 1 ? "session" : "sessions"}
       </p>
     </div>
   );

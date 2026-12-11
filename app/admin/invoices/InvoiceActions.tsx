@@ -54,7 +54,7 @@ function MoreMenu({ detail, busy, dirty, ready, remindersEnabled, pdfUrl, on, on
   const draft = invoice.status === "draft";
   return (
     <details className="relative">
-      <summary className="cursor-pointer list-none px-2 py-3 text-base" style={{ color: T.inkSoft }}>Actions ▾</summary>
+      <summary className="cursor-pointer list-none py-2 text-sm sm:px-2 sm:text-base" style={{ color: T.inkSoft }}>Actions ▾</summary>
       <div className="absolute left-0 md:left-auto md:right-0 z-20 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
         {dirty && <Button small kind="quiet" className="text-left" onClick={on.discard} disabled={busy}>Discard changes</Button>}
         {draft && <Button small kind="quiet" className="text-left" disabled={dirty || busy || !ready} onClick={() => on.email("invoice")}>Review &amp; send…</Button>}
@@ -80,12 +80,12 @@ export function InvoiceActions(props: Props) {
   const [voiding, setVoiding] = useState(false);
   const { detail, dirty, busy, on, onDone, onDesign } = props;
   return (
-    <div className="flex flex-wrap items-center gap-5 md:gap-10">
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm sm:w-auto sm:justify-start sm:gap-5">
       <MoreMenu {...props} onVoid={() => setVoiding(true)} />
-      <button type="button" onClick={onDesign} className="py-3 text-base" style={{ color: T.inkSoft }}>Edit Design</button>
-      {detail.linkPath && !dirty ? <a href={detail.linkPath} target="_blank" rel="noreferrer" className="py-3 text-base" style={{ color: T.inkSoft }}>Preview</a>
-        : <button type="button" disabled className="py-3 text-base opacity-50" title="Save changes before previewing">Preview</button>}
-      <button type="button" disabled={busy} onClick={onDone} className="min-w-28 px-8 py-3 text-base font-semibold disabled:opacity-50" style={{ background: T.action, color: T.actionText }}>{busy ? "Saving…" : "Done"}</button>
+      <button type="button" onClick={onDesign} className="py-2 text-sm sm:text-base" style={{ color: T.inkSoft }}>Edit Design</button>
+      {detail.linkPath && !dirty ? <a href={detail.linkPath} target="_blank" rel="noreferrer" className="py-2 text-sm sm:text-base" style={{ color: T.inkSoft }}>Preview</a>
+        : <button type="button" disabled className="py-2 text-sm sm:text-base opacity-50" title="Save changes before previewing">Preview</button>}
+      <button type="button" disabled={busy} onClick={onDone} className="min-w-16 px-4 py-2 text-sm sm:min-w-24 sm:text-base font-semibold disabled:opacity-50" style={{ background: T.action, color: T.actionText }}>{busy ? "Saving…" : "Done"}</button>
       {voiding && <VoidDialog number={detail.record.invoice.invoice_number} onClose={() => setVoiding(false)} onConfirm={reason => { setVoiding(false); on.voidInvoice(reason); }} />}
     </div>
   );

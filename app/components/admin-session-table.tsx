@@ -2,10 +2,10 @@
 
 import { type ReactNode, useState } from "react";
 import { T } from "@/app/admin/adminTheme";
+import AdminSessionSummary from "./admin-session-summary";
 import AdminSessionStatusStrip from "@/app/components/admin-session-status-strip";
 import { hasClientLoggedIn } from "@/lib/adminPortalSessionNavigation";
 import {
-  CLIENT_SESSION_STATUS_LABELS,
   type AdminClientSessionDTO,
   type ClientSessionStatus,
 } from "@/lib/clientSessions";
@@ -130,14 +130,14 @@ export default function AdminSessionTable({
       );
     }
     return (
-      <div
-        className="cursor-pointer rounded font-semibold transition-colors hover:bg-white/5"
+      <button type="button"
+        className="block min-h-8 cursor-pointer text-left rounded font-semibold transition-colors hover:bg-white/5"
         style={{ color: currentValue ? T.inkSoft : T.inkFaint }}
         onClick={() => setInlineEdit({ sessionId: session.id, field, value: currentValue ?? "" })}
-        title="Click to edit"
+        aria-label={`Edit ${field} for ${session.clientName || session.clientEmail}`}
       >
         {display}
-      </div>
+      </button>
     );
   }
 
@@ -153,7 +153,7 @@ export default function AdminSessionTable({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="overflow-hidden rounded-xl border" style={{ borderColor: T.border, background: T.panelSolid }}>
       {sessions.map((session, index) => {
         const inv = invoiceLabel(session.invoiceStatus);
         const con = contractLabel(session.contractStatus);
@@ -164,48 +164,25 @@ export default function AdminSessionTable({
         const isLast = index === sessions.length - 1;
 
         return (
-          <article
-            key={session.id}
-            className="overflow-hidden rounded-xl border p-4"
-            style={{ background: T.panel, borderColor: T.border, boxShadow: T.shadow }}
-          >
-            {/* Top row: status label + reorder + action buttons */}
-            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: T.action, fontFamily: T.mono }}>
-                    {CLIENT_SESSION_STATUS_LABELS[session.currentStatus]}
-                  </div>
-                  <span
-                    className="rounded-full px-2 py-1 text-[10px] font-black uppercase tracking-[0.12em]"
-                    style={{
-                      background: session.clientUserId ? T.greenBg : T.neutralBg,
-                      color: session.clientUserId ? T.green : T.inkFaint,
-                    }}
-                  >
-                    {getLinkStatus(session)}
-                  </span>
-                  {session.googleLinkedAt && (
-                    <span className="text-[10px] font-semibold" style={{ color: T.inkFaint }}>
-                      Signed in {formatDateTime(session.googleLinkedAt)}
-                    </span>
-                  )}
-                </div>
-                <h3 className="mt-1 text-lg" style={{ color: T.ink, fontFamily: T.display, fontWeight: 600 }}>
-                  {session.clientName || "Unnamed client"}
-                </h3>
-                <p className="mt-1 break-all text-sm font-semibold" style={{ color: T.inkFaint, fontFamily: T.mono, fontSize: "12px" }}>
-                  {session.clientEmail}
-                </p>
-              </div>
-
+          <article key={session.id} className="relative border-b last:border-0" style={{ borderColor: T.border }}>
+            <button type="button" onClick={() => onEdit(session)}
+              aria-label={`Edit session for ${session.clientName || session.clientEmail}`}
+              className="absolute top-3 right-3 z-10 min-h-9 rounded-lg border px-3 text-xs font-semibold sm:right-5"
+              style={{ borderColor: T.borderStrong, color: T.ink }}>Edit</button>
+            <details className="group/row">
+            <AdminSessionSummary session={session} date={formatDate(session.sessionDate)} />
+            <div className="border-t px-4 py-4 sm:px-5" style={{ borderColor: T.border }}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs" style={{ color: T.inkSoft }}>
+                {getLinkStatus(session)}{session.googleLinkedAt && ` · Signed in ${formatDateTime(session.googleLinkedAt)}`}
+              </p>
               <div className="flex flex-wrap gap-2 md:flex-nowrap">
                 <div className="flex gap-1">
                   <button
                     type="button"
                     onClick={() => onMoveUp(session.id)}
                     disabled={isFirst}
-                    title="Move up"
+                    aria-label="Move up" title="Move up"
                     className="min-h-10 w-10 rounded-lg border text-base font-black disabled:opacity-25"
                     style={{ background: T.inset, borderColor: T.border, color: T.inkSoft }}
                   >
@@ -215,7 +192,7 @@ export default function AdminSessionTable({
                     type="button"
                     onClick={() => onMoveDown(session.id)}
                     disabled={isLast}
-                    title="Move down"
+                    aria-label="Move down" title="Move down"
                     className="min-h-10 w-10 rounded-lg border text-base font-black disabled:opacity-25"
                     style={{ background: T.inset, borderColor: T.border, color: T.inkSoft }}
                   >
@@ -240,14 +217,7 @@ export default function AdminSessionTable({
                 >
                   Preview
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onEdit(session)}
-                  className="min-h-10 rounded-lg border px-4 text-sm font-black"
-                  style={{ background: T.inset, borderColor: T.borderStrong, color: T.ink }}
-                >
-                  Edit
-                </button>
+
               </div>
             </div>
 
@@ -401,6 +371,8 @@ export default function AdminSessionTable({
                 )}
               </div>
             </div>
+            </div>
+            </details>
           </article>
         );
       })}

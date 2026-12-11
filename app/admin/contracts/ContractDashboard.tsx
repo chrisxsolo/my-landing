@@ -2,6 +2,7 @@
 // The Contracts dashboard: how many are drafts, out for signature, waiting on
 // the photographer or signed, and every contract with search and status filters.
 
+import { DocumentListHeader, DocumentMetric as Metric, DocumentMetrics } from "../invoices/DocumentDashboardLayout";
 import { useMemo } from "react";
 import { T } from "@/app/admin/adminTheme";
 import { PracticeBadge } from "../practice/PracticeBadge";
@@ -21,24 +22,14 @@ import { DocumentQuickActions } from "../bulk/DocumentQuickActions";
 const WIDE_COLUMNS = "xl:grid-cols-[4rem_minmax(0,1.4fr)_minmax(0,1fr)_4.5rem_4.5rem_6.5rem_6.5rem_6.5rem_9.5rem]";
 const numbered = (value: number | null) => (value === null ? NONE : `#${value}`);
 
-function Metric({ label, value, detail, color = T.ink }: { label: string; value: number; detail: string; color?: string }) {
-  return (
-    <div className="rounded-2xl p-4" style={{ background: T.panel, border: `1px solid ${T.border}` }}>
-      <p className="text-[10px] font-black uppercase tracking-[0.16em]" style={{ color: T.inkFaint }}>{label}</p>
-      <p className="mt-2 text-2xl tabular-nums" style={{ color, fontFamily: T.display }}>{value}</p>
-      <p className="mt-1 text-xs" style={{ color: T.inkSoft }}>{detail}</p>
-    </div>
-  );
-}
-
 function Metrics({ metrics }: { metrics: ContractMetrics }) {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <DocumentMetrics>
       <Metric label="Drafts" value={metrics.drafts} detail="Not sent to anyone" />
       <Metric label="Awaiting signature" value={metrics.awaiting} detail="Out with a client" />
       <Metric label="Needs your signature" value={metrics.needsCountersignature} detail="The client has signed" color={metrics.needsCountersignature > 0 ? T.amber : T.ink} />
       <Metric label="Signed" value={metrics.signed} detail="Every signature is in" color={T.green} />
-    </div>
+    </DocumentMetrics>
   );
 }
 
@@ -48,10 +39,10 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }:
     <li><div className="flex items-center">
       <SelectionCheckbox label={`Select contract #${row.contract_number} for ${row.client_name || "No client"}`} checked={checked} disabled={disabled} onChange={onSelect} />
       <button type="button" disabled={disabled} onClick={() => onOpen(row.id)}
-        className={`grid min-w-0 w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] ${WIDE_COLUMNS}`}
+        className={`grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 xl:gap-x-4 xl:px-4 py-3 text-left transition-colors hover:bg-white/[0.04] ${WIDE_COLUMNS}`}
         style={{ borderTop: `1px solid ${T.rowBorder}` }}>
-        <span className="text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.contract_number}</span>
-        <span className="min-w-0">
+        <span className="col-start-1 row-start-2 text-xs xl:col-auto xl:row-auto xl:text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.contract_number}</span>
+        <span className="col-start-1 row-start-1 min-w-0 xl:col-auto xl:row-auto">
           <span className="flex items-center gap-2 text-sm font-semibold" style={{ color: T.ink }}><span className="truncate">{row.client_name || "No client yet"}</span>{row.practice && <PracticeBadge />}</span>
           <span className="block truncate text-xs" style={{ color: T.inkSoft }}>
             {row.client_email || "No email yet"}
@@ -64,11 +55,11 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }:
         <span className={wide} style={{ color: T.inkSoft }}>{shortDate(row.created_at)}</span>
         <span className={wide} style={{ color: T.inkSoft }}>{shortDate(row.sent_at)}</span>
         <span className={wide} style={{ color: row.signed_at ? T.green : T.inkSoft }}>{shortDate(row.signed_at)}</span>
-        <span className="justify-self-end"><ContractStatusChip status={row.status} /></span>
-        <span className="col-span-3 flex flex-wrap gap-x-3 text-xs xl:hidden" style={{ color: T.inkSoft }}>
+        <span className="col-start-2 row-start-1 justify-self-end xl:col-auto xl:row-auto"><ContractStatusChip status={row.status} /></span>
+        <span className="col-span-2 flex flex-wrap gap-x-3 text-xs xl:hidden" style={{ color: T.inkSoft }}>
           {row.service_label && <span>{row.service_label}</span>}
-          <span>Booking {numbered(row.inquiry_id)}</span><span>Invoice {numbered(row.invoice_number)}</span>
-          <span>Created {shortDate(row.created_at)}</span><span>Sent {shortDate(row.sent_at)}</span><span>Signed {shortDate(row.signed_at)}</span>
+          {row.inquiry_id != null && <span>Booking {numbered(row.inquiry_id)}</span>}{row.invoice_number != null && <span>Invoice {numbered(row.invoice_number)}</span>}
+          <span>Created {shortDate(row.created_at)}</span>{row.sent_at && <span>Sent {shortDate(row.sent_at)}</span>}{row.signed_at && <span>Signed {shortDate(row.signed_at)}</span>}
         </span>
       </button>
       </div><DocumentQuickActions canDelete={row.status === "void"} onChanged={onChanged} type="contracts" id={row.id} email={row.client_email} canCopy={!["draft", "void", "declined", "superseded", "expired"].includes(row.status)} disabled={disabled} showToast={showToast} />
@@ -108,28 +99,25 @@ export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplat
   const selection = useBulkSelection(rows, JSON.stringify([filter, query]));
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em]" style={{ color: T.amber }}>Client work</p>
-          <h2 className="text-3xl" style={{ color: T.ink, fontFamily: T.display }}>Contracts</h2>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <div className="min-w-0 space-y-3 md:space-y-5">
+      <DocumentListHeader title="Contracts" createLabel="New contract" onNew={onNew}>
           <Button onClick={onSettings}>Contract settings</Button>
           <Button onClick={onTemplates}>Templates</Button>
           <Button onClick={onPractice}>Practice contract</Button>
-          <Button kind="primary" onClick={onNew}>New contract</Button>
-        </div>
-      </div>
+      </DocumentListHeader>
       <Metrics metrics={metrics} />
+      <Button className="w-full sm:hidden" kind="primary" onClick={onNew}>New contract</Button>
       <Panel className="!p-0">
-        <SavedViews state={remembered} presets={[{ name: "Awaiting signature", value: { filter: "awaiting", query: "", sort: "oldest" } }, { name: "Needs your signature", value: { filter: "countersign", query: "", sort: "oldest" } }]} />
-        <div className="flex flex-wrap gap-2 p-4">
-          <input type="search" value={query} onChange={(event) => remembered.setView(current => ({ ...current, query: event.target.value }))} placeholder="Search number, client or email" aria-label="Search contracts"
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-3 pb-0 sm:flex sm:p-4 sm:pb-0">
+          <input type="search" value={query} onChange={(event) => remembered.setView(current => ({ ...current, query: event.target.value }))} placeholder="Search contracts…" aria-label="Search contracts"
             className={`${inputClass} md:max-w-xs`} style={inputStyle} />
-          <select aria-label="Sort contracts" className={`${inputClass} !w-auto`} style={inputStyle} value={sort} onChange={event => remembered.setView(current => ({ ...current, sort: event.target.value as typeof sort }))}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="client">Client A–Z</option></select>
+          <select aria-label="Sort contracts" className={`${inputClass} !w-auto max-w-28 sm:max-w-none`} style={inputStyle} value={sort} onChange={event => remembered.setView(current => ({ ...current, sort: event.target.value as typeof sort }))}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="client">Client A–Z</option></select>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto px-4 pb-4" role="tablist" aria-label="Filter by status">
+        <details className="mx-3 mb-2 rounded-lg sm:mx-4">
+          <summary className="w-fit cursor-pointer py-1 text-xs font-semibold" style={{ color: T.inkSoft }}>Saved views</summary>
+          <SavedViews state={remembered} presets={[{ name: "Awaiting signature", value: { filter: "awaiting", query: "", sort: "oldest" } }, { name: "Needs your signature", value: { filter: "countersign", query: "", sort: "oldest" } }]} />
+        </details>
+        <div className="flex gap-1.5 overflow-x-auto px-3 pb-2 sm:px-4" role="tablist" aria-label="Filter by status">
           {CONTRACT_FILTERS.map(({ key, label }) => (
             <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => remembered.setView(current => ({ ...current, filter: key }))}
               className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"

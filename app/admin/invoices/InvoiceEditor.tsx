@@ -105,7 +105,7 @@ function EditorNotices({ detail, dirty }: { detail: InvoiceDetailResponse; dirty
 function MoneyColumn({ id, detail, editor, onRecord }: { id: string; detail: InvoiceDetailResponse; editor: InvoiceEditorState; onRecord: (report: InvoicePaymentReportRow | null) => void }) {
   const busy = editor.busy || editor.dirty;
   return (
-    <div className="min-w-0 space-y-10">
+    <div className="min-w-0 space-y-6">
       <InvoicePaymentReportsPanel detail={detail} busy={busy} on={reportHandlers(editor, id, onRecord)} />
       <InvoicePaymentsPanel detail={detail} busy={busy} onRecord={() => onRecord(null)}
         onReverse={(paymentId, reason) => void editor.act(() => invoicesApi.reversePayment(id, paymentId, reason), "Payment reversed")}
@@ -133,11 +133,11 @@ export function InvoiceEditor(props: Props) {
     <InvoiceWorkspace>
       {notice}
       <header className={styles.header}>
-        <div className="flex items-center gap-5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <button type="button" aria-label="Back to invoices" onClick={back} className="p-2 text-2xl" style={{ color: T.inkFaint }}>←</button>
-          <div><h2 className="flex flex-wrap items-center gap-4 text-[22px] font-medium" style={{ color: T.inkSoft }}>
+          <div><h1 className="flex flex-wrap items-center gap-2 text-xl font-medium sm:gap-4 sm:text-[22px]" style={{ color: T.inkSoft }}>
             Invoice #{invoice.invoice_number} <StatusChip status={detail.standing.display} />{invoice.is_practice && <PracticeBadge />}
-          </h2><p className="mt-1 text-base" style={{ color: T.inkFaint }}>{invoice.service_label || "No project"}{editor.dirty ? " · Unsaved changes" : ""}</p></div>
+          </h1><p className="mt-0.5 break-words text-sm" style={{ color: T.inkFaint }}>{invoice.service_label || "No project"}{editor.dirty ? " · Unsaved changes" : ""}</p></div>
         </div>
         <InvoiceActions detail={detail} dirty={editor.dirty} busy={editor.busy} ready={ready} remindersEnabled={detail.remindersEnabled} pdfUrl={invoicesApi.pdfUrl(id)} on={handlers}
           onDone={() => { if (editor.dirty) void editor.save().then(saved => { if (saved) onBack(); }); else onBack(); }}
@@ -146,7 +146,7 @@ export function InvoiceEditor(props: Props) {
 
       <div className={styles.content}>
         <EditorNotices detail={detail} dirty={editor.dirty} />
-        <fieldset disabled={isVoid || editor.busy} className="min-w-0 space-y-10">
+        <fieldset disabled={isVoid || editor.busy} className="min-w-0 space-y-6">
           {!isVoid && (check.blockers.length > 0 || check.warnings.length > 0 || detail.settingsProblems.length > 0 || (invoice.status === "draft" && (invoice.pricing_snapshot?.warnings.length ?? 0) > 0)) && (
             <InvoiceChecks check={check} settingsProblems={detail.settingsProblems} onOpenSettings={onOpenSettings} issued={invoice.status === "sent"}
               resolverWarnings={invoice.status === "draft" ? invoice.pricing_snapshot?.warnings ?? [] : []}
