@@ -6,6 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { advancePortalSessionForDeposit } from "@/lib/adminPortalSessionUpsert";
 import { buildBookedAvailabilityNote } from "@/lib/clientSessions";
+import { bookingPaymentEvidence } from "@/lib/invoices/bookingPaymentEvidence";
 
 const INQUIRIES_TABLE = "inquiries";
 const AVAILABILITY_TABLE = "availability";
@@ -25,6 +26,8 @@ export type ConfirmedPayment = {
 
 export type ProjectionResult = {
   failed: ProjectionStep[];
+  /** The invoice retainer is not covered yet; no booking update was due. */
+  deferred?: boolean;
   /** The client has several portal sessions and none matched; nothing was changed. */
   portalAmbiguous: boolean;
 };
@@ -74,10 +77,22 @@ async function projectInquiry(
   return { inquiry: data, ok: true };
 }
 
+async function projectionEligibility(supabase: SupabaseClient, inquiryId: number | null): Promise<"covered" | "deferred" | "failed"> {
+  if (!inquiryId) return "covered";
+  try {
+    return await bookingPaymentEvidence(supabase, inquiryId) === "covered" ? "covered" : "deferred";
+  } catch (error) {
+    console.error(`[payment-projection] payment eligibility check failed for inquiry ${inquiryId}:`, error);
+    return "failed";
+  }
+}
+
 export async function projectConfirmedPayment(
   supabase: SupabaseClient, payment: ConfirmedPayment, now: string,
 ): Promise<ProjectionResult> {
   const failed: ProjectionStep[] = [];
+  const eligible = await projectionEligibility(supabase, payment.inquiry_id);
+  if (eligible !== "covered") return { failed: eligible === "failed" ? ["inquiry"] : [], portalAmbiguous: false, deferred: eligible === "deferred" };
   const { inquiry, ok } = await projectInquiry(supabase, payment, now);
   if (!ok) failed.push("inquiry");
   // Without the inquiry there is no session type, date or client identity to

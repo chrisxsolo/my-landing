@@ -20,6 +20,8 @@ export interface FakeOptions {
   failRead?: { table: string; fromRow?: number; message?: string };
   /** Fail writes of this kind to this table. Mutable, so a test can clear it to simulate a retry. */
   failWrite?: { table: string; kind?: FakeOp["kind"]; message?: string; code?: string } | null;
+  /** Simulates a concurrent change immediately before a write evaluates its filters. */
+  beforeWrite?: (table: string, kind: FakeOp["kind"]) => void;
   rpc?: Record<string, (args: Record<string, unknown>) => unknown>;
 }
 
@@ -124,6 +126,7 @@ class Query implements PromiseLike<{ data: unknown; error: { message: string; co
   }
 
   private write() {
+    this.opts.beforeWrite?.(this.table, this.kind as FakeOp["kind"]);
     const fail = this.opts.failWrite;
     if (fail && fail.table === this.table && (!fail.kind || fail.kind === this.kind)) {
       return { data: null, error: { message: fail.message ?? "write failed", code: fail.code } };
@@ -141,7 +144,7 @@ class Query implements PromiseLike<{ data: unknown; error: { message: string; co
     if (this.kind === "delete") this.fake.tables[this.table] = this.rows().filter((r) => !hit.includes(r));
     else hit.forEach((r) => Object.assign(r, this.payload));
     this.fake.ops.push({ table: this.table, kind: this.kind as FakeOp["kind"], payload: this.payload, matched: hit });
-    return { data: null, error: null };
+    return { data: this.returning ? (this.one ? hit[0] ?? null : hit) : null, error: null };
   }
 
   then<A, B>(

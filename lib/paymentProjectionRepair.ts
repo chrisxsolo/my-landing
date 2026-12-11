@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { inquiryCountsAsPaid } from "@/lib/clientSessions";
 import { CLOSED_INQUIRY_STATUSES } from "@/lib/paymentSyncShared";
 import { projectConfirmedPayment, type ConfirmedPayment, type ProjectionStep } from "@/lib/paymentProjection";
+import { bookingPaymentEvidenceForInquiries } from "@/lib/invoices/bookingPaymentEvidence";
 
 const PAYMENTS_TABLE = "payments";
 const INQUIRIES_TABLE = "inquiries";
@@ -65,9 +66,11 @@ export async function loadUnprojectedPayments(supabase: SupabaseClient): Promise
     .is("deposit_paid_at", null);
   if (inquiryError) throw inquiryError;
   const waiting = new Set(((inquiries ?? []) as InquiryPaymentRow[]).filter(awaitsProjection).map(i => i.id));
+  const candidates = payments.filter(p => waiting.has(p.inquiry_id));
+  const evidence = await bookingPaymentEvidenceForInquiries(supabase, [...new Set(candidates.map(p => p.inquiry_id))]);
 
-  return payments
-    .filter(p => waiting.has(p.inquiry_id))
+  return candidates
+    .filter(p => evidence.get(p.inquiry_id) === "covered")
     .map(p => ({ paymentId: p.id, inquiryId: p.inquiry_id, clientName: p.client_name, paidAt: p.paid_at }));
 }
 
@@ -92,7 +95,7 @@ export async function repairPayments(supabase: SupabaseClient, paymentIds: numbe
   for (const payment of (data ?? []) as unknown as LedgerProjectionRow[]) {
     const result = await projectConfirmedPayment(supabase, payment, now);
     if (result.failed.length) outcome.incomplete.push({ id: payment.id, paymentId: payment.id, failed: result.failed });
-    else outcome.repaired++;
+    else if (!result.deferred) outcome.repaired++;
     if (result.portalAmbiguous) outcome.portalAmbiguous.push(payment.id);
   }
   return outcome;

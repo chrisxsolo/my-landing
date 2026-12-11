@@ -73,7 +73,7 @@ async function updateBooking(db: SupabaseClient, record: InvoiceRecord, amountCe
     amount: formatCents(amountCents), method: input.method, payment_type: paymentType,
     paid_at: receivedAt(input.received_on), session_date: record.invoice.session_date,
   }, new Date().toISOString());
-  return { bookingUpdated: result.failed.length === 0, bookingFailed: result.failed };
+  return { bookingUpdated: result.failed.length === 0 && !result.deferred, bookingFailed: result.failed };
 }
 
 /**
