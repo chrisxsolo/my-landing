@@ -96,8 +96,14 @@ function SyncSection({ sync, retrying, onRetry }: {
 function JobFailures({ jobs }: { jobs: ContentHealthReport["jobs"] }) {
   if (!jobs.ok) return <p style={{ ...muted, color: T.red }}>Content run status unavailable: {jobs.error}</p>;
   const value: JobsHealthDto = jobs.value;
-  if (!value.recentFailures.length) return null;
   return (
+    <>
+    <p style={muted}>
+      {value.running} running · {value.queued} queued · {value.stalled} stalled
+      {value.oldestQueued && ` · Oldest queued update ${when(value.oldestQueued)}`}
+      {value.lastSuccess && ` · Last success ${when(value.lastSuccess)}`}
+    </p>
+    {value.recentFailures.length > 0 && (
     <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 4 }} aria-label="Failed content runs">
       {value.recentFailures.map((f) => (
         <li key={f.jobId} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: T.inkSoft, flexWrap: "wrap" }}>
@@ -111,7 +117,8 @@ function JobFailures({ jobs }: { jobs: ContentHealthReport["jobs"] }) {
           </Link>
         </li>
       ))}
-    </ul>
+    </ul>)}
+    </>
   );
 }
 
@@ -152,7 +159,7 @@ export default function ContentHealthCard() {
   }, [load]);
 
   const failures = (report?.sync.ok ? report.sync.value.failures.length : 0)
-    + (report?.jobs.ok ? report.jobs.value.recentFailures.length : 0);
+    + (report?.jobs.ok ? report.jobs.value.failed ?? report.jobs.value.recentFailures.length : 0);
   return (
     <section style={{ ...card, display: "grid", gap: 10 }} aria-labelledby="content-health-title">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

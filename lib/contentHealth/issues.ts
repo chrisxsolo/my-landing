@@ -53,7 +53,7 @@ export function healthItems(report: ContentHealthReport): HealthItem[] {
   return [
     { ...item("published-photos", "Published photos", PORTFOLIO_EDITOR_PATH, publishedPhotos, (v) => v.published),
       informational: true },
-    item("failed-runs", "Failed content runs (30 days)", CONTENT_ENGINE_PATH, jobs, (v) => v.recentFailures.length),
+    item("failed-runs", "Failed content runs (30 days)", CONTENT_ENGINE_PATH, jobs, (v) => v.failed ?? v.recentFailures.length),
     item("waiting-runs", "Content runs waiting", CONTENT_ENGINE_PATH, jobs, (v) => v.queued + v.stalled,
       (v) => (v.waitingTooLong > 0 || v.stalled > 0
         ? `${v.waitingTooLong + v.stalled} waiting over 6h or stalled — check the worker`

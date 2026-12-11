@@ -61,7 +61,7 @@ jobs:
               }
             status=$(printf '%s' "$response" | tail -n 1)
             body=$(printf '%s' "$response" | sed '$d')
-            echo "attempt $attempt -> HTTP $status $body"
+            echo "attempt $attempt -> HTTP $status"
 
             case "$status" in
               200) ;;
