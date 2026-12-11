@@ -11,10 +11,20 @@ export default function CleanupPanel() {
     setBusy(true);
     setError("");
     try {
-      const result = await galleryApi<{ deleted_count: number; remaining: number }>(
-        "/api/admin/galleries/maintenance", { action: "cleanup_browser_files" },
+      const result = await galleryApi<{
+        deleted_count: number;
+        remaining: number;
+        trash?: { failed: string[] };
+      }>("/api/admin/galleries/maintenance", {
+        action: "cleanup_browser_files",
+      });
+      if (result.trash?.failed.length)
+        setError(
+          "Some gallery files could not be removed. Automatic cleanup will retry; you can also retry here.",
+        );
+      setMessage(
+        `${result.deleted_count} stored files removed. ${result.remaining ? "More batches are available; run cleanup again." : "No more batches are due now. Interrupted uploads may become eligible later."}`,
       );
-      setMessage(`${result.deleted_count} leftover files removed. ${result.remaining ? "More batches are available; run cleanup again." : "No more batches are due now. Interrupted uploads may become eligible later."}`);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -23,18 +33,32 @@ export default function CleanupPanel() {
   }
   return (
     <section style={{ marginTop: 36 }}>
-      <h2>Upload cleanup</h2>
+      <h2>Storage cleanup</h2>
       <p className={s.muted}>
-        Remove expired, unfinished previews and leftovers from galleries you
-        already permanently deleted. This covers both workspaces and preserves
-        active gallery files. Each click checks a small batch; recently
-        interrupted uploads need time before cleanup is safe.
+        Finish confirmed gallery deletions and remove expired upload leftovers.
+        Cleanup starts when you move a gallery to trash and retries
+        automatically each day. This covers both workspaces and preserves active
+        galleries. Earlier upload links must expire before the final database
+        records are removed.
       </p>
-      <button className={s.button} disabled={busy} style={{ marginTop: 16 }} onClick={() => void cleanup()}>
-        {busy ? "Cleaning up…" : "Clean up leftover uploads"}
+      <button
+        className={s.button}
+        disabled={busy}
+        style={{ marginTop: 16 }}
+        onClick={() => void cleanup()}
+      >
+        {busy ? "Cleaning up…" : "Run storage cleanup"}
       </button>
-      {error && <p role="alert" className={s.error}>{error}</p>}
-      {message && <p role="status" className={s.notice}>{message}</p>}
+      {error && (
+        <p role="alert" className={s.error}>
+          {error}
+        </p>
+      )}
+      {message && (
+        <p role="status" className={s.notice}>
+          {message}
+        </p>
+      )}
     </section>
   );
 }

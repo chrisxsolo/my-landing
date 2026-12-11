@@ -1,68 +1,29 @@
 "use client";
-import { useState } from "react";
-import type { AdminGallery } from "@/lib/galleries/types";
-import {
-  proofingSchema,
-  type ProofingSettings,
-} from "@/lib/galleries/settings";
-import { errorMessage, galleryApi } from "@/lib/galleries/client/api";
-import { Field, s, type Toast } from "../ui";
+import type { Dispatch, SetStateAction } from "react";
+import type { ProofingSettings } from "@/lib/galleries/settings";
+import { Field, s } from "../ui";
 export function ProofingSettingsPanel({
-  gallery,
-  onSave,
-  showToast,
+  form,
+  setForm,
+  disabled,
 }: {
-  gallery: AdminGallery;
-  onSave: (updated: AdminGallery) => void;
-  showToast: Toast;
+  form: ProofingSettings;
+  setForm: Dispatch<SetStateAction<ProofingSettings>>;
+  disabled: boolean;
 }) {
-  const [form, setForm] = useState(() =>
-    proofingSchema.parse(gallery.proofing ?? {}),
-  );
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const readonly =
-    gallery.status === "archived" || gallery.status === "deleted";
   const field = <K extends keyof ProofingSettings>(
     key: K,
     value: ProofingSettings[K],
   ) => setForm((old) => ({ ...old, [key]: value }));
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const result = proofingSchema.safeParse(form);
-      if (!result.success) throw new Error(result.error.issues[0].message);
-      const value = await galleryApi<{ gallery: AdminGallery }>(
-        `/api/admin/galleries/${gallery.id}`,
-        { proofing: result.data },
-        "PATCH",
-      );
-      setForm(proofingSchema.parse(value.gallery.proofing ?? {}));
-      onSave(value.gallery);
-      showToast("Proofing settings saved");
-    } catch (cause) {
-      setError(errorMessage(cause));
-      showToast(errorMessage(cause), false);
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
-    <form onSubmit={save}>
+    <section>
       <p className={s.eyebrow}>Client selections</p>
       <h2>Favorites & proofing</h2>
       <p className={s.notice}>
         Clients can keep named lists, add notes and submit their final
         selections. Download permissions are managed in gallery settings.
       </p>
-      {readonly && (
-        <p className={s.notice}>
-          Restore this gallery to change proofing settings.
-        </p>
-      )}
-      <fieldset disabled={busy || readonly} style={{ border: 0, padding: 0 }}>
+      <fieldset disabled={disabled} style={{ border: 0, padding: 0 }}>
         <label className={s.check}>
           <input
             type="checkbox"
@@ -164,16 +125,8 @@ export function ProofingSettingsPanel({
           Selection limits and deadlines apply when proofing submissions are
           enabled. Explicitly locked lists cannot be edited until reopened.
         </p>
-        <button className={`${s.button} ${s.primary}`}>
-          {busy ? "Saving…" : "Save proofing settings"}
-        </button>
       </fieldset>
-      {error && (
-        <p role="alert" className={s.error}>
-          {error}
-        </p>
-      )}
-    </form>
+    </section>
   );
 }
 function localDate(value: string) {

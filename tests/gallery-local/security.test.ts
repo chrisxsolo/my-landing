@@ -160,7 +160,7 @@ describe("isolated gallery access and download integration", () => {
     expect(done.data.status).toBe("ready");
     expect(done.data.parts).toHaveLength(1);
   });
-  it("revokes new media access after unpublish, expiry, archive and trash; restores to draft", async () => {
+  it("revokes media access after unpublish, expiry, archive and trash; prevents restoring purged galleries", async () => {
     await request(`/api/admin/galleries/${second.id}`, "POST", {
       action: "unpublish",
     });
@@ -202,7 +202,7 @@ describe("isolated gallery access and download integration", () => {
       "POST",
       { action: "restore" },
     );
-    expect(restored.data.gallery.status).toBe("draft");
+    expect(restored.response.status).toBe(409);
   });
   it("uses the practice identity without linking real client records or metrics", async () => {
     const practice = await newGallery({

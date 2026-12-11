@@ -19,6 +19,7 @@ interface Settings {
   alert_cost: number | null;
 }
 interface Report {
+  hosting?: { provider: string; bucket: string; url: string } | null;
   rows: (StorageRow & { bytes: number })[];
   clients: { name: string; email: string; bytes: number }[];
   bytes: number;
@@ -90,9 +91,10 @@ export default function StoragePage() {
         snapshot ? "POST" : "PUT",
       );
       await load();
-      if (workspace.current === practice) setToast(
-        snapshot ? "Today’s observed usage saved" : "Estimate settings saved",
-      );
+      if (workspace.current === practice)
+        setToast(
+          snapshot ? "Today’s observed usage saved" : "Estimate settings saved",
+        );
     } catch (e) {
       if (workspace.current === practice) setError(errorMessage(e));
     } finally {
@@ -140,6 +142,23 @@ export default function StoragePage() {
         <p role="status" className={s.notice}>
           {toast}
         </p>
+      )}
+      {report?.hosting && (
+        <section className={s.notice} style={{ marginBottom: 24 }}>
+          <h2>Photo hosting · {report.hosting.provider}</h2>
+          <p style={{ margin: "8px 0 14px" }}>
+            Bucket: {report.hosting.bucket}. Open the bucket to inspect your
+            photo files, storage usage, and R2 settings.
+          </p>
+          <a
+            className={s.button}
+            href={report.hosting.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open R2 photo storage ↗
+          </a>
+        </section>
       )}
       {report && (
         <>

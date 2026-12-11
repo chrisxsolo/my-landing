@@ -20,7 +20,7 @@ async function abortUploads(db: SupabaseClient, gallery: Gallery) {
 }
 export async function continueBrowserPurge(db: SupabaseClient, gallery: Gallery) {
   if (gallery.status !== "deleted" || !gallery.purging_at)
-    throw new GalleryError("Confirm permanent deletion after the recovery period first.", 409);
+    throw new GalleryError("Confirm gallery deletion before removing stored files.", 409);
   const started = Date.now();
   const aborted = await abortUploads(db, gallery);
   const keys: string[] = [];

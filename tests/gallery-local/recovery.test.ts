@@ -139,7 +139,7 @@ it("fences abandoned jobs and allows only the replacement lease to complete", as
     ).data!.status,
   ).toBe("ready");
 });
-it("requires permanent confirmation and retention; purge removes only its own gallery", async () => {
+it("requires permanent confirmation and retention for legacy recoverable trash", async () => {
   const gallery = await newGallery();
   const p = await upload(gallery.id);
   await drain();
@@ -150,10 +150,8 @@ it("requires permanent confirmation and retention; purge removes only its own ga
       .eq("id", p.id)
       .single()
   ).data!;
-  await request(`/api/admin/galleries/${gallery.id}`, "POST", {
-    action: "delete",
-    confirmation: gallery.title,
-  });
+  // Legacy recoverable trash from before automatic permanent cleanup.
+  await db.from("client_galleries").update({ status: "deleted", deleted_at: new Date().toISOString() }).eq("id", gallery.id);
   const action = {
     action: "purge",
     confirmation: `PERMANENTLY DELETE ${gallery.title}`,

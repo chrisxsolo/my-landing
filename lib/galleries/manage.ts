@@ -5,7 +5,7 @@ import { checked } from "./http";
 import { GalleryError, hashSecret } from "./security";
 import { galleryUpdate } from "./updateSchema";
 export { galleryUpdate } from "./updateSchema";
-import { activity, adminGallery, assertEditable, requirePhoto } from "./store";
+import { activity, adminGallery, assertEditable, requireGallery, requirePhoto } from "./store";
 import type { Gallery } from "./types";
 
 export async function updateGallery(
@@ -63,13 +63,18 @@ export async function galleryAction(
     confirmation !== gallery.title
   )
     throw new GalleryError("Type the gallery title to confirm.");
+  if (action === "delete") {
+    checked(await db.rpc("gallery_trash_and_purge", { p_gallery: gallery.id, p_title: confirmation }));
+    return adminGallery(await requireGallery(db, gallery.id));
+  }
+  if (action === "restore" && gallery.purging_at)
+    throw new GalleryError("Permanent deletion has started. This gallery cannot be restored.", 409);
   if (action === "publish") await validatePublish(db, gallery);
   const statuses = {
     publish: "published",
     unpublish: "draft",
     archive: "archived",
     restore: "draft",
-    delete: "deleted",
   } as const;
   if (!(action in statuses)) throw new GalleryError("Unknown gallery action.");
   if (gallery.status === "deleted" && action !== "restore")
@@ -79,7 +84,7 @@ export async function galleryAction(
       .from(T.galleries)
       .update({
         status: statuses[action as keyof typeof statuses],
-        deleted_at: action === "delete" ? new Date().toISOString() : null,
+        deleted_at: null,
       })
       .eq("id", gallery.id)
       .select("*")

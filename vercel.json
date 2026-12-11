@@ -11,6 +11,10 @@
     {
       "path": "/api/content-publishing/worker",
       "schedule": "25 16 * * *"
+    },
+    {
+      "path": "/api/admin/galleries/maintenance",
+      "schedule": "35 16 * * *"
     }
   ]
 }

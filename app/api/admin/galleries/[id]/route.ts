@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { z } from "zod";
 import { galleryRoute, galleryJson, body, checked } from "@/lib/galleries/http";
 import {
@@ -15,6 +15,8 @@ import {
 import { shareGalleryLink } from "@/lib/galleries/shareLink";
 import { schedulePurge } from "@/lib/galleries/purge";
 import { GALLERY_TABLES as T } from "@/lib/galleries/constants";
+import { drainGalleryTrash } from "@/lib/galleries/trashCleanup";
+export const maxDuration = 60;
 type Context = { params: Promise<{ id: string }> };
 export function GET(req: NextRequest, ctx: Context) {
   return galleryRoute(req, true, async (db) => {
@@ -90,13 +92,20 @@ export function POST(req: NextRequest, ctx: Context) {
             `${gallery.slug.slice(0, 70)}-${crypto.randomUUID().slice(0, 8)}`,
         ),
       });
-    return galleryJson({
-      gallery: await galleryAction(
-        db,
-        gallery,
-        input.action,
-        input.confirmation,
-      ),
-    });
+    const updated = await galleryAction(
+      db,
+      gallery,
+      input.action,
+      input.confirmation,
+    );
+    if (input.action === "delete")
+      after(async () => {
+        try {
+          await drainGalleryTrash(db, gallery.id);
+        } catch (error) {
+          console.error("[gallery-trash] Background cleanup failed", error);
+        }
+      });
+    return galleryJson({ gallery: updated });
   });
 }

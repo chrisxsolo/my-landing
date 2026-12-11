@@ -2,6 +2,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { C } from "@/lib/colors";
 import s from "./gallery.module.css";
+import controls from "./controls.module.css";
 export { s };
 const D = C.document;
 export const galleryTheme = {
@@ -18,7 +19,7 @@ export const galleryTheme = {
 export type Toast = (message: string, success?: boolean) => void;
 export function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className={s.shell} style={galleryTheme}>
+    <div className={`${s.shell} ${controls.controls}`} style={galleryTheme}>
       {children}
     </div>
   );

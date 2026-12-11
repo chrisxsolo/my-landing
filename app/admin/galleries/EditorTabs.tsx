@@ -5,7 +5,6 @@ import GallerySettings from "./GallerySettings";
 import DesignPanel from "./DesignPanel";
 import ActivityPanel from "./ActivityPanel";
 import DeliveryPanel from "./DeliveryPanel";
-import ProofingSettingsPanel from "./proofing/ProofingSettingsPanel";
 import FavoriteReviewPanel from "./proofing/FavoriteReviewPanel";
 import { s, type Toast } from "./ui";
 export default function EditorTabs({
@@ -38,7 +37,7 @@ export default function EditorTabs({
             key={name}
             className={`${s.tab} ${current === name ? s.active : ""}`}
             aria-pressed={current === name}
-          onClick={() => setTab(name)}
+            onClick={() => setTab(name)}
           >
             {name[0].toUpperCase() + name.slice(1)}
           </button>
@@ -65,13 +64,7 @@ export default function EditorTabs({
       {current === "settings" && (
         <>
           <GallerySettings
-            key={JSON.stringify(gallery)}
-            gallery={gallery}
-            onSave={onSave}
-            showToast={showToast}
-          />
-          <ProofingSettingsPanel
-            key={JSON.stringify(gallery.proofing)}
+            key={gallery.id}
             gallery={gallery}
             onSave={onSave}
             showToast={showToast}

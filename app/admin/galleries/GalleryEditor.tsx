@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdminGallery, GallerySet } from "@/lib/galleries/types";
@@ -32,11 +32,13 @@ export default function GalleryEditor({ id }: { id: string }) {
     if (success) setToast(message);
     else setError(message);
   }, []);
+  const loadVersion = useRef(0);
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
     const result = await galleryApi<EditorData>(`/api/admin/galleries/${id}`);
     if (["deleted", "archived"].includes(result.gallery.status))
       uploadStore.cancelGallery(id);
-    setData(result);
+    if (version === loadVersion.current) setData(result);
   }, [id]);
   useEffect(() => {
     void load().catch((e) => setError(errorMessage(e)));
@@ -71,7 +73,9 @@ export default function GalleryEditor({ id }: { id: string }) {
             ? "Permanent deletion started"
             : name === "publish"
               ? "Gallery published. No email was sent."
-              : "Gallery updated",
+              : name === "delete"
+                ? "Gallery moved to trash. Storage cleanup has started."
+                : "Gallery updated",
         );
       }
       setConfirm("");
@@ -265,7 +269,12 @@ export default function GalleryEditor({ id }: { id: string }) {
         tab={tab}
         setTab={setTab}
         reload={load}
-        onSave={(updated) => setData({ ...data, gallery: updated })}
+        onSave={(updated) => {
+          loadVersion.current++;
+          setData((current) =>
+            current ? { ...current, gallery: updated } : current,
+          );
+        }}
         showToast={showToast}
       />
       {confirm && (
@@ -289,7 +298,9 @@ export default function GalleryEditor({ id }: { id: string }) {
               ? "Creates a new draft with the same settings and empty sets. Photographs are not copied."
               : confirm === "purge"
                 ? "This irreversibly deletes all originals, previews, and gallery records. The trash retention period must have elapsed. This cannot be undone."
-                : "Client access stops immediately. You can restore the gallery to draft later."}
+                : confirm === "delete"
+                  ? "Moving to trash permanently removes the originals, previews, downloads, and gallery records. Storage cleanup starts immediately. This cannot be undone."
+                  : "Client access stops immediately. You can restore the gallery to draft later."}
           </p>
           {confirm !== "duplicate" && (
             <label className={s.field} style={{ marginTop: 20 }}>

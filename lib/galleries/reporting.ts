@@ -5,6 +5,7 @@ import { z } from "zod";
 import { checked } from "./http";
 import { activity } from "./store";
 import { tokenHash, type GalleryAccess } from "./access";
+import { galleryStorageDashboard } from "./storage/dashboard";
 export const STORAGE_SETTINGS = "gallery_storage_settings";
 export const STORAGE_SNAPSHOTS = "gallery_storage_snapshots";
 export const storageSettingsSchema = z
@@ -73,6 +74,7 @@ export async function storageReport(db: SupabaseClient, practice: boolean) {
       Number(settings.compute_estimate)
     : null;
   return {
+    hosting: galleryStorageDashboard(),
     rows: rows
       .map((r) => ({ ...r, bytes: total(r) }))
       .sort((a, b) => b.bytes - a.bytes),
