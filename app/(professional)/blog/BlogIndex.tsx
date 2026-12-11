@@ -7,6 +7,7 @@
 // server render is always the default view (All, newest), which keeps the page
 // statically cached; /blog stays the canonical URL for every filtered view.
 import { useMemo, useSyncExternalStore } from "react";
+import JournalSort from "@/app/components/public-site/JournalSort";
 import { C } from "@/lib/colors";
 import { normalizeCategoryTag, type CategoryFilter } from "@/lib/blog/postCategories";
 import { FeaturedPostCard, PostCard, type BlogIndexPost } from "./BlogPostCards";
@@ -80,23 +81,7 @@ function FilterBar({ filters, total, view, onChange }: FilterBarProps) {
           ))}
         </div>
       )}
-      <label className="blog-sort">
-        <span className="blog-sort-label">Sort by</span>
-        <span className="blog-sort-field">
-          <select
-            className="blog-sort-select"
-            value={view.sort}
-            onChange={(e) => onChange({ ...view, sort: e.target.value as SortOrder })}
-          >
-            {(Object.keys(SORT_LABELS) as SortOrder[]).map((sort) => (
-              <option key={sort} value={sort}>{SORT_LABELS[sort]}</option>
-            ))}
-          </select>
-          <svg className="blog-sort-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-      </label>
+      <JournalSort value={view.sort} onChange={(sort) => onChange({ ...view, sort })} />
     </div>
   );
 }

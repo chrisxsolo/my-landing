@@ -1,0 +1,131 @@
+/* Template-specific composition over the shared editorial type and controls. */
+.templates main:not(:global(.editorial-home)) :is(:global(.about-hero), :global(.blog-hero), :global(.avail-hero), :global(.faq-hero), :global(.gg-hero), :global(.fg-hero), :global(.sp-hero)) {
+  padding-top: 65px !important; padding-bottom: 55px !important;
+  background: var(--draft-paper) !important; border-bottom: 1px solid var(--draft-line);
+}
+.templates main:not(:global(.editorial-home)) :is(:global(.about-hero), :global(.blog-hero), :global(.avail-hero), :global(.faq-hero), :global(.gg-hero), :global(.fg-hero), :global(.sp-hero))::before,
+.templates main:not(:global(.editorial-home)) :is(:global(.about-hero), :global(.blog-hero), :global(.avail-hero), :global(.faq-hero), :global(.gg-hero), :global(.fg-hero), :global(.sp-hero))::after { display: none !important; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-hero), :global(.fg-hero)) { text-align: left; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-hero), :global(.fg-hero)) > div { text-align: left !important; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-kicker), :global(.gg-sub), :global(.gg-h1), :global(.fg-sub), :global(.fg-h1)) { margin-left: 0 !important; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-actions), :global(.fg-actions)) { justify-content: flex-start; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-hero), :global(.fg-hero), :global(.sp-hero)) :is(h1, p) { color: var(--draft-ink); }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-section), :global(.fg-section), :global(.sp-section), :global(.about-bio), :global(.about-approach), :global(.about-process), :global(.faq-body), :global(.blog-list)) { background: var(--draft-paper) !important; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-card), :global(.fg-card), :global(.loc-card), :global(.faq-item), :global(.about-process-card), :global(.avail-calendar), :global(.avail-sidebar-panel), :global(.contact-form-panel), :global(.contact-side-panel)) {
+  background: var(--draft-paper) !important; border-color: var(--draft-line) !important;
+}
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-card), :global(.fg-card)) { border: 0; border-top: 1px solid var(--draft-line); padding: 28px 0; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-card-title), :global(.fg-card-title)) { margin-bottom: 12px; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-card-desc), :global(.fg-card-desc)) { color: var(--draft-copy); font-size: 14px; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-card-num), :global(.fg-card-arrow), :global(.gg-card-arrow)) { color: var(--draft-muted); }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-cta), :global(.fg-cta), :global(.faq-cta), :global(.school-cta), :global(.sp-cta), :global(.about-cta)) { background: var(--draft-soft) !important; }
+.templates main:not(:global(.editorial-home)) :is(:global(.gg-cta), :global(.fg-cta), :global(.faq-cta), :global(.school-cta), :global(.sp-cta), :global(.about-cta)) :is(h2, p) { color: var(--draft-ink) !important; }
+.templates :global(.about-hero-title) { max-width: 800px; }
+.templates :global(.about-bio) { padding-top: 55px; }
+.templates :global(.about-portrait-wrap) { border-radius: var(--draft-radius) !important; box-shadow: none !important; }
+.templates :global(.about-bio-grid) { gap: 8%; align-items: center; }
+.templates :global(.about-process-grid) { gap: 30px; }
+.templates :global(.about-process-card) { border-width: 1px 0 0; padding-left: 0; padding-right: 0; }
+.templates :global(.blog-hero-heading) { max-width: 900px; }
+.templates :global(.blog-hero-title-light) { color: var(--draft-muted) !important; }
+.templates :global(.blog-hero-rule) { height: 1px; background: var(--draft-line); }
+.templates :global(.blog-card) { background: transparent; border: 0; }
+.templates :global(.blog-card-body) { padding: 20px 0; }
+.templates :global(.blog-featured) { box-shadow: none; border-radius: var(--draft-radius); }
+.templates :global(.blog-card-cta), .templates :global(.blog-featured-cta) { color: var(--draft-ink); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; }
+.templates :global(.loc-card) { border: 0; border-bottom: 1px solid var(--draft-line); }
+.templates :global(.loc-card-body) { padding: 22px 0; }
+.templates :global(.loc-pill) { background: var(--draft-paper); color: var(--draft-ink); }
+.templates :global(.loc-stats) { border-radius: var(--draft-radius); background: transparent; box-shadow: none; border: 0; border-top: 1px solid var(--draft-line); }
+.templates :global(.loc-chip--on), .templates :global(.blog-filter--active) { background: var(--draft-ink) !important; color: var(--draft-white) !important; border-color: var(--draft-ink) !important; }
+.templates :global(.contact-hero) { padding-top: 60px; gap: 8%; align-items: center; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr); }
+.templates :global(.contact-hero-media) { min-height: 390px; }
+.templates :global(.contact-title) { max-width: 750px; }
+.templates :global(.contact-form-panel) { border: 1px solid var(--draft-line); padding: 36px; }
+.templates :global(.contact-side-panel) { border-width: 1px 0 0; padding: 24px 0; }
+.templates :global(.contact-chip) { background: transparent; font-size: 11px; font-weight: 400; border-color: var(--draft-line); }
+.templates :global(.contact-label) { font-weight: 500; }
+.templates :global(.contact-check) { color: var(--draft-ink); }
+.templates :global(.avail-layout) { padding-top: 45px; }
+.templates :global(.avail-calendar), .templates :global(.avail-sidebar-panel) { border: 1px solid var(--draft-line); }
+.templates :global(.avail-hero-chips) { margin-top: 25px; }
+.templates :global(.avail-chip) { background: transparent; border-color: var(--draft-line); color: var(--draft-muted); }
+.templates :global(.avail-cal-title) { font-family: var(--font-editorial), Georgia, serif; font-size: 32px; font-weight: 400; }
+.templates :global(.avail-date-btn) { border-radius: var(--draft-radius); }
+.templates :global(.avail-date-btn)[aria-pressed="true"] { outline: 2px solid var(--draft-ink); outline-offset: 2px; }
+.templates :global(.faq-grad-banner) { background: var(--draft-soft); border: 1px solid var(--draft-line); border-radius: var(--draft-radius); box-shadow: none; }
+.templates :global(.faq-grad-banner-btn) { border-radius: var(--draft-radius); background: var(--draft-ink); color: var(--draft-white); }
+.templates :global(.faq-pill) { background: transparent; border-color: var(--draft-line); color: var(--draft-ink); }
+.templates :global(.faq-q) { font-weight: 500; }
+.templates :global(.faq-group-label) { color: var(--draft-muted); letter-spacing: 0.18em; font-size: 11px; text-transform: uppercase; }
+/* Covers preserve the entire photograph instead of cropping to a fixed banner. */
+.templates main:not(:global(.editorial-home)) section:is([class*="pricingHeroDark"], [class*="portHero"]) {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px);
+  width: min(1280px, calc(100% - 80px)); margin: 0 auto; min-height: 0; padding: 32px 0;
+  background: var(--draft-paper); align-items: center; overflow: visible;
+}
+.templates main:not(:global(.editorial-home)) section:is([class*="pricingHeroDark"], [class*="portHero"])::before,
+.templates main:not(:global(.editorial-home)) section:is([class*="pricingHeroDark"], [class*="portHero"])::after { display: none; }
+.templates main:not(:global(.editorial-home)) section > :is([class*="pricingHeroPhoto"], [class*="portHeroPhoto"]) {
+  position: relative; inset: auto; order: 2; display: flex; align-items: center; justify-content: center;
+  width: 100%; height: auto; min-width: 0; overflow: hidden;
+}
+.templates main:not(:global(.editorial-home)) section > :is([class*="pricingHeroPhoto"], [class*="portHeroPhoto"]) img {
+  position: relative !important; inset: auto !important; width: auto !important; height: auto !important;
+  max-width: 100%; max-height: min(680px, 75svh); object-fit: contain !important; object-position: center !important;
+}
+.templates main:not(:global(.editorial-home)) section:is([class*="pricingHeroDark"], [class*="portHero"]) > :is([class*="pricingShell"], [class*="portHeroInner"]) {
+  order: 1; min-width: 0; width: 100%; margin: 0; padding: 0; align-self: center;
+}
+.templates main:not(:global(.editorial-home)) :is([class*="pricingHeroDark"], [class*="portHero"]) :is(h1, p, [class*="Price"], [class*="Chip"], [class*="Badge"]) { color: var(--draft-ink) !important; }
+.templates main:not(:global(.editorial-home)) :is([class*="pricingHeroDark"], [class*="portHero"]) h1 { max-width: 650px; font-size: clamp(44px, 4.8vw, 70px) !important; }
+.templates main:not(:global(.editorial-home)) :is([class*="pricingHeroDark"], [class*="portHero"]) :is([class*="Copy"], [class*="Description"], [class*="heroText"]) { max-width: 490px; }
+@media (max-width: 1000px) {
+  .templates main:not(:global(.editorial-home)) section:is([class*="pricingHeroDark"], [class*="portHero"]) {
+    grid-template-columns: minmax(0, 1fr); width: calc(100% - 40px); gap: 28px; padding: 30px 0;
+  }
+  .templates main:not(:global(.editorial-home)) section > :is([class*="pricingHeroPhoto"], [class*="portHeroPhoto"]) img { max-height: min(640px, 75svh); }
+}
+.templates main:not(:global(.editorial-home)) [class*="pricingHeroDarkFooter"] { max-width: 620px; }
+.templates main:not(:global(.editorial-home)) [class*="portFilterRow"] { background: var(--draft-paper); border: 1px solid var(--draft-line); border-radius: var(--draft-radius); backdrop-filter: none; }
+.templates main:not(:global(.editorial-home)) [class*="portFilterLink"] { color: var(--draft-ink); border-radius: var(--draft-radius); }
+.templates main:not(:global(.editorial-home)) [class*="portFilterActive"] { background: var(--draft-ink); color: var(--draft-white); }
+.templates main:not(:global(.editorial-home)) [class*="portCountBadge"], .templates main:not(:global(.editorial-home)) [class*="pricingChip"] { border-color: var(--draft-line); background: var(--draft-paper); color: var(--draft-copy); border-radius: var(--draft-radius); }
+.templates main:not(:global(.editorial-home)) [class*="ratesHeader"] { padding-top: 60px; }
+.templates main:not(:global(.editorial-home)) [class*="ratesGrid"] { gap: 28px; }
+.templates main:not(:global(.editorial-home)) [class*="rateCard"] { border-radius: var(--draft-radius); box-shadow: none; }
+.templates main:not(:global(.editorial-home)) [class*="rateCard"]:not([class*="rateCardBg"], [class*="rateCardBody"], [class*="rateCardTop"], [class*="rateCardBottom"], [class*="rateCardChips"], [class*="rateCardOverlay"], [class*="rateCardHeading"], [class*="rateCardCopy"], [class*="rateCardKicker"], [class*="rateCardCta"]) { min-height: auto; background: transparent; border: 0; transform: none; }
+.templates main:not(:global(.editorial-home)) [class*="rateCardBg"] { position: relative; inset: auto; width: 100%; aspect-ratio: 1; }
+.templates main:not(:global(.editorial-home)) [class*="rateCardOverlay"] { display: none; }
+.templates main:not(:global(.editorial-home)) [class*="rateCardBody"] { padding: 24px 0 15px; }
+.templates main:not(:global(.editorial-home)) :is([class*="rateCardHeading"], [class*="rateCardKicker"], [class*="rateCardCopy"], [class*="rateCardCta"], [class*="rateChip"]) { color: var(--draft-ink) !important; }
+.templates main:not(:global(.editorial-home)) :is([class*="rateChip"], [class*="rateCardCta"]) { background: transparent; border-color: var(--draft-line); }
+.templates main:not(:global(.editorial-home)) :is([class*="pricingInfoCard"], [class*="pricingHeroPanel"], [class*="pricingPackage"], [class*="couplesCard"]) { background: var(--draft-paper); border-color: var(--draft-line); }
+.templates main:not(:global(.editorial-home)) [class*="pricingInfoCard"] { border-width: 1px 0 0; padding: 26px 0; }
+.templates main:not(:global(.editorial-home)) [class*="pricingInfoGrid"] { gap: 36px; padding-top: 45px; }
+.templates main:not(:global(.editorial-home)) [class*="pricingPackage"] { margin-bottom: 35px; }
+.templates main:not(:global(.editorial-home)) [class*="pricingPrice"] { font-size: 54px; }
+.templates main:not(:global(.editorial-home)) [class*="pricingSectionTitle"] { margin-bottom: 25px; }
+.templates :global(.school-hero) { background: var(--draft-paper); padding-top: 60px; }
+.templates :global(.school-page) { background: var(--draft-paper); }
+.templates :global(.school-spot-card) { background: transparent; border-width: 1px 0 0; border-color: var(--draft-line); }
+.templates :global(.school-section-title) { color: var(--draft-ink); }
+@media (max-width: 800px) {
+  .templates main:not(:global(.editorial-home)) :is([class*="pricingHeroDark"], [class*="portHero"]) h1 { font-size: 45px !important; }
+  .templates main:not(:global(.editorial-home)) :is(:global(.about-hero), :global(.blog-hero), :global(.avail-hero), :global(.faq-hero), :global(.gg-hero), :global(.fg-hero), :global(.sp-hero)) { padding-top: 40px !important; padding-bottom: 38px !important; }
+  .templates :global(.contact-hero) { grid-template-columns: 1fr; padding-top: 40px; gap: 30px; }
+  .templates :global(.contact-hero-media) { min-height: 280px; }
+  .templates :global(.contact-form-panel) { padding: 22px; }
+  .templates main:not(:global(.editorial-home)) [class*="pricingInfoGrid"] { gap: 22px; }
+}
+.templates main:not(:global(.editorial-home)) :is([class*="portIntro"], [class*="portSection"], [class*="portProof"], [class*="portCta"], [class*="portSchool"], [class*="portCases"]) { background-color: var(--draft-paper); }
+.templates main:not(:global(.editorial-home)) section[class*="portIntro"] { max-width: 1320px; margin-left: auto; margin-right: auto; }
+.templates main:not(:global(.editorial-home)) [class*="portFilterLinkActive"], .templates main:not(:global(.editorial-home)) [class*="portFilterLink"][aria-current="page"] { color: var(--draft-white) !important; background: var(--draft-ink) !important; }
+.templates main:not(:global(.editorial-home)) [class*="rateCardBody"] { justify-content: flex-start; }
+.templates main:not(:global(.editorial-home)) [class*="rateCardBottom"] { margin-top: auto; }
+.templates :global(.school-hero-actions) { margin-top: 28px; }
+.templates :global(.about-bio-text) p { color: var(--draft-copy); }
+.templates :global(.about-byline) { font-weight: 400; color: var(--draft-muted); margin-top: 14px; }
+.templates :global(.gg-hero) :global(.gg-afu4):has(> a) { justify-content: flex-start !important; }
+.templates :global(.contact-hero-media) { background: var(--draft-soft); }
+@media (max-width: 800px) { .templates :global(.contact-hero-media) { order: 1; } }

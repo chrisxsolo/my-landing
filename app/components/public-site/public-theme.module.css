@@ -1,0 +1,77 @@
+/* Shared editorial styling for the existing public templates. No admin/client styles. */
+.theme {
+  --ink: var(--draft-ink); --ink-muted: var(--draft-copy); --ink-dim: var(--draft-muted);
+  --bg: var(--draft-paper); --bg-white: var(--draft-white); --accent: var(--draft-ink);
+  --accent-light: var(--draft-copy); --glass: var(--draft-white); --glass-border: var(--draft-line);
+  --glass-shadow: none; --glass-shadow-lg: none; --radius-sm: var(--draft-control-radius); --radius-md: var(--draft-radius); --radius-lg: var(--draft-radius);
+  min-height: 100vh;
+}
+.theme *, .theme *::before, .theme *::after { box-sizing: border-box; }
+.theme main:not(:global(.editorial-home)) { background: var(--draft-paper) !important; color: var(--draft-ink); padding-top: 0 !important; }
+.theme main:not(:global(.editorial-home)) :is(h1, h2, h3, h4) {
+  font-family: var(--font-editorial), Georgia, serif !important;
+  font-weight: 400 !important; letter-spacing: -0.035em !important; line-height: 1.07 !important;
+}
+.theme main:not(:global(.editorial-home)) h1 { font-size: clamp(44px, 5.2vw, 78px) !important; }
+.theme main:not(:global(.editorial-home)) h2 { font-size: clamp(30px, 3.2vw, 46px) !important; }
+.theme main:not(:global(.editorial-home)) h3 { font-size: clamp(25px, 2.3vw, 32px) !important; }
+.theme main:not(:global(.editorial-home)) :is(h1, h2) span { font-family: inherit !important; font-weight: inherit !important; }
+.theme main:not(:global(.editorial-home)) h1 span { color: inherit !important; background: none !important; -webkit-text-fill-color: currentColor !important; }
+.theme main:not(:global(.editorial-home)) :is(p, li) { line-height: 1.75; }
+.theme main:not(:global(.editorial-home)) :is([class*="kicker" i], [class*="eyebrow" i], [class*="sec-label"]) {
+  font-family: var(--font-dm-sans), sans-serif !important; font-size: 10px !important;
+  font-weight: 600 !important; letter-spacing: 0.2em !important; text-transform: uppercase;
+}
+.theme main:not(:global(.editorial-home)) :is([class*="card" i], [class*="panel" i], [class*="package" i], [class*="media" i], [class*="portrait" i], [class*="pill" i], [class*="chip" i], details, input, textarea, select) {
+  border-radius: var(--draft-radius) !important; box-shadow: none !important;
+}
+.theme main:not(:global(.editorial-home)) :is([class*="btn" i], [class*="button" i], [class*="pricingLink"], [class*="btnPrimary"], [class*="btnOutline"]) {
+  border-radius: var(--draft-radius) !important; box-shadow: none !important;
+  font-family: var(--font-dm-sans), sans-serif !important; font-weight: 500 !important;
+}
+.theme main:not(:global(.editorial-home)) a:is([class*="btn" i], [class*="button" i], [class*="pricingLink"]),
+.theme main:not(:global(.editorial-home)) button[type="submit"] {
+  font-size: 10px !important; text-transform: uppercase; letter-spacing: 0.12em !important;
+  padding: 14px 24px; min-height: 46px; text-align: center;
+}
+.theme main:not(:global(.editorial-home)) :is(a, button):focus-visible { outline: 2px solid var(--draft-ink); outline-offset: 4px; }
+.theme main:not(:global(.editorial-home)) :is(input, select, textarea) { font-size: 16px; background: var(--draft-white) !important; color: var(--draft-ink) !important; border-color: var(--draft-line) !important; }
+.theme main:not(:global(.editorial-home)) :is(input, select, textarea):focus { outline: 1px solid var(--draft-ink); border-color: var(--draft-ink) !important; box-shadow: none !important; }
+.theme main:not(:global(.editorial-home)) :global(.glass-shimmer)::before { display: none; }
+.theme main:not(:global(.editorial-home)) :is([class*="hero-blob"], [class*="hero-ring"], [class*="hero-dot"], [class*="hero-corner"], [class*="hero-squiggle"], [class*="cta-squiggle"], [class*="card-bar"], [class*="kicker-dot"], [class*="cursor"], [class*="marquee"], [class*="card-emoji"], [class*="group-emoji"]) { display: none !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="shell" i]) { max-width: 1280px; }
+.theme main:not(:global(.editorial-home)) :is([class*="hero-sub"], [class*="hero-subtitle"], [class*="heroText"], [class*="pricingCopy"], [class*="ratesCopy"]) { font-size: 16px !important; line-height: 1.75 !important; font-weight: 400 !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="accent" i], [class*="h1-script"]) { color: var(--draft-ink) !important; background-image: none !important; -webkit-text-fill-color: currentColor !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="h1-script"], [class*="pricingPrice"], [class*="PriceBig"], [class*="stat-num"]) { font-family: var(--font-editorial), Georgia, serif !important; font-weight: 400 !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="h1-script"]) { font-size: clamp(44px, 5.2vw, 78px) !important; line-height: 1.05 !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="cta-card"], [class*="CtaPanel"], [class*="CtaPair"], [class*="cta-inner"], [class*="cta-band"]) {
+  background: var(--draft-soft) !important; border: 0 !important; color: var(--draft-ink) !important;
+  box-shadow: none !important; border-radius: var(--draft-radius) !important;
+}
+.theme main:not(:global(.editorial-home)) :is([class*="cta-card"], [class*="CtaPanel"], [class*="cta-inner"], [class*="cta-band"]) :is(h2, h3, p) { color: var(--draft-ink) !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="--primary"], [class*="--ongreen"], [class*="btnPrimary"], [class*="submit-btn"], [class*="pricingLink"]) {
+  background: var(--draft-ink) !important; color: var(--draft-white) !important; border-color: var(--draft-ink) !important;
+}
+.theme main:not(:global(.editorial-home)) :is([class*="--ghost"], [class*="--onghost"], [class*="btnGhost"], [class*="btnOutline"]) {
+  background: transparent !important; color: var(--draft-ink) !important; border: 1px solid var(--draft-ink) !important;
+}
+.theme main:not(:global(.editorial-home)) :is([class*="--primary"], [class*="submit-btn"], [class*="pricingLink"]):hover { background: var(--draft-copy) !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="--ghost"], [class*="btnOutline"]):hover { background: var(--draft-soft) !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="card" i], [class*="panel" i]):hover { box-shadow: none !important; }
+.theme main:not(:global(.editorial-home)) :is([class*="chip" i], [class*="pill" i]) { backdrop-filter: none !important; }
+@media (max-width: 700px) {
+  .theme main:not(:global(.editorial-home)) h1 { font-size: 43px !important; line-height: 1.05 !important; overflow-wrap: break-word; }
+  .theme main:not(:global(.editorial-home)) h2 { font-size: 34px !important; }
+  .theme main:not(:global(.editorial-home)) h3 { font-size: 27px !important; }
+  .theme main:not(:global(.editorial-home)) :is([class*="shell" i]) { width: calc(100% - 40px); }
+  .theme main:not(:global(.editorial-home)) a:is([class*="btn" i], [class*="button" i]) { max-width: 100%; white-space: normal; }
+}
+/* Reading rhythm and quiet detail, shared by the longer articles. */
+.theme main:not(:global(.editorial-home)) p + p { margin-top: 14px; }
+.theme main:not(:global(.editorial-home)) :is(h1, h2, h3) + p { margin-top: 15px; }
+.theme main:not(:global(.editorial-home)) :is(a, button, [class*="frame" i], [class*="photo" i], [class*="pose"], [class*="tip"], [class*="badge"], [class*="accordion" i]) { border-radius: var(--draft-radius) !important; box-shadow: none !important; }
+.theme main:not(:global(.editorial-home)) a:is([class*="--primary"], [class*="--ghost"]) { font-size: 10px !important; letter-spacing: .12em; text-transform: uppercase; padding: 14px 24px; }
+.theme main:not(:global(.editorial-home)) :is(:global(.gg-dot), :global(.fg-dot)) { display: none; }
+.theme main:not(:global(.editorial-home)) :is(:global(.gg-kicker), :global(.fg-kicker)) { background: transparent; border: 0; padding: 0; border-radius: var(--draft-radius); }
+.theme main:not(:global(.editorial-home)) :is(:global(.gg-pose), :global(.gg-tip), :global(.fg-tip), :global(.sp-foot)) { background: var(--draft-paper); border-color: var(--draft-line); }
+.theme main:not(:global(.editorial-home)) :is(:global(.gg-pose-bar), :global(.gg-tip-bar)) { display: none; }

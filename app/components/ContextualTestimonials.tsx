@@ -141,7 +141,7 @@ const subheadingStyle: CSSProperties = {
 function gridStyle(solo: boolean): CSSProperties {
   return {
     display: "grid",
-    gridTemplateColumns: solo ? "minmax(0, 620px)" : "repeat(auto-fit, minmax(300px, 1fr))",
+    gridTemplateColumns: solo ? "minmax(0, 620px)" : "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
     gap: 18,
     marginTop: 32,
   };

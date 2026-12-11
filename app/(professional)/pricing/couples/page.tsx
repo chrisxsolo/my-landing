@@ -3,15 +3,13 @@ import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
-import { getPortfolioData, getSiteSettings } from "@/lib/professionalData";
-import { anim } from "@/lib/proStyles";
 import styles from "@/app/(professional)/pricing/Pricing.module.css";
 import CouplesRateEstimator from "@/app/components/CouplesRateEstimator";
 import ContextualTestimonials from "@/app/components/ContextualTestimonials";
 import { getContextualTestimonials } from "@/lib/testimonialsData";
 import { formatCurrency } from "@/lib/pricing";
 import { PRICING_CATALOG, getBookingPolicyItems } from "@/lib/pricingCatalog";
-import { getCouplesPricingPhoto, PRICING_PHOTO_SIZES } from "@/lib/pricingPhotos";
+import { PRICING_PHOTO_SIZES } from "@/lib/pricingPhotos";
 import JsonLd from "@/app/components/JsonLd";
 import { serviceEntity } from "@/lib/seo/schema";
 import { couplesInquiryHref, couplesPackageInquiryHref } from "@/lib/couplesInquiry";
@@ -20,6 +18,9 @@ import {
 } from "@/lib/couplesRoutes";
 import ProposalSection from "./ProposalSection";
 import proposalStyles from "./ProposalSection.module.css";
+import { getSiteSettings } from "@/lib/professionalData";
+import draftPhotos from "@/app/components/public-site/photos.json";
+import draftStyles from "@/app/components/public-site/couples-pricing.module.css";
 
 // Cached/ISR: refreshed at most hourly, or immediately on admin content saves
 // (POST /api/admin/revalidate).
@@ -108,21 +109,17 @@ const addOns = [
 ] as const;
 
 const infoCards = [
-  { heading: "Booking",      items: getBookingPolicyItems(), delay: 0.28 },
+  { heading: "Booking",      items: getBookingPolicyItems() },
   { heading: "Session flow", items: ["Guided posing throughout every session.", "Location and timing planned before shoot day.", "Proposal sessions include pre-shoot coordination."],                                                                   delay: 0.40 },
   { heading: "Travel",       items: ["San Francisco locations are included.", "Locations outside San Francisco may include a travel fee based on distance."],                                                                                         delay: 0.52 },
 ] as const;
 
 export default async function CouplesPricingPage() {
-  const [{ images }, siteSettings, testimonials] = await Promise.all([
-    getPortfolioData(),
-    getSiteSettings(),
-    getContextualTestimonials({ category: "couples" }, 2),
-  ]);
-  const heroImage = getCouplesPricingPhoto(images, siteSettings);
+  const [testimonials, settings] = await Promise.all([getContextualTestimonials({ category: "couples" }, 2), getSiteSettings()]);
+  const heroImage = settings.pricing_couples_standard_image || draftPhotos.couplesPricing.src;
 
   return (
-    <main className={styles.pricingModern} style={mediaVars}>
+    <main className={`${styles.pricingModern} ${draftStyles.page}`} style={mediaVars}>
       <JsonLd data={serviceEntity({
         name: "Couples Photography",
         description: String(metadata.description),
@@ -171,12 +168,12 @@ export default async function CouplesPricingPage() {
         </div>
       </section>
 
-      <section className={`${styles.pricingShell} ${styles.pricingInfoGrid}`} aria-label="Booking details">
-        {infoCards.map(({ heading, items, delay }) => (
-          <div key={heading} className={styles.pricingInfoCard} style={anim.fadeUp(delay)}>
-            <h2>{heading}</h2>
-            {items.map((item) => <p key={item}>{item}</p>)}
-          </div>
+      <section className={`${styles.pricingShell} ${draftStyles.bookingDetails}`} aria-label="Booking details">
+        {infoCards.map(({ heading, items }) => (
+          <details key={heading}>
+            <summary>{heading}<span aria-hidden="true">⌄</span></summary>
+            <div>{items.map((item) => <p key={item}>{item}</p>)}</div>
+          </details>
         ))}
       </section>
 

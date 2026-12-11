@@ -1,0 +1,66 @@
+.details main:not(:global(.editorial-home)) :is(div, section, article, aside, figure, a, button, nav, ul) { border-radius: var(--draft-radius) !important; box-shadow: none !important; }
+.details main:not(:global(.editorial-home)) h1 span { font-size: inherit !important; line-height: inherit !important; }
+.details :global(.blog-hero-kicker) { background: transparent; border: 0; padding: 0; }
+.details :global(.blog-filter-pill)[aria-pressed="true"] { background: var(--draft-ink); color: var(--draft-white); border-color: var(--draft-ink); }
+.details :global(.blog-featured-badge) { color: var(--draft-ink); background: var(--draft-paper); border-color: var(--draft-line); }
+.details :global(.loc-stat) { background: transparent; border: 0; border-bottom: 1px solid var(--draft-line); padding: 24px 0; }
+.details main:not(:global(.editorial-home)) :is(:global(.avail-hero-sub), :global(.avail-month-meta), :global(.avail-day-label), :global(.avail-mini-label), :global(.avail-legend-item), :global(.avail-sidebar-panel) p) { color: var(--draft-copy) !important; }
+.details :global(.avail-hero-title) { background: none; color: var(--draft-ink); -webkit-text-fill-color: currentColor; }
+.details :global(.avail-hero-kicker) { color: var(--draft-muted); }
+.details :global(.avail-hero-kicker)::before { display: none; }
+.details :global(.avail-calendar) { border: 1px solid var(--draft-line); }
+.details :global(.avail-link) { background: var(--draft-ink); color: var(--draft-white); padding: 14px 24px; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+.details :global(.avail-date-btn)[data-clickable="true"] { color: var(--draft-copy); }
+.details :global(.avail-date-btn)[data-selected="true"] { background: var(--draft-ink); color: var(--draft-white); border-color: var(--draft-ink); }
+.details :global(.avail-sidebar-panel) h2 { font-size: 34px !important; }
+.details :global(.avail-upcoming) button { border-color: var(--draft-line); }
+.details :global(.faq-item-btn--open) { background: var(--draft-soft); color: var(--draft-ink); }
+.details :global(.faq-item-icon--open) { background: var(--draft-ink); color: var(--draft-white); }
+.details :global(.faq-item) { border-width: 0 0 1px; }
+.details :global(.faq-item-q) { font-weight: 500; }
+.details main:not(:global(.editorial-home)) :is([class*="portIntro"], [class*="portGridWrap"], [class*="portProof"], [class*="portCases"]) { background: var(--draft-paper); }
+.details main:not(:global(.editorial-home)) :is([class*="portIntroKicker"], [class*="portIntroLabel"], [class*="portSchoolLabel"], [class*="portSectionKicker"]) { color: var(--draft-muted); }
+.details main:not(:global(.editorial-home)) :is([class*="rateCardTop"]) { flex: initial; }
+.details main:not(:global(.editorial-home)) :is([class*="rateCardBottom"]) { justify-content: flex-start; }
+.details main:not(:global(.editorial-home)) :is([class*="pricingPackage"], [class*="pricingInfoCard"]) p { color: var(--draft-copy); }
+.details :global(.school-body), .details :global(.school-spots) { background: var(--draft-paper); }
+.details main:not(:global(.editorial-home)) :is([class*="bread" i]) { color: var(--draft-muted); }
+.details :global(.slug-body-grid) { max-width: 1180px; }
+.details :global(.slug-body-grid) article { font-size: 16px; line-height: 1.85; }
+.details :global(.slug-body-grid) article h2 { margin-top: 36px; }
+.details :global(.slug-body-grid) article p { margin-bottom: 20px; }
+@media (max-width: 700px) {
+  .details :global(.avail-layout) { padding-top: 24px; }
+  .details :global(.avail-month) { font-size: 30px !important; }
+  .details :global(.loc-stats) { gap: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .details :global(.loc-stat) { padding-right: 12px; }
+  .details :global(.loc-stat-note) { display: none; }
+  .details :global(.loc-stat-label) { font-size: 9px; letter-spacing: .1em; }
+}
+.details main:not(:global(.editorial-home)) [class*="portGallery"] { background: var(--draft-paper); }
+.details main:not(:global(.editorial-home)) [class*="estimatorResult"], .details main:not(:global(.editorial-home)) [class*="pricingRow"] { background: var(--draft-soft); border-color: var(--draft-line); }
+.details main:not(:global(.editorial-home)) :is([class*="estimatorDepositAmount"], [class*="estimatorTotalValue"]) { font-family: var(--font-editorial), Georgia, serif; font-weight: 400; }
+.details main:not(:global(.editorial-home)) [class*="estimatorCtaPrimary"] { background: var(--draft-ink); color: var(--draft-white); }
+.details main:not(:global(.editorial-home)) [class*="estimatorCtaSecondary"] { background: transparent; color: var(--draft-ink); border: 1px solid var(--draft-ink); }
+.details main:not(:global(.editorial-home)) :is([class*="estimatorCtaPrimary"], [class*="estimatorCtaSecondary"]) { text-transform: uppercase; font-size: 10px; letter-spacing: .12em; font-weight: 500; }
+.details main:not(:global(.editorial-home)) [class*="estimatorToggle"][data-on="true"] { background: var(--draft-ink); color: var(--draft-white); border-color: var(--draft-ink); }
+
+/* White surfaces and rounded controls, requested in the second design review. */
+.details main:not(:global(.editorial-home)) :is(input, select, textarea, button, [class*="Chip"], [class*="chip"], [class*="pill"], [class*="btn"], [class*="pricingLink"]) { border-radius: var(--draft-control-radius) !important; }
+.details main:not(:global(.editorial-home)) img { border-radius: var(--draft-radius); }
+.details main:not(:global(.editorial-home)) [class*="portSchoolFilterChip"] { background: var(--draft-white); color: var(--draft-ink); border-color: var(--draft-line); }
+.details main:not(:global(.editorial-home)) [class*="portSchoolFilterChip"][aria-current="true"] { background: var(--draft-white); color: var(--draft-ink); border-color: var(--draft-ink); box-shadow: inset 0 0 0 1px var(--draft-ink) !important; }
+.details main:not(:global(.editorial-home)) [class*="portSchoolFilterChip"]:hover { border-color: var(--draft-ink); }
+.details main:not(:global(.editorial-home)) [class*="pricingPackageMedia"] { min-height: 0; align-self: center; aspect-ratio: auto; overflow: hidden; }
+.details main:not(:global(.editorial-home)) [class*="pricingPackageMedia"] img { position: relative !important; width: 100% !important; height: auto !important; object-fit: contain !important; }
+.details :global(.loc-filters) { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.details :global(.loc-select) { appearance: auto; padding: 12px; min-height: 48px; }
+.details main:not(:global(.editorial-home)) :is(:global(.loc-toolbar), :global(.loc-result-stat), :global(.loc-crowd), :global(.loc-tag--light), [class*="pricingTrust"], [class*="pricingNote"], [class*="estimatorCard"], [class*="estimatorResult"]) { background: var(--draft-white); border-color: var(--draft-line); }
+@media (max-width: 940px) {
+  .details main:not(:global(.editorial-home)) [class*="pricingPackageMedia"] { width: 100%; max-width: 560px; margin: 0 auto 24px; }
+}
+@media (max-width: 540px) {
+  .details :global(.loc-filters) { grid-template-columns: 1fr; }
+}
+
+.details :global(.cg-highlight) :is(th, td) { background: var(--draft-white); }

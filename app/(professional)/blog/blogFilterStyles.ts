@@ -1,4 +1,4 @@
-// Styles for the /blog category filter pills, sort dropdown, and filtered
+// Styles for the /blog category filter pills and filtered
 // empty state.
 import { C } from "@/lib/colors";
 
@@ -53,7 +53,6 @@ export const BLOG_FILTER_CSS = `
     box-shadow: ${C.proShadow};
   }
   .blog-filter-pill:focus-visible,
-  .blog-sort-select:focus-visible,
   .blog-empty-action:focus-visible {
     outline: 2px solid ${C.proAccent};
     outline-offset: 2px;
@@ -63,45 +62,6 @@ export const BLOG_FILTER_CSS = `
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     opacity: 0.62;
-  }
-
-  .blog-sort {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-  .blog-sort-label {
-    color: var(--ink-dim);
-    font-size: 11.5px;
-    font-weight: 820;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .blog-sort-field { position: relative; display: inline-flex; }
-  .blog-sort-select {
-    appearance: none;
-    -webkit-appearance: none;
-    min-height: 40px;
-    padding: 0 38px 0 16px;
-    border: 1px solid ${C.proBorder};
-    border-radius: 100px;
-    background: ${C.white};
-    color: var(--ink);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 760;
-    cursor: pointer;
-    transition: border-color var(--transition);
-  }
-  .blog-sort-select:hover { border-color: ${C.proAccentBorder}; }
-  .blog-sort-chevron {
-    position: absolute;
-    right: 15px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--ink-dim);
-    pointer-events: none;
   }
 
   .blog-empty-action {
@@ -144,8 +104,5 @@ export const BLOG_FILTER_CSS = `
       mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
     }
     .blog-filter-pill { min-height: 44px; padding: 0 16px; }
-    .blog-sort { margin-left: auto; }
-    .blog-sort-select { min-height: 44px; padding: 0 34px 0 14px; }
-    .blog-sort-chevron { right: 12px; }
   }
 `;

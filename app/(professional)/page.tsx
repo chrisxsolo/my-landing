@@ -1,31 +1,9 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
-import HomeAboutExperience from "@/app/components/HomeAboutExperience";
-import HomeFeaturedWork from "@/app/components/HomeFeaturedWork";
-import HomeFinalCTA from "@/app/components/HomeFinalCTA";
-import HomeHero from "@/app/components/HomeHero";
-import HomeServices from "@/app/components/HomeServices";
-import HomeTestimonials from "@/app/components/HomeTestimonials";
-import { C } from "@/lib/colors";
-import {
-  FEATURED_SESSION_SETTING_KEYS,
-  buildFeaturedSessions,
-  resolveHomepageImages,
-} from "@/lib/homepageData";
-import { getJournalServicesByPostId } from "@/lib/blog/journalServices";
-import { resolvePostCategories } from "@/lib/blog/postCategories";
-import {
-  getBlogPostSummaries,
-  getPortfolioData,
-  getSiteSettings,
-} from "@/lib/professionalData";
-import { getFeaturedTestimonials, pickBalancedTestimonials } from "@/lib/testimonialsData";
-import styles from "@/app/(professional)/home.module.css";
-import pageStyles from "@/app/(professional)/HomePage.module.css";
 import JsonLd from "@/app/components/JsonLd";
 import { siteGraph } from "@/lib/seo/schema";
-import { ABOUT_PORTRAIT_SRC } from "@/lib/aboutFacts";
+import { About, Closing, Hero, Process, RecentWork, Sessions } from "@/app/components/public-site/Sections";
+import { getHomepagePhotos } from "@/app/components/public-site/homepagePhotos";
 
 export const revalidate = 3600;
 
@@ -37,7 +15,7 @@ const description =
   "Graduation and couples photographer in San Francisco and the Bay Area, plus family and maternity sessions. Guided posing and transparent pricing.";
 // 1200x630 crop for link previews (iMessage, Instagram, Facebook, X).
 const SOCIAL_IMAGE = "/images/about/chris-solorzano-sunset-beach-og.jpg";
-const HOME_ABOUT_PORTRAIT = ABOUT_PORTRAIT_SRC;
+
 
 export const metadata: Metadata = buildPageMetadata({
   title: PAGE_TITLE,
@@ -56,64 +34,11 @@ export const metadata: Metadata = buildPageMetadata({
   image: { url: SOCIAL_IMAGE, width: 1200, height: 630, alt: "San Francisco photographer Chris Solorzano" },
 });
 
-const COLOR_VARS = {
-  "--home-ink": C.ink,
-  "--home-muted": C.muted,
-  "--home-dim": C.mutedSoft,
-  "--home-page": C.proPage,
-  "--home-paper": C.white,
-  "--home-surface": C.proAccentSoft,
-  "--home-accent": C.proAccent,
-  "--home-accent-dark": C.proAccentDark,
-  "--home-accent-soft": C.proAccentSoft,
-  "--home-border": C.proBorder,
-  "--home-shadow": C.proShadow,
-  "--home-film": C.proFilmEdge,
-  "--home-shadow-lg": C.shadowWarmLg,
-} as CSSProperties;
-
-async function getHomepageTestimonials() {
-  try {
-    return await getFeaturedTestimonials(12);
-  } catch (error) {
-    console.error("Failed to load featured homepage testimonials", error);
-    return [];
-  }
-}
-
 export default async function ProfessionalHomePage() {
-  const [{ images }, settings, posts, featuredTestimonials, servicesByPostId] = await Promise.all([
-    getPortfolioData(),
-    getSiteSettings(),
-    getBlogPostSummaries("professional"),
-    getHomepageTestimonials(),
-    getJournalServicesByPostId(),
-  ]);
-  const home = resolveHomepageImages(settings, images, HOME_ABOUT_PORTRAIT);
-  const featuredSessions = buildFeaturedSessions(posts, images, 2, {
-    categorize: (post) =>
-      resolvePostCategories(post, servicesByPostId[String(post.id)] ?? null).map((category) => category.slug),
-    pinnedSlugs: {
-      grads: settings[FEATURED_SESSION_SETTING_KEYS.grads],
-      couples: settings[FEATURED_SESSION_SETTING_KEYS.couples],
-    },
-  });
-
-  return (
-    <main className={`${styles.page} ${pageStyles.fullBleed}`} style={COLOR_VARS}>
-      {/* The site's entity graph lives here: the business, the photographer,
-          and the website, each with the stable @id every other page cites. */}
-      <JsonLd data={siteGraph(home.heroPrimary.image_url)} />
-      <HomeHero slides={home.heroSlides} />
-      <HomeServices
-        cardGrads={home.cardGrads}
-        cardCouples={home.cardCouples}
-        cardPortrait={home.cardPortrait}
-      />
-      <HomeFeaturedWork images={home.storyImages} featuredSessions={featuredSessions} />
-      <HomeAboutExperience aboutPortrait={home.aboutPortrait} />
-      <HomeTestimonials testimonials={pickBalancedTestimonials(featuredTestimonials, 3)} />
-      <HomeFinalCTA image={home.finalCta} />
-    </main>
-  );
+  const { photos, portrait, featured, closing } = await getHomepagePhotos();
+  return <main className="editorial-home">
+    <JsonLd data={siteGraph(photos.hero.src)} />
+    <Hero photos={photos} /><Sessions photos={photos} /><RecentWork photos={photos} featured={featured} />
+    <About portrait={portrait} /><Process /><Closing photos={photos} image={closing} />
+  </main>;
 }

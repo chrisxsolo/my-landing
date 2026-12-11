@@ -179,8 +179,8 @@ export default async function ProfessionalBlogPostPage({ params }: Props) {
 
       {/* ── COVER IMAGE ── */}
       {post.cover_image_url && (
-        <div style={{ padding: "0 20px 80px", maxWidth: 1400, margin: "0 auto" }}>
-          <div style={{ position: "relative", overflow: "hidden", maxHeight: 780, aspectRatio: "4/3" }}>
+        <div className="slug-cover" style={{ padding: "0 20px 80px", maxWidth: 1400, margin: "0 auto" }}>
+          <div className="slug-cover-frame" style={{ position: "relative", overflow: "hidden", maxHeight: 780, aspectRatio: "4/3" }}>
             {/* The cover is the page's largest paint: preloaded, high priority,
                 and a lighter encode on phones (see LcpPhoto). */}
             <LcpPhoto

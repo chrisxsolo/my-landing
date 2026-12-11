@@ -27,7 +27,7 @@ import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
-import { getPortfolioData } from "@/lib/professionalData";
+import { FALLBACK_CATEGORIES, getPortfolioData } from "@/lib/professionalData";
 import { getPortfolioSchoolsByUrl } from "@/lib/pagePhotos/publicPages";
 import {
   getFeaturedTestimonials,
@@ -43,7 +43,7 @@ import CaseStudies from "@/app/(professional)/portfolio/_components/CaseStudies"
 import PortfolioCtaPair from "@/app/(professional)/portfolio/_components/PortfolioCtaPair";
 import styles from "@/app/(professional)/portfolio/Portfolio.module.css";
 import ContentEventBeacon from "@/app/components/ContentEventBeacon";
-import { COUPLES_CATEGORY_SLUG, COUPLES_PORTFOLIO_PATH } from "@/lib/couplesRoutes";
+import { COUPLES_CATEGORY_SLUG } from "@/lib/couplesRoutes";
 import JsonLd from "@/app/components/JsonLd";
 import { personRef, webPageEntity } from "@/lib/seo/schema";
 
@@ -72,17 +72,18 @@ export default async function PortfolioPage({
   // ── DATA FETCHING ───────────────────────────────────────────────────────────
   // categories → the filter tabs (All, Grads, Families, etc.) from Supabase
   // images     → all portfolio photos from Supabase (featured-first, sort_order)
-  const [{ categories, images: rawImages }, schoolsByUrl] = await Promise.all([
+  const [{ categories: storedCategories, images: rawImages }, schoolsByUrl] = await Promise.all([
     getPortfolioData(),
     getPortfolioSchoolsByUrl(),
   ]);
+  const categories = storedCategories.some((category) => category.slug === COUPLES_CATEGORY_SLUG)
+    ? storedCategories
+    : [...storedCategories, ...FALLBACK_CATEGORIES.filter((category) => category.slug === COUPLES_CATEGORY_SLUG)];
   // School chips use the same resolved school as the /grads pages (photo tag,
   // then Content Engine session, then a single school named in the caption).
   const images = rawImages.map((img) => ({ ...img, school: schoolsByUrl[img.image_url] ?? null }));
   const params = await searchParams;
   const requestedCategory = params.category;
-  // Couples has its own landing page; keep old filter links working.
-  if (requestedCategory === COUPLES_CATEGORY_SLUG) redirect(COUPLES_PORTFOLIO_PATH);
   const selected = categories.find((category) => category.slug === requestedCategory);
   if (requestedCategory && !selected) redirect("/portfolio");
   const selectedCategory = selected?.slug;
@@ -188,20 +189,13 @@ export default async function PortfolioPage({
               {categories.map((cat) => (
                 <Link
                   key={cat.slug}
-                  href={cat.slug === COUPLES_CATEGORY_SLUG ? COUPLES_PORTFOLIO_PATH : `/portfolio?category=${cat.slug}`}
+                  href={`/portfolio?category=${cat.slug}`}
                   className={styles.portFilterLink}
                   aria-current={selectedCategory === cat.slug ? "page" : undefined}
                 >
                   {cat.name}
                 </Link>
               ))}
-              {/* The couples portfolio is its own page, so its tab must not
-                  depend on a couples row existing in portfolio_categories. */}
-              {categories.some((cat) => cat.slug === COUPLES_CATEGORY_SLUG) ? null : (
-                <Link href={COUPLES_PORTFOLIO_PATH} className={styles.portFilterLink}>
-                  Couples
-                </Link>
-              )}
             </nav>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import ContactClient from "./ContactClient";
 import ContactStyles from "./ContactStyles";
+import draftPhotos from "@/app/components/public-site/photos.json";
 import { BOOKING_POLICY } from "@/lib/pricingCatalog";
 import JsonLd from "@/app/components/JsonLd";
 import { webPageEntity } from "@/lib/seo/schema";
@@ -13,8 +14,7 @@ const PAGE_TITLE = "Book a Bay Area Photography Session";
 const SOCIAL_TITLE = `${PAGE_TITLE} | SoloXSnaps`;
 const DESCRIPTION =
   "Inquire about graduation, couples, family, and event photography in the Bay Area. Send Chris Solorzano your date, location, and session type — most replies within 24 hours.";
-const CONTACT_IMAGE =
-  "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/champagne-popping.jpg";
+const CONTACT_IMAGE = draftPhotos.contactCouples;
 const EXPECTATIONS = [
   "Guided posing — no awkward standing around",
   "Fast, clear communication",
@@ -108,8 +108,8 @@ export default function ContactPage() {
         </div>
         <div className="contact-hero-media">
           <OptimizedPhoto
-            src={CONTACT_IMAGE}
-            alt="Graduate celebrating during a Bay Area portrait session by Chris Solorzano"
+            src={CONTACT_IMAGE.src}
+            alt={CONTACT_IMAGE.alt}
             sizes="(max-width: 920px) 90vw, 360px"
             priority
             quality={90}

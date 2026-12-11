@@ -1,0 +1,23 @@
+/* Image-led sections use their source proportions rather than shallow crop windows. */
+.responsive :is([class*="contact-hero-media"], [class*="about-portrait-wrap"]) {
+  min-height: 0; height: auto; display: flex; align-items: center; justify-content: center;
+}
+.responsive :is([class*="contact-hero-media"], [class*="about-portrait-wrap"]) img {
+  position: relative !important; inset: auto !important; width: 100% !important; height: auto !important;
+  object-fit: contain !important;
+}
+.responsive main { overflow-wrap: break-word; }
+@media (max-width: 540px) {
+  .responsive main [class*="pricingInfoGrid"] { gap: 16px; padding-top: 24px; }
+  .responsive main [class*="pricingInfoCard"] { padding: 16px 0; }
+}
+/* The header is in normal flow, so articles no longer need fixed-nav clearance. */
+.responsive :global(.fg-crumbs) { padding-top: 28px; }
+.responsive :global(.fg-crumbs) + :global(.fg-hero) { padding-top: 28px !important; }
+.responsive :global(.slug-cover) { padding-bottom: clamp(32px, 5vw, 64px) !important; }
+.responsive :global(.slug-cover-frame) { display: flex; justify-content: center; max-height: none !important; aspect-ratio: auto !important; }
+.responsive :global(.slug-cover-frame) picture { display: flex; justify-content: center; width: 100%; }
+.responsive :global(.slug-cover-frame) img { position: relative !important; inset: auto !important; width: auto !important; height: auto !important; max-width: 100%; max-height: min(780px, 85svh); object-fit: contain !important; }
+@media (max-width: 600px) {
+  .responsive :global(.blog-filter-pills) { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; mask-image: none; -webkit-mask-image: none; }
+}

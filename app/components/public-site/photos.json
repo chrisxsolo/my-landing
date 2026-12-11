@@ -1,0 +1,46 @@
+{
+  "hero": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/engine/05e56516-4696-4032-a738-bcbf5d6887ac/f09317f0-0e6e-44ac-8cff-37b26ccbaa39/6c351a4772b2fb5184a00acf17f7c5a51eb1e2066e48fc7d0997e920b6044655.jpg",
+    "alt": "Connie and Nate embrace nose-to-nose in a grassy meadow at Crissy Field during golden hour, the Golden Gate Bridge glowing amber behind them. She wears a white longline cardigan over a light blue dress; he wears a tan jacket."
+  },
+  "graduation": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/engine/051aa232-c30e-468b-b9ff-3aa3be136e7b/8322bb48-7a5c-4db3-98fa-b91e369a8209/061337336752c3bd04346a0acced5f15da71c2febcc60584ff0198b2a2172b3e.jpg",
+    "alt": "Kim stands in front of Sather Gate in a full navy graduation gown and Berkeley sash, smiling at camera during soft golden-hour light with the ornate teal metalwork arch filling the background."
+  },
+  "couples": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/engine/05e56516-4696-4032-a738-bcbf5d6887ac/827f039c-f137-4f7d-bb2c-a8745882b954/20f120d381c23b81b332887617b3ca2aeae128afc46f4e80a84cf161ac309502.jpg",
+    "alt": "Nate lifts Connie on a sandy path at Crissy Field during golden hour, both laughing nose-to-nose, she in a white midi dress and fuzzy white jacket, he in a tan wool coat and black pants, with the Golden Gate Bridge glowing behind them."
+  },
+  "families": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/portfolio/1775961285195.jpg",
+    "alt": "Bay Area family portrait of parents in cream tops holding their smiling toddler son on a sandy beach with coastal bluffs."
+  },
+  "weddings": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/engine/b576ce42-b8f2-4fe9-827a-8e370aabf726/be18f039-096a-4064-960d-cdf19d5d7a6a/c7c681590d48cde6ef457eae6aad0c7d4e477d2d5736ee5fe0ccc5bd08399870.jpg",
+    "alt": "Couple in wedding attire holding hands on the sandy beach at Shark Fin Cove during golden hour, bride raising bouquet overhead with a joyful laugh as dramatic sea stacks and crashing waves fill the background."
+  },
+  "recentGrad": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/portfolio/1775957848904.jpeg",
+    "alt": "Golden Hour Palace of Fine Arts"
+  },
+  "recentCouples": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/engine/05e56516-4696-4032-a738-bcbf5d6887ac/37183323-cb94-4cb8-acac-fae72631cb23/14cfb48bee488f2bd7839d75ee86da1090067fadfaa50a070adea77f569771ac.jpg",
+    "alt": "Connie and Nate walk hand-in-hand along a gravel path at Crissy Field during golden hour, laughing and looking at each other, with the Golden Gate Bridge glowing in warm sunset light behind them."
+  },
+  "recentFamily": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/portfolio/1775961294766.jpg",
+    "alt": "Bay Area family portrait of parents in cream sweaters kneeling on a grassy bluff, dad holding toddler daughter, ocean behind."
+  },
+  "recentWedding": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/engine/b576ce42-b8f2-4fe9-827a-8e370aabf726/4785c89c-d30e-4b96-b1f3-0ca88ec1901f/2ef3e1f2582695cebc48678be0b69787c66cbf066da7ed0f5cabd904ed282df2.jpg",
+    "alt": "A couple shares a kiss on the sandy beach at Shark Fin Cove during golden hour, framed by dramatic sea stacks and ocean waves. She wears a flowing white gown, he wears a dark suit."
+  },
+  "contactCouples": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/engine/41d5087b-434f-4f5a-83ba-4bfbface37ac/014e4e1b-c821-4d50-83a5-1a04cdd1064c/6bec3e5be5e92124bf762994403332a351d23532fd6b527273dda5f55458fb84.jpg",
+    "alt": "A couple shares a laughing piggyback ride at Mori Point, with the Pacific Ocean and coastline behind them at golden hour."
+  },
+  "couplesPricing": {
+    "src": "https://dmtslzwglpezympptqls.supabase.co/storage/v1/object/public/grad-photos/engine/bbb8e1c5-6aca-4f22-98b6-b505c8a0676f/32b5ec09-3005-4dc4-b00c-8deb7c53af08/983de18d0d58fa71d8630725da1b82a65b979d6e0839d146251520209b41aef0.jpg",
+    "alt": "A couple laughs together along the cypress-lined garden path at Montalvo Arts Center."
+  }
+}

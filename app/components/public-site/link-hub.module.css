@@ -1,0 +1,15 @@
+.hub [class*="root"] {
+  --page: var(--draft-paper) !important; --page-alt: var(--draft-soft) !important;
+  --ink: var(--draft-ink) !important; --body: var(--draft-copy) !important;
+  --muted: var(--draft-muted) !important; --clay: var(--draft-ink) !important;
+  --clay-deep: var(--draft-copy) !important; --edge: var(--draft-line) !important;
+  --font-links-display: var(--font-editorial);
+}
+.hub [class*="glow"], .hub [class*="squiggle"] { display: none; }
+.hub [class*="column"] { max-width: 600px; padding-top: 45px; }
+.hub [class*="headline"] { font-size: 45px !important; margin: 28px 0 20px !important; }
+.hub [class*="handle"] { font-size: 32px !important; }
+.hub [class*="label"] { font-family: var(--font-editorial), Georgia, serif; font-size: 25px; font-weight: 400; }
+.hub [class*="hero"] img { animation: none; }
+.hub [class*="primary"]::after { display: none; }
+@media(max-width:700px) { .hub [class*="column"] { padding-top: 20px; } .hub [class*="headline"] { font-size: 37px !important; } }
