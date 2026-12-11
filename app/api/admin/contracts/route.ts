@@ -22,7 +22,7 @@ const createSchema = z.object({
 
 export function GET(req: NextRequest) {
   return adminInvoiceRoute(req, async ({ db, today }) => {
-    const [records, invoices] = await Promise.all([listContractRecords(db), db.from(INVOICES_TABLE).select("id,invoice_number")]);
+    const [records, invoices] = await Promise.all([listContractRecords(db), db.from(INVOICES_TABLE).select("id,invoice_number").is("deleted_at", null)]);
     if (invoices.error) throwContractError("load invoice numbers", invoices.error);
     const numbers = new Map((invoices.data ?? []).map((row) => [row.id as string, row.invoice_number as number]));
     const contracts = records.map((record) => summarizeContract(record, today, numbers));

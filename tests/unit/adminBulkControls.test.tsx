@@ -104,7 +104,7 @@ it("invoice selection does not open the editor and search clears it", () => {
   render(<InvoiceDashboard {...callbacks} invoices={[invoice]} metrics={{ outstandingCents: 0, overdueCents: 0, receivedThisMonthCents: 0, awaitingPayment: 0, overdue: 0, drafts: 1 }} exportUrl="/export" />);
   fireEvent.click(screen.getByLabelText("Select invoice #12 for Alice"));
   expect(callbacks.onOpen).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Delete drafts (1)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Delete drafts / voided (1)" })).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Search invoices"), { target: { value: "nobody" } });
   expect(screen.queryByText("1 selected")).toBeNull();
 });
@@ -114,7 +114,7 @@ it("signed contracts cannot be selected for bulk deletion or voiding", () => {
   render(<ContractDashboard {...callbacks} onTemplates={vi.fn()} contracts={[contract]} metrics={{ drafts: 0, awaiting: 0, needsCountersignature: 0, signed: 1 }} />);
   fireEvent.click(screen.getByLabelText("Select contract #15 for Alice"));
   expect((screen.getByRole("button", { name: "Void unsigned contracts (0)" }) as HTMLButtonElement).disabled).toBe(true);
-  expect((screen.getByRole("button", { name: "Delete drafts (0)" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Delete drafts / voided (0)" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("gallery selection is outside its editor link and keyboard accessible", () => {

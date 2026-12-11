@@ -45,7 +45,7 @@ async function signaturesFor(db: SupabaseClient, ids: readonly string[], columns
 }
 
 export async function loadContractRecord(db: SupabaseClient, id: string): Promise<ContractRecord | null> {
-  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").eq("id", id).maybeSingle<ContractRow>();
+  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").is("deleted_at", null).eq("id", id).maybeSingle<ContractRow>();
   if (error) throwContractError("load contract", error);
   if (!data) return null;
   return { contract: data, signatures: (await signaturesFor(db, [id], "*")).get(id) ?? [] };
@@ -59,20 +59,20 @@ async function toRecords(db: SupabaseClient, contracts: readonly ContractRow[]):
 
 /** Every contract, newest first, real ones ahead of practice so a rehearsal can never push a real contract out of the read. */
 export async function listContractRecords(db: SupabaseClient): Promise<ContractRecord[]> {
-  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").order("is_practice", { ascending: true }).order("created_at", { ascending: false }).limit(MAX_CONTRACTS);
+  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").is("deleted_at", null).order("is_practice", { ascending: true }).order("created_at", { ascending: false }).limit(MAX_CONTRACTS);
   if (error) throwContractError("list contracts", error);
   return toRecords(db, (data ?? []) as ContractRow[]);
 }
 
 export async function listContractsForInquiry(db: SupabaseClient, inquiryId: number): Promise<ContractRecord[]> {
-  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").eq("inquiry_id", inquiryId).order("created_at", { ascending: false });
+  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").is("deleted_at", null).eq("inquiry_id", inquiryId).order("created_at", { ascending: false });
   if (error) throwContractError("list contracts for booking", error);
   return toRecords(db, (data ?? []) as ContractRow[]);
 }
 
 /** The issued, real contracts addressed to one client email that have not been replaced, newest first. `emailPattern` is an escaped ILIKE literal. */
 export async function listIssuedContractsForClient(db: SupabaseClient, emailPattern: string): Promise<ContractRow[]> {
-  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").eq("is_practice", false).eq("status", "sent").is("superseded_by_id", null)
+  const { data, error } = await db.from(CONTRACTS_TABLE).select("*").is("deleted_at", null).eq("is_practice", false).eq("status", "sent").is("superseded_by_id", null)
     .ilike("client_email", emailPattern).order("created_at", { ascending: false }).limit(MAX_CLIENT_DOCUMENTS);
   if (error) throwContractError("list client contracts", error);
   return (data ?? []) as ContractRow[];
@@ -129,10 +129,10 @@ export async function rotateContractLink(db: SupabaseClient, id: string): Promis
   if (error) throwContractError("replace contract link", error);
 }
 
-/** Only a draft that was never sent can be deleted; the database refuses anything else. */
-export async function deleteDraftContract(db: SupabaseClient, id: string): Promise<void> {
-  const { error } = await db.from(CONTRACTS_TABLE).delete().eq("id", id).eq("status", "draft");
-  if (error) throwContractError("delete draft contract", error);
+/** Deletes unsent drafts; removes voided documents while retaining their audit records. */
+export async function deleteContractDocument(db: SupabaseClient, id: string): Promise<void> {
+  const { error } = await db.rpc("delete_contract_document", { p_id: id });
+  if (error) throwContractError("delete contract", error);
 }
 
 export async function recordContractView(db: SupabaseClient, id: string, ip: string): Promise<void> {

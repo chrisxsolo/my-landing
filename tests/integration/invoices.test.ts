@@ -14,7 +14,7 @@ import { attachInvoicePayment, recordInvoicePayment, reverseInvoicePayment } fro
 import { retainerSchedule } from "@/lib/invoices/schedule";
 import { loadInvoiceSettings, saveInvoiceSettings } from "@/lib/invoices/settings";
 import {
-  deleteDraftInvoice, issueInvoice, loadInvoiceEmails, loadInvoiceEvents, loadInvoiceRecord, loadUnattachedPayments, recordInvoiceView,
+  deleteInvoiceDocument, issueInvoice, loadInvoiceEmails, loadInvoiceEvents, loadInvoiceRecord, loadUnattachedPayments, recordInvoiceView,
   rotateInvoiceLink, saveInvoice, voidInvoice,
 } from "@/lib/invoices/store";
 import type { InvoiceContent, InvoiceItemInput, InvoiceRecord, RecordPaymentInput } from "@/lib/invoices/types";
@@ -243,15 +243,15 @@ describe("payments", () => {
 });
 
 describe("what cannot be undone or reached", () => {
-  it("deletes a draft, never an invoice that was sent", async () => {
+  it("deletes drafts and voided invoices, but refuses active issued invoices", async () => {
     const draft = await saveInvoice(service, null, 0, content());
-    await deleteDraftInvoice(service, draft.id);
+    await deleteInvoiceDocument(service, draft.id);
     expect(await loadInvoiceRecord(service, draft.id)).toBeNull();
     const record = await issued();
-    await expect(deleteDraftInvoice(service, record.invoice.id)).rejects.toSatisfy((error) => code(error) === "invoice_issued_cannot_be_deleted");
+    await expect(deleteInvoiceDocument(service, record.invoice.id)).rejects.toSatisfy((error) => code(error) === "invoice_issued_cannot_be_deleted");
     await voidInvoice(service, record.invoice.id, "Sent to the wrong client");
-    await expect(deleteDraftInvoice(service, record.invoice.id)).rejects.toSatisfy((error) => code(error) === "invoice_issued_cannot_be_deleted");
-    expect((await loadInvoiceRecord(service, record.invoice.id))?.invoice).toMatchObject({ status: "void", void_reason: "Sent to the wrong client" });
+    await deleteInvoiceDocument(service, record.invoice.id);
+    expect(await loadInvoiceRecord(service, record.invoice.id)).toBeNull();
   });
 
   it("keeps the history append-only, even for the server's own key", async () => {

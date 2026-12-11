@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { pickTemplate, templateFields } from "../contracts/create";
 import { CONTRACTS_TABLE } from "../contracts/constants";
-import { createPracticeContract, deleteDraftContract, voidContract } from "../contracts/store";
+import { createPracticeContract, deleteContractDocument, voidContract } from "../contracts/store";
 import type { ContractFieldsInput, ContractRow } from "../contracts/types";
 import { INVOICES_TABLE, INVOICE_PRACTICE_PAYMENTS_TABLE } from "../invoices/constants";
 import { addCalendarDays } from "../invoices/deadlinePresets";
@@ -15,7 +15,7 @@ import { blankInvoice } from "../invoices/fromDraft";
 import { formatCents } from "../invoices/money";
 import { reverseInvoicePayment } from "../invoices/payments";
 import { retainerSchedule } from "../invoices/schedule";
-import { createPracticeInvoice, deleteDraftInvoice, voidInvoice } from "../invoices/store";
+import { createPracticeInvoice, deleteInvoiceDocument, voidInvoice } from "../invoices/store";
 import type { InvoiceContent, InvoiceFieldsInput, InvoiceRow } from "../invoices/types";
 import {
   PRACTICE_CLIENT_NAME, PRACTICE_FINAL_DUE_DAYS, PRACTICE_FIRST_DUE_DAYS, PRACTICE_ITEM_NAME, PRACTICE_RESET_REASON,
@@ -84,7 +84,7 @@ export function lockPracticeContractFields(fields: ContractFieldsInput, stored: 
 }
 
 async function practiceRows(db: SupabaseClient, table: string, numberColumn: string): Promise<PracticeDocumentSummary[]> {
-  const { data, error } = await db.from(table).select(`id,${numberColumn},status,created_at,client_email`).eq("is_practice", true)
+  const { data, error } = await db.from(table).select(`id,${numberColumn},status,created_at,client_email`).eq("is_practice", true).is("deleted_at", null)
     .order("created_at", { ascending: false }).limit(LIST_LIMIT);
   if (error) throwInvoiceError("list practice documents", error);
   return ((data ?? []) as unknown as Record<string, unknown>[]).map((row) => ({
@@ -130,7 +130,7 @@ async function activePracticePaymentIds(db: SupabaseClient, invoiceId: string): 
 
 async function clearInvoice(db: SupabaseClient, row: PracticeDocumentSummary): Promise<"deleted" | "voided" | "kept"> {
   if (row.status === "void") return "kept";
-  if (row.status === "draft") { await deleteDraftInvoice(db, row.id); return "deleted"; }
+  if (row.status === "draft") { await deleteInvoiceDocument(db, row.id); return "deleted"; }
   for (const paymentId of await activePracticePaymentIds(db, row.id)) await reverseInvoicePayment(db, row.id, paymentId, PRACTICE_RESET_REASON, true);
   await voidInvoice(db, row.id, PRACTICE_RESET_REASON);
   return "voided";
@@ -138,7 +138,7 @@ async function clearInvoice(db: SupabaseClient, row: PracticeDocumentSummary): P
 
 async function clearContract(db: SupabaseClient, row: PracticeDocumentSummary): Promise<"deleted" | "voided" | "kept"> {
   if (row.status === "void") return "kept";
-  if (row.status === "draft") { await deleteDraftContract(db, row.id); return "deleted"; }
+  if (row.status === "draft") { await deleteContractDocument(db, row.id); return "deleted"; }
   await voidContract(db, row.id, PRACTICE_RESET_REASON);
   return "voided";
 }

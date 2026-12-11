@@ -19,9 +19,9 @@ export const invoiceBulkActions: BulkAction<InvoiceSummary>[] = [
     perform: (row, reason) => invoicesApi.voidInvoice(row.id, reason),
   },
   {
-    id: "delete", label: "Delete drafts", danger: true, confirmation: "DELETE",
-    description: "Permanently delete selected drafts that have never been issued. Issued invoices and invoices with payments or pending payment reports are skipped. This cannot be undone.",
-    eligible: row => row.status === "draft" && !row.sentAt && row.paidCents === 0 && row.pendingReports === 0,
+    id: "delete", label: "Delete drafts / voided", danger: true, confirmation: "DELETE",
+    description: "Delete unsent drafts and remove voided invoices from the workspace. Voided invoice history and payment records are retained. Pending reports on removed invoices are dismissed without recording money. Active issued invoices are skipped.",
+    eligible: row => row.status === "void" || row.status === "draft" && !row.sentAt && row.paidCents === 0 && row.pendingReports === 0,
     perform: row => invoicesApi.remove(row.id),
   },
 ];
@@ -34,9 +34,9 @@ export const contractBulkActions: BulkAction<ContractSummary>[] = [
     perform: (row, reason) => contractsApi.voidContract(row.id, reason),
   },
   {
-    id: "delete", label: "Delete drafts", danger: true, confirmation: "DELETE",
-    description: "Permanently delete selected contract drafts that have never been issued. Issued or signed contracts are skipped. This cannot be undone.",
-    eligible: row => row.status === "draft" && !row.sent_at && !row.signed_at,
+    id: "delete", label: "Delete drafts / voided", danger: true, confirmation: "DELETE",
+    description: "Delete unsent drafts and remove voided contracts from the workspace. Voided contract text, signatures and history are retained. Active issued contracts are skipped.",
+    eligible: row => row.status === "void" || row.status === "draft" && !row.sent_at && !row.signed_at,
     perform: row => contractsApi.remove(row.id),
   },
 ];

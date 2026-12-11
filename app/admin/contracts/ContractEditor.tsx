@@ -59,8 +59,8 @@ function useHandlers(editor: ContractEditorState, props: Props, open: Openers): 
     },
     voidContract: (reason) => void editor.act(() => contractsApi.voidContract(id, reason), "Contract voided"),
     remove: () => {
-      if (!window.confirm("Delete this draft? This cannot be undone.")) return;
-      contractsApi.remove(id).then(() => { showToast("Draft deleted"); onChanged(); onBack(); }, failed);
+      if (!window.confirm(editor.detail?.contract.status === "void" ? "Delete this voided contract from your workspace? Its history is retained for your records." : "Delete this draft? This cannot be undone.")) return;
+      contractsApi.remove(id).then(() => { showToast("Contract deleted"); onChanged(); onBack(); }, failed);
     },
   };
 }

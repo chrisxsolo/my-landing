@@ -49,7 +49,7 @@ const MESSAGES: Readonly<Record<string, { status: number; message: string }>> = 
   practice_invoice_no_ledger: { status: 409, message: "Real payments cannot be put on a practice invoice." },
   practice_payment_real_invoice: { status: 409, message: "Practice payments can only go on a practice invoice." },
   practice_recipient_mismatch: { status: 403, message: "A practice document only goes to your own connected Gmail address. Nothing was sent." },
-  invoice_issued_cannot_be_deleted: { status: 409, message: "An invoice that was sent cannot be deleted. Void it instead." },
+  invoice_issued_cannot_be_deleted: { status: 409, message: "Void this invoice before deleting it." },
 };
 
 export class InvoiceError extends Error {

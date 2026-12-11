@@ -1,7 +1,7 @@
 // GET    /api/admin/invoices/:id — the invoice, its standing, what blocks it, its history.
 // PUT    /api/admin/invoices/:id — replace its content (refused when the editor is stale).
 // POST   /api/admin/invoices/:id — recalculate a draft from its booking.
-// DELETE /api/admin/invoices/:id — delete a draft that was never sent.
+// DELETE /api/admin/invoices/:id — delete an unsent draft or remove a voided document.
 
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -11,7 +11,7 @@ import { InvoiceError } from "@/lib/invoices/errors";
 import { adminInvoiceRoute, parseInvoiceBody, placesForChecks, requireInvoiceRecord } from "@/lib/invoices/http";
 import { loadPaymentReports, reportsOr } from "@/lib/invoices/paymentReports";
 import { loadInvoiceSettings, paymentSettingsProblems } from "@/lib/invoices/settings";
-import { deleteDraftInvoice, loadInvoiceEmails, loadInvoiceEvents, loadUnattachedPayments, saveInvoice } from "@/lib/invoices/store";
+import { deleteInvoiceDocument, loadInvoiceEmails, loadInvoiceEvents, loadUnattachedPayments, saveInvoice } from "@/lib/invoices/store";
 import { invoiceSaveSchema } from "@/lib/invoices/types";
 import { lockPracticeInvoiceFields } from "@/lib/practice/documents";
 import { resolvePracticeInbox } from "@/lib/practice/inbox";
@@ -68,7 +68,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   const { id } = await params;
   return adminInvoiceRoute(req, async ({ db }) => {
     await requireInvoiceRecord(db, id);
-    await deleteDraftInvoice(db, id);
+    await deleteInvoiceDocument(db, id);
     return NextResponse.json({ ok: true });
   });
 }

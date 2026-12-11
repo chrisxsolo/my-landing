@@ -32,7 +32,7 @@ export async function loadClientResources(
     contractFilter.push(`invoice_id.in.(${invoiceIds.join(",")})`);
   const contracts = await db
     .from(CONTRACTS_TABLE)
-    .select("*")
+    .select("*").is("deleted_at", null)
     .or(contractFilter.join(","))
     .order("created_at", { ascending: false });
   if (contracts.error) throw contracts.error;

@@ -70,7 +70,7 @@ function MoreMenu({ detail, busy, dirty, ready, remindersEnabled, pdfUrl, on, on
         <Button small kind="quiet" className="text-left" disabled={busy || dirty} title={dirty ? "Save or discard your changes first" : undefined} onClick={on.duplicate}>Duplicate as a new draft</Button>
         {invoice.inquiry_id !== null && <a href={`/admin/conversation/${invoice.inquiry_id}`} className="rounded-full px-3 py-1 text-xs font-semibold" style={{ color: T.inkSoft }}>Open the booking</a>}
         {invoice.status === "sent" && <Button small kind="quiet" className="text-left" style={{ color: T.red }} disabled={busy} onClick={onVoid}>Void this invoice</Button>}
-        {draft && !invoice.sent_at && <Button small kind="quiet" className="text-left" style={{ color: T.red }} disabled={busy} onClick={on.remove}>Delete this draft</Button>}
+        {((draft && !invoice.sent_at) || invoice.status === "void") && <Button small kind="quiet" className="text-left" style={{ color: T.red }} disabled={busy} onClick={on.remove}>{invoice.status === "void" ? "Delete voided invoice" : "Delete this draft"}</Button>}
       </div>
     </details>
   );

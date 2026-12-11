@@ -25,6 +25,7 @@ function database(
     from: (table: string) => {
       const query = {
         select: () => query,
+        is: (...args: unknown[]) => { exclusions.push(args); return query; },
         or: (filter: string) => {
           filters.push(filter);
           return query;
@@ -80,6 +81,7 @@ it("loads only explicit booking and linked document IDs, with editor URLs and de
     "inquiry_id.eq.42,invoice_id.in.(invoice-id),contract_id.in.(contract-id),client_session_id.in.(session-id)",
   ]);
   expect(exclusions).toContainEqual(["status", "deleted"]);
+  expect(exclusions).toContainEqual(["deleted_at", null]);
   expect(result.invoices[0]).toMatchObject({
     label: "Invoice #24",
     status: "paid",

@@ -68,28 +68,28 @@ async function toRecords(db: SupabaseClient, invoices: readonly InvoiceRow[]): P
 }
 
 export async function loadInvoiceRecord(db: SupabaseClient, id: string): Promise<InvoiceRecord | null> {
-  const { data, error } = await db.from(INVOICES_TABLE).select("*").eq("id", id).maybeSingle<InvoiceRow>();
+  const { data, error } = await db.from(INVOICES_TABLE).select("*").is("deleted_at", null).eq("id", id).maybeSingle<InvoiceRow>();
   if (error) throwInvoiceError("load invoice", error);
   return data ? (await toRecords(db, [data]))[0] : null;
 }
 
 /** Every invoice, newest first, real ones ahead of practice so a rehearsal can never push a real invoice out of the read. */
 export async function listInvoiceRecords(db: SupabaseClient): Promise<InvoiceRecord[]> {
-  const { data, error } = await db.from(INVOICES_TABLE).select("*").order("is_practice", { ascending: true }).order("invoice_number", { ascending: false }).limit(MAX_INVOICES);
+  const { data, error } = await db.from(INVOICES_TABLE).select("*").is("deleted_at", null).order("is_practice", { ascending: true }).order("invoice_number", { ascending: false }).limit(MAX_INVOICES);
   if (error) throwInvoiceError("list invoices", error);
   return toRecords(db, (data ?? []) as InvoiceRow[]);
 }
 
 /** The invoices on one booking, newest first. */
 export async function listInvoicesForInquiry(db: SupabaseClient, inquiryId: number): Promise<InvoiceRecord[]> {
-  const { data, error } = await db.from(INVOICES_TABLE).select("*").eq("inquiry_id", inquiryId).order("invoice_number", { ascending: false });
+  const { data, error } = await db.from(INVOICES_TABLE).select("*").is("deleted_at", null).eq("inquiry_id", inquiryId).order("invoice_number", { ascending: false });
   if (error) throwInvoiceError("list booking invoices", error);
   return toRecords(db, (data ?? []) as InvoiceRow[]);
 }
 
 /** The issued, real invoices addressed to one client email, newest first. `emailPattern` is an escaped ILIKE literal. */
 export async function listIssuedInvoicesForClient(db: SupabaseClient, emailPattern: string): Promise<InvoiceRecord[]> {
-  const { data, error } = await db.from(INVOICES_TABLE).select("*").eq("is_practice", false).eq("status", "sent")
+  const { data, error } = await db.from(INVOICES_TABLE).select("*").is("deleted_at", null).eq("is_practice", false).eq("status", "sent")
     .ilike("client_email", emailPattern).order("invoice_number", { ascending: false }).limit(MAX_CLIENT_DOCUMENTS);
   if (error) throwInvoiceError("list client invoices", error);
   return toRecords(db, (data ?? []) as InvoiceRow[]);
@@ -134,10 +134,10 @@ export async function rotateInvoiceLink(db: SupabaseClient, id: string): Promise
   if (error) throwInvoiceError("replace invoice link", error);
 }
 
-/** Only a draft that was never sent can be deleted; the database refuses anything else. */
-export async function deleteDraftInvoice(db: SupabaseClient, id: string): Promise<void> {
-  const { error } = await db.from(INVOICES_TABLE).delete().eq("id", id);
-  if (error) throwInvoiceError("delete draft invoice", error);
+/** Deletes unsent drafts; removes voided documents while retaining their audit records. */
+export async function deleteInvoiceDocument(db: SupabaseClient, id: string): Promise<void> {
+  const { error } = await db.rpc("delete_invoice_document", { p_id: id });
+  if (error) throwInvoiceError("delete invoice", error);
 }
 
 export async function recordInvoiceView(db: SupabaseClient, id: string): Promise<void> {

@@ -42,7 +42,7 @@ function Metrics({ metrics }: { metrics: ContractMetrics }) {
   );
 }
 
-function Row({ row, onOpen, checked, disabled, onSelect, showToast }: { showToast: (message: string, ok?: boolean) => void; row: ContractSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
+function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }: { onChanged: () => void; showToast: (message: string, ok?: boolean) => void; row: ContractSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
   const wide = "hidden text-xs xl:block";
   return (
     <li><div className="flex items-center">
@@ -71,7 +71,7 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast }: { showToas
           <span>Created {shortDate(row.created_at)}</span><span>Sent {shortDate(row.sent_at)}</span><span>Signed {shortDate(row.signed_at)}</span>
         </span>
       </button>
-      </div><DocumentQuickActions type="contracts" id={row.id} email={row.client_email} canCopy={!["draft", "void", "declined", "superseded", "expired"].includes(row.status)} disabled={disabled} showToast={showToast} />
+      </div><DocumentQuickActions canDelete={row.status === "void"} onChanged={onChanged} type="contracts" id={row.id} email={row.client_email} canCopy={!["draft", "void", "declined", "superseded", "expired"].includes(row.status)} disabled={disabled} showToast={showToast} />
     </li>
   );
 }
@@ -142,7 +142,7 @@ export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplat
           label={row => `#${row.contract_number} · ${row.client_name || "No client"}`} onChanged={onChanged} showToast={showToast} />
         <ReminderReview type="contracts" selection={selection} eligible={row => !row.practice && ["sent", "viewed"].includes(row.status) && !row.signed_at} onChanged={onChanged} showToast={showToast} />
         <ListHeader />
-        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} showToast={showToast} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
+        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} onChanged={onChanged} showToast={showToast} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
           <p className="px-4 py-10 text-center text-sm" style={{ color: T.inkSoft, borderTop: `1px solid ${T.rowBorder}` }}>
             {contracts.length ? "No contracts match." : "No contracts yet. Start one from a booking, or a blank one."}
           </p>

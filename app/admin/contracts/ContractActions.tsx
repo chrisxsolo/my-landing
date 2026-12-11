@@ -69,7 +69,7 @@ function MoreMenu({ detail, dirty, busy, on, ask }: BarProps) {
         {contract.status === "sent" && <Button small kind="quiet" className={item} disabled={busy} onClick={on.rotateLink}>Replace client link</Button>}
         {contract.inquiry_id !== null && <a href={`/admin/conversation/${contract.inquiry_id}`} className="rounded-full px-3 py-1 text-xs font-semibold" style={{ color: T.inkSoft }}>Open the booking</a>}
         {!draft && contract.status !== "void" && <Button small kind="quiet" className={item} style={{ color: T.red }} disabled={busy} onClick={() => ask("void")}>Void this contract</Button>}
-        {draft && <Button small kind="quiet" className={item} style={{ color: T.red }} disabled={busy} onClick={on.remove}>Delete draft</Button>}
+        {(draft || contract.status === "void") && <Button small kind="quiet" className={item} style={{ color: T.red }} disabled={busy} onClick={on.remove}>{contract.status === "void" ? "Delete voided contract" : "Delete draft"}</Button>}
       </div>
     </details>
   );

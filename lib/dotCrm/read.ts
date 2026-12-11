@@ -37,8 +37,8 @@ export async function searchBookings(db: SupabaseClient, input: { field: "email"
 export async function bookingDetails(db: SupabaseClient, inquiryId: number) {
   const [booking, invoiceResult, contractResult] = await Promise.all([
     loadBooking(db, inquiryId),
-    db.from(INVOICES_TABLE).select("id,invoice_number,status,revision,total_cents,session_date,session_time,location,client_email").eq("inquiry_id", inquiryId).order("created_at", { ascending: false }).limit(25),
-    db.from(CONTRACTS_TABLE).select("id,contract_number,status,revision,invoice_id,session_date,client_email,review_reasons").eq("inquiry_id", inquiryId).order("created_at", { ascending: false }).limit(25),
+    db.from(INVOICES_TABLE).select("id,invoice_number,status,revision,total_cents,session_date,session_time,location,client_email").is("deleted_at", null).eq("inquiry_id", inquiryId).order("created_at", { ascending: false }).limit(25),
+    db.from(CONTRACTS_TABLE).select("id,contract_number,status,revision,invoice_id,session_date,client_email,review_reasons").is("deleted_at", null).eq("inquiry_id", inquiryId).order("created_at", { ascending: false }).limit(25),
   ]);
   return { booking, facts_are_unconfirmed: true,
     invoices: (checked(invoiceResult) ?? []).map((row) => ({ ...row, review_url: reviewLinks(row.id, "").invoice })),
@@ -58,7 +58,7 @@ export async function draftOptions(db: SupabaseClient) {
 export async function savedDraftDetails(db: SupabaseClient, invoiceId: string, contractId: string, today: string) {
   const [invoice, result, settings] = await Promise.all([
     loadInvoiceRecord(db, invoiceId),
-    db.from(CONTRACTS_TABLE).select("id,status,revision,invoice_id,variables,review_reasons,body,contract_number,client_name,client_email").eq("id", contractId).maybeSingle(),
+    db.from(CONTRACTS_TABLE).select("id,status,revision,invoice_id,variables,review_reasons,body,contract_number,client_name,client_email").is("deleted_at", null).eq("id", contractId).maybeSingle(),
     loadContractSettings(db),
   ]);
   const savedContract = checked(result);

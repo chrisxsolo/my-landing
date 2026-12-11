@@ -1,7 +1,7 @@
 // GET    /api/admin/contracts/:id — the contract, what blocks it, its signatures and history.
 // PUT    /api/admin/contracts/:id — replace a draft's content (refused when the editor is stale or the contract was sent).
 // POST   /api/admin/contracts/:id — read a draft's booking details again from its booking.
-// DELETE /api/admin/contracts/:id — delete a draft that was never sent.
+// DELETE /api/admin/contracts/:id — delete an unsent draft or remove a voided document.
 
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -11,7 +11,7 @@ import { refreshContractFromBooking } from "@/lib/contracts/create";
 import { requireContractRecord } from "@/lib/contracts/http";
 import { linkedInvoice } from "@/lib/contracts/issue";
 import { loadContractSettings } from "@/lib/contracts/settings";
-import { deleteDraftContract, loadContractEmails, loadContractEvents, saveContract } from "@/lib/contracts/store";
+import { deleteContractDocument, loadContractEmails, loadContractEvents, saveContract } from "@/lib/contracts/store";
 import { normalizeContractText } from "@/lib/contracts/template";
 import { contractSaveSchema } from "@/lib/contracts/types";
 import { adminInvoiceRoute, parseInvoiceBody } from "@/lib/invoices/http";
@@ -63,7 +63,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   const { id } = await params;
   return adminInvoiceRoute(req, async ({ db }) => {
     await requireContractRecord(db, id);
-    await deleteDraftContract(db, id);
+    await deleteContractDocument(db, id);
     return NextResponse.json({ ok: true });
   });
 }

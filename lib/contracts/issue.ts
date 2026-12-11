@@ -18,7 +18,7 @@ type LinkedInvoice = Pick<InvoiceRow, "id" | "invoice_number" | "total_cents" | 
 /** The invoice a contract is linked to, as far as the checks need it. A failed read is treated as no invoice. */
 export async function linkedInvoice(db: SupabaseClient, contract: Pick<ContractRow, "invoice_id">): Promise<LinkedInvoice | null> {
   if (!contract.invoice_id) return null;
-  const { data, error } = await db.from(INVOICES_TABLE).select("id,invoice_number,total_cents,status").eq("id", contract.invoice_id).maybeSingle<LinkedInvoice>();
+  const { data, error } = await db.from(INVOICES_TABLE).select("id,invoice_number,total_cents,status").is("deleted_at", null).eq("id", contract.invoice_id).maybeSingle<LinkedInvoice>();
   if (error) console.error("[contracts] linked invoice lookup failed:", error.message);
   return data ?? null;
 }

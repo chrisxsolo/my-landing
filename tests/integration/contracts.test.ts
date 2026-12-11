@@ -12,7 +12,7 @@ import { sha256Hex } from "@/lib/contracts/integrity";
 import { issueDraftContract } from "@/lib/contracts/issue";
 import { loadContractSettings, saveContractSettings } from "@/lib/contracts/settings";
 import { STARTER_TEMPLATE_BODY, STARTER_TEMPLATE_NAME } from "@/lib/contracts/starterTemplate";
-import { deleteDraftContract, loadContractEvents, loadContractRecord, recordContractView, rotateContractLink, saveContract } from "@/lib/contracts/store";
+import { deleteContractDocument, loadContractEvents, loadContractRecord, recordContractView, rotateContractLink, saveContract } from "@/lib/contracts/store";
 import { createTemplate, listTemplateVersions, listTemplates, setTemplateArchived, templateForService, updateTemplate } from "@/lib/contracts/templates";
 import type { ContractRecord } from "@/lib/contracts/types";
 
@@ -54,7 +54,7 @@ describe("drafts", () => {
     const again = await saveContract(service, record.contract.id, 1, fields({ client_name: "Ana S. Synthetic" }));
     expect(again.revision).toBe(2);
     expect(await failure(saveContract(service, record.contract.id, 1, fields()))).toBe("contract_conflict");
-    await deleteDraftContract(service, record.contract.id);
+    await deleteContractDocument(service, record.contract.id);
     expect(await loadContractRecord(service, record.contract.id)).toBeNull();
   });
 

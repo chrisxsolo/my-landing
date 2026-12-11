@@ -9,7 +9,7 @@ import type { InvoiceMetrics, InvoiceSummary } from "@/lib/invoices/adminView";
 import { formatLongDate } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";
 import { DASHBOARD_FILTERS, filterCounts, visibleInvoices, type DashboardFilter, type DashboardSort } from "./editorState";
-import { Button, inputClass, inputStyle, Notice, Panel, StatusChip } from "./ui";
+import { Button, inputClass, inputStyle, Panel, StatusChip } from "./ui";
 import { BulkToolbar, SelectionCheckbox } from "../bulk/BulkToolbar";
 import { useBulkSelection } from "../bulk/useBulkSelection";
 import { invoiceBulkActions } from "../bulk/actions";
@@ -17,6 +17,7 @@ import { invoiceBulkActions } from "../bulk/actions";
 import { useRememberedView } from "../views/useRememberedView";
 import { SavedViews } from "../views/SavedViews";
 import { ReminderReview } from "../bulk/ReminderReview";
+import { InvoiceListAlerts } from "./InvoiceListAlerts";
 import { DocumentQuickActions } from "../bulk/DocumentQuickActions";
 
 const SORTS: readonly { key: DashboardSort; label: string }[] = [
@@ -48,7 +49,7 @@ function Metrics({ metrics }: { metrics: InvoiceMetrics }) {
   );
 }
 
-function Row({ row, onOpen, checked, disabled, onSelect, showToast }: { showToast: (message: string, ok?: boolean) => void; row: InvoiceSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
+function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }: { onChanged: () => void; showToast: (message: string, ok?: boolean) => void; row: InvoiceSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
   const money = (cents: number, color: string = T.ink) => <span className="tabular-nums" style={{ fontFamily: T.mono, color }}>{formatCents(cents)}</span>;
   return (
     <li><div className="flex items-center">
@@ -78,26 +79,8 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast }: { showToas
           <span>Total {money(row.totalCents)}</span><span>Paid {money(row.paidCents)}</span><span>Owed {money(row.outstandingCents, row.overdueCents > 0 ? T.red : T.ink)}</span>
         </span>
       </button>
-      </div><DocumentQuickActions type="invoices" id={row.id} email={row.clientEmail} canCopy={!["draft", "void"].includes(row.status)} disabled={disabled} showToast={showToast} />
+      </div><DocumentQuickActions canDelete={row.status === "void"} onChanged={onChanged} type="invoices" id={row.id} email={row.clientEmail} canCopy={!["draft", "void"].includes(row.status)} disabled={disabled} showToast={showToast} />
     </li>
-  );
-}
-
-/** Client reports waiting for review. Its own block on purpose: these are claims, and none of the money figures above include them. */
-function ReportsToReview({ invoices, onOpen }: { invoices: InvoiceSummary[]; onOpen: (id: string) => void }) {
-  const waiting = invoices.filter((row) => row.pendingReports > 0);
-  if (!waiting.length) return null;
-  const count = waiting.reduce((total, row) => total + row.pendingReports, 0);
-  return (
-    <Notice tone="amber">
-      <p className="font-semibold">{count} client payment report{count === 1 ? "" : "s"} to review</p>
-      <p className="text-xs" style={{ color: T.inkSoft }}>Clients say they sent these. Nothing is counted as paid until you verify the money and record it.</p>
-      <ul className="mt-2 flex flex-wrap gap-2">
-        {waiting.map((row) => (
-          <li key={row.id}><Button small onClick={() => onOpen(row.id)}>#{row.number} · {row.clientName || "No client"}{row.pendingReports > 1 ? ` (${row.pendingReports})` : ""}</Button></li>
-        ))}
-      </ul>
-    </Notice>
   );
 }
 
@@ -147,7 +130,7 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
         </div>
       </div>
       <Metrics metrics={metrics} />
-      <ReportsToReview invoices={invoices} onOpen={onOpen} />
+      <InvoiceListAlerts invoices={invoices} onOpen={onOpen} onChanged={onChanged} showToast={showToast} />
       <Panel className="!p-0">
         <SavedViews state={remembered} presets={[{ name: "Unpaid invoices", value: { filter: "unpaid", query: "", sort: "due" } }, { name: "Overdue invoices", value: { filter: "overdue", query: "", sort: "due" } }]} />
         <div className="flex flex-wrap items-center gap-2 p-4">
@@ -170,7 +153,7 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
           label={row => `#${row.number} · ${row.clientName || "No client"}`} onChanged={onChanged} showToast={showToast} />
         <ReminderReview type="invoices" selection={selection} eligible={row => !row.practice && row.outstandingCents > 0 && row.pendingReports === 0 && !row.scheduleProblem} onChanged={onChanged} showToast={showToast} />
         <ListHeader />
-        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} showToast={showToast} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
+        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} onChanged={onChanged} showToast={showToast} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
           <p className="px-4 py-10 text-center text-sm" style={{ color: T.inkSoft, borderTop: `1px solid ${T.rowBorder}` }}>
             {invoices.length ? "No invoices match." : "No invoices yet. Start one from a booking, or a blank one."}
           </p>

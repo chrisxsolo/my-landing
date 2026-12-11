@@ -30,7 +30,7 @@ const MESSAGES: Readonly<Record<string, { status: number; message: string }>> = 
   contract_bad_role: { status: 400, message: "The signature request was not understood." },
   contract_draft_not_voidable: { status: 409, message: "A draft has not been sent. Delete it instead." },
   contract_void_needs_reason: { status: 400, message: "Say why the contract is being voided." },
-  contract_issued_cannot_be_deleted: { status: 409, message: "A contract that was sent cannot be deleted. Void it instead." },
+  contract_issued_cannot_be_deleted: { status: 409, message: "Void this contract before deleting it." },
   contract_not_completed: { status: 409, message: "This contract is not fully signed yet." },
 };
 

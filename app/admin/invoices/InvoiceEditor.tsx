@@ -57,8 +57,8 @@ function useHandlers(editor: InvoiceEditorState, props: Props, openEmail: (kind:
     },
     voidInvoice: (reason) => void editor.act(() => invoicesApi.voidInvoice(id, reason), "Invoice voided"),
     remove: () => {
-      if (!window.confirm("Delete this draft? This cannot be undone.")) return;
-      invoicesApi.remove(id).then(() => { showToast("Draft deleted"); onChanged(); onBack(); }, (failure: Error) => showToast(failure.message, false));
+      if (!window.confirm(editor.detail?.record.invoice.status === "void" ? "Delete this voided invoice from your workspace? Its history is retained for your records. Any pending payment reports will be dismissed without recording money." : "Delete this draft? This cannot be undone.")) return;
+      invoicesApi.remove(id).then(() => { showToast("Invoice deleted"); onChanged(); onBack(); }, (failure: Error) => showToast(failure.message, false));
     },
   };
 }
