@@ -49,11 +49,19 @@ function ContactFormFallback() {
 function ContactSidebar() {
   return (
     <aside className="contact-sidebar" aria-label="Booking details">
+      <div className="contact-hero-media">
+        <OptimizedPhoto
+          src={CONTACT_IMAGE.src}
+          alt={CONTACT_IMAGE.alt}
+          sizes={PUBLIC_PHOTO_SIZES.contact}
+          quality={90}
+        />
+      </div>
       <div className="contact-side-panel">
-        <p className="contact-kicker">Response time</p>
-        <h2>Usually within 24 hours.</h2>
+        <p className="contact-kicker">After you send</p>
+        <h2>Check your inbox.</h2>
         <p>
-          Most inquiries receive a response within 24 hours. You will get a copy of your responses,
+          You will get a copy of your responses,
           and graduation inquiries also receive the graduation guide.
         </p>
       </div>
@@ -92,29 +100,13 @@ export default function ContactPage() {
     <main className="contact-page">
       <ContactStyles />
       <JsonLd data={webPageEntity({ type: "ContactPage", name: PAGE_TITLE, description: DESCRIPTION, path: "/contact" })} />
-      <section className="contact-shell contact-hero">
+      <section className="contact-shell contact-intro">
         <div>
-          <p className="contact-kicker">Start the booking note</p>
-          <h1 className="contact-title">Tell me the date, location, and what this is for.</h1>
+          <p className="contact-kicker">Contact Chris</p>
+          <h1 className="contact-title">Plan your session.</h1>
           <p className="contact-copy">
-            Send the details and I will reply with availability, next steps, and
-            anything useful for your session.
+            Tell me what you have in mind. I usually reply within 24 hours with availability and next steps.
           </p>
-          <div className="contact-chip-row" aria-label="Available session categories">
-            <span className="contact-chip">Graduation</span>
-            <span className="contact-chip">Couples</span>
-            <span className="contact-chip">Family &amp; maternity</span>
-            <span className="contact-chip">Bay Area</span>
-          </div>
-        </div>
-        <div className="contact-hero-media">
-          <OptimizedPhoto
-            src={CONTACT_IMAGE.src}
-            alt={CONTACT_IMAGE.alt}
-            sizes={PUBLIC_PHOTO_SIZES.contact}
-            priority
-            quality={90}
-          />
         </div>
       </section>
 

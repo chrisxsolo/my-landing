@@ -45,53 +45,44 @@ export default function LocationFilters({
 }) {
   const active = activeFilterCount(filters);
   return (
-    <div className="loc-toolbar" data-reveal>
-      <div className="loc-toolbar-grid">
-        <div>
-          <label className="loc-label" htmlFor="loc-search">Search locations</label>
-          <div className="loc-search">
-            <span aria-hidden="true">🔎</span>
-            <input
-              id="loc-search"
-              type="search"
-              value={filters.query}
-              onChange={(e) => onChange({ ...filters, query: e.target.value })}
-              placeholder="Search Baker, beach, redwoods, SF, San Jose..."
-            />
+    <div className="loc-toolbar">
+      <label className="loc-label" htmlFor="loc-search">Search locations</label>
+      <div className="loc-search">
+        <input
+          id="loc-search"
+          type="search"
+          value={filters.query}
+          onChange={(e) => onChange({ ...filters, query: e.target.value })}
+          placeholder="Try a beach, city, or park…"
+        />
+      </div>
+      <details className="loc-options">
+        <summary>Filter and sort</summary>
+        <div className="loc-filters">
+          <FacetSelect id="loc-region" label="Region" allLabel="All locations" value={filters.region}
+            options={facets.regions} onChange={(region) => onChange({ ...filters, region })} />
+          <FacetSelect id="loc-env" label="Environment" allLabel="All environments" value={filters.environment}
+            options={facets.environments} onChange={(environment) => onChange({ ...filters, environment })} />
+          <FacetSelect id="loc-kind" label="Photography type" allLabel="All types" value={filters.kind}
+            options={facets.kinds} onChange={(kind) => onChange({ ...filters, kind })} />
+          {facets.lights.length > 0 ? (
+            <FacetSelect id="loc-light" label="Light" allLabel="Any light" value={filters.light}
+              options={facets.lights} onChange={(light) => onChange({ ...filters, light })} />
+          ) : null}
+          <div className="loc-select-wrap">
+            <label className="loc-label" htmlFor="loc-sort">Sort</label>
+            <select id="loc-sort" className="loc-select" value={sort} onChange={(e) => onSort(e.target.value as SortValue)}>
+              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
           </div>
         </div>
-        <div className="loc-count" aria-live="polite">
-          <p className="loc-count-label">Showing</p>
-          <p className="loc-count-num">{shown}</p>
-          <p className="loc-count-note">{active ? "matches" : "spots"}</p>
-        </div>
+      </details>
+      <div className="loc-filter-foot">
+        <p className="loc-active-note" role="status">
+          {shown} {shown === 1 ? "location" : "locations"}{active > 0 && " matching your filters"}
+        </p>
+        {active > 0 && <button type="button" className="loc-reset" onClick={onReset}>Clear filters</button>}
       </div>
-
-      <div className="loc-filters">
-        <FacetSelect id="loc-region" label="Region" allLabel="All locations" value={filters.region}
-          options={facets.regions} onChange={(region) => onChange({ ...filters, region })} />
-        <FacetSelect id="loc-env" label="Environment" allLabel="All environments" value={filters.environment}
-          options={facets.environments} onChange={(environment) => onChange({ ...filters, environment })} />
-        <FacetSelect id="loc-kind" label="Photography type" allLabel="All types" value={filters.kind}
-          options={facets.kinds} onChange={(kind) => onChange({ ...filters, kind })} />
-        {facets.lights.length > 0 ? (
-          <FacetSelect id="loc-light" label="Light" allLabel="Any light" value={filters.light}
-            options={facets.lights} onChange={(light) => onChange({ ...filters, light })} />
-        ) : null}
-        <div className="loc-select-wrap">
-          <label className="loc-label" htmlFor="loc-sort">Sort</label>
-          <select id="loc-sort" className="loc-select" value={sort} onChange={(e) => onSort(e.target.value as SortValue)}>
-            {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-        </div>
-      </div>
-
-      {active > 0 ? (
-        <div className="loc-filter-foot">
-          <p className="loc-active-note">{active} filter{active === 1 ? "" : "s"} on</p>
-          <button type="button" className="loc-reset" onClick={onReset}>Clear filters</button>
-        </div>
-      ) : null}
     </div>
   );
 }

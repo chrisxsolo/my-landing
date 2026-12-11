@@ -10,21 +10,15 @@ const CSS = `
     width: min(1180px, calc(100% - 48px));
     margin: 0 auto;
   }
-  .contact-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) 360px;
-    gap: 28px;
-    align-items: end;
-    padding: 70px 0 34px;
-  }
+  .contact-intro { padding: clamp(32px, 4vw, 60px) 0 24px; }
+  .contact-intro .contact-copy { max-width: 54ch; }
   .contact-kicker,
   .contact-label,
   .contact-input,
   .contact-select,
   .contact-textarea,
   .submit-btn,
-  .contact-link,
-  .contact-chip {
+  .contact-link {
     font-family: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     letter-spacing: 0;
   }
@@ -97,10 +91,10 @@ const CSS = `
   }
   .contact-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: clamp(24px, 5vw, 78px);
     align-items: start;
-    padding: 24px 0 110px;
+    padding: 0 0 90px;
   }
   .contact-form-panel,
   .contact-side-panel {
@@ -268,24 +262,6 @@ const CSS = `
     color: ${C.proAccent};
     font-weight: 700;
   }
-  .contact-chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 18px;
-  }
-  .contact-chip {
-    min-height: 34px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 11px;
-    border: 1px solid ${C.proBorder};
-    border-radius: 8px;
-    background: ${C.surface};
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 760;
-  }
   .booking-intent {
     margin: 0 0 24px;
     padding: 18px 20px;
@@ -374,7 +350,6 @@ const CSS = `
     min-height: 150px;
   }
   @media (max-width: 920px) {
-    .contact-hero,
     .contact-layout {
       grid-template-columns: 1fr;
     }
@@ -389,9 +364,6 @@ const CSS = `
     }
     .contact-shell {
       width: min(1180px, calc(100% - 36px));
-    }
-    .contact-hero {
-      padding-top: 48px;
     }
     .contact-title {
       font-size: 40px;

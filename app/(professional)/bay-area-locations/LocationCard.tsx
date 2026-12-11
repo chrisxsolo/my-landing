@@ -5,18 +5,6 @@ import type { PublicLocationCard } from "@/lib/locationLibrary/publicData";
 import { environmentLabel, regionLabel, sessionKindLabel } from "@/lib/locationLibrary/taxonomy";
 import { lightTagLabel } from "@/lib/photoConditions";
 
-const REGION_EMOJI: Record<string, string> = {
-  "south-bay": "🌇", "san-francisco": "🌉", "east-bay": "🌿", peninsula: "🌊", "north-bay": "🌲", coast: "🌊",
-};
-const ENV_EMOJI: Record<string, string> = {
-  beach: "🌊", garden: "🌸", forest: "🌲", architecture: "🏛️", waterfront: "⚓", campus: "🎓", historic: "🏛️",
-};
-
-function placeholderEmoji(location: PublicLocationCard): string {
-  const env = location.environments.find((e) => ENV_EMOJI[e]);
-  return env ? ENV_EMOJI[env] : REGION_EMOJI[location.region] ?? "📍";
-}
-
 export default function LocationCard({
   location, eager, onEnvironment, onLight,
 }: {
@@ -27,31 +15,17 @@ export default function LocationCard({
 }) {
   const region = regionLabel(location.region, true);
   return (
-    <article id={location.slug} className="loc-card" data-reveal>
-      <span className="loc-card-bar" />
-      <div className="loc-card-media">
-        {location.image_url ? (
-          <>
-            <OptimizedPhoto
-              src={location.image_url}
-              alt={location.image_alt}
-              sizes="(max-width: 760px) 100vw, 50vw"
-              loading={eager ? "eager" : "lazy"}
-            />
-            <div className="loc-card-overlay" />
-            <div className="loc-card-toptags">
-              <span className="loc-pill loc-pill--region">{region}</span>
-              <span className="loc-pill loc-pill--city">{location.city}</span>
-            </div>
-          </>
-        ) : (
-          <div className="loc-card-ph" aria-hidden="true">
-            <span>{placeholderEmoji(location)}</span>
-            <p>Photos coming soon</p>
-          </div>
-        )}
-      </div>
-
+    <article id={location.slug} className="loc-card">
+      {location.image_url && (
+        <div className="loc-card-media">
+          <OptimizedPhoto
+            src={location.image_url}
+            alt={location.image_alt}
+            sizes="(max-width: 760px) 100vw, 50vw"
+            loading={eager ? "eager" : "lazy"}
+          />
+        </div>
+      )}
       <div className="loc-card-body">
         <div className="loc-card-head">
           <div className="loc-card-head-main">
@@ -59,7 +33,7 @@ export default function LocationCard({
               {location.city}
               {location.neighborhood ? ` — ${location.neighborhood}` : ""}
             </p>
-            <h3 className="loc-card-title">{location.title}</h3>
+            <h2 className="loc-card-title">{location.title}</h2>
           </div>
           {location.best_time ? (
             <div className="loc-light">
