@@ -24,14 +24,12 @@ function Actions({ explore = false }: { explore?: boolean }) {
 export function Hero({ photos = defaults }: { photos?: SitePhotos }) {
   return <section className={styles.hero} aria-labelledby="hero-title">
     <div className={styles.heroPhoto}><OptimizedPhoto {...photos.hero} sizes={PUBLIC_PHOTO_SIZES.homeHero} objectPosition="center 28%" priority /></div>
-    <div className={styles.heroFade} />
     <div className={styles.heroContent}>
       <p className={styles.eyebrow}>San Francisco Bay Area photographer</p>
-      <h1 id="hero-title">Graduation, Couples,{" "}<br />and Lifestyle Photography</h1>
-      <p className={styles.heroCopy}>Bright, natural photography with guided posing{" "}<br className={styles.desktopBreak} />and a relaxed, personalized experience.</p>
+      <h1 id="hero-title">Graduation, couples, and lifestyle photography</h1>
+      <p className={styles.heroCopy}>Bright, natural photographs. I’ll guide you through posing so you can relax and enjoy your session.</p>
       <HeroActions />
     </div>
-    <span className={styles.heroCaption}>A little golden light. A lot of you.</span>
   </section>;
 }
 
@@ -45,8 +43,8 @@ const sessions = (photos: SitePhotos) => [
 export function Sessions({ photos = defaults }: { photos?: SitePhotos }) {
   return <section id="sessions" className={`${styles.section} ${styles.sessions}`} aria-labelledby="sessions-title">
     <div className={styles.sectionHeading}>
-      <div><p className={styles.eyebrow}>Photography sessions</p><h2 id="sessions-title">Choose Your Session</h2></div>
-      <p>From graduations to couples and families, each session is designed to capture your story in a natural and meaningful way.</p>
+      <h2 id="sessions-title">Choose your session</h2>
+      <Link prefetch={false} className={styles.textLink} href="/pricing">View all pricing <Arrow /></Link>
     </div>
     <div className={styles.sessionGrid}>{sessions(photos).map(({ title, copy, href, photo, position }) =>
       <Link prefetch={false} href={href} className={styles.sessionCard} key={title}>
@@ -69,7 +67,7 @@ export function RecentWork({ photos = defaults, featured = [] }: { photos?: Site
   const cards = recent(photos).map((card, index) => featured[index] ? { ...card, photo: { src: featured[index].imageUrl, alt: featured[index].imageAlt }, label: featured[index].title, kind: "Featured session", href: featured[index].href } : card);
   return <section id="work" className={`${styles.section} ${styles.work}`} aria-labelledby="work-title">
     <div className={styles.sectionHeading}>
-      <div><p className={styles.eyebrow}>Featured work</p><h2 id="work-title">Stories in the Light</h2></div>
+      <h2 id="work-title">Selected work</h2>
       <Link prefetch={false} className={styles.textLink} href="/portfolio">View portfolio <Arrow /></Link>
     </div>
     <div className={styles.workGrid}>{cards.map(({ photo, label, kind, href, position }) =>
