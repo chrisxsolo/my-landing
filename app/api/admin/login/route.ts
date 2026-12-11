@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/requireAdmin";
+import { rejectForeignWrite, requireAdmin } from "@/lib/requireAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -29,9 +29,15 @@ export function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  let body: { password?: string };
+  const denied = rejectForeignWrite(req);
+  if (denied) return denied;
+  let body: unknown;
   try { body = await req.json(); }
   catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }
+
+  if (!body || typeof body !== "object" || !("password" in body) || typeof body.password !== "string") {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
 
   const adminPassword = process.env.ADMIN_PASSWORD;
   const sessionSecret = process.env.ADMIN_SESSION_SECRET;
@@ -53,7 +59,9 @@ export async function POST(req: NextRequest) {
   return res;
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  const denied = rejectForeignWrite(req);
+  if (denied) return denied;
   const res = NextResponse.json({ ok: true });
   res.cookies.set(COOKIE_NAME, "", { ...COOKIE_OPTS, maxAge: 0 });
   return res;

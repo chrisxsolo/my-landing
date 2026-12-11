@@ -28,6 +28,10 @@ export default function robots(): MetadataRoute.Robots {
         // Private client documents, opened only with a signed link.
         "/invoice/",
         "/contract/",
+        "/booking/",
+        "/gallery/",
+        "/design-draft",
+        "/ux-review-temp",
       ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,

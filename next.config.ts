@@ -26,13 +26,14 @@ const CSP_MODE = "enforce" as CspMode;
 
 export function buildContentSecurityPolicy({ dev = false, enforce = CSP_MODE === "enforce" }: { dev?: boolean; enforce?: boolean } = {}): string {
   const galleryOrigin = galleryStorageOrigin(dev);
+  const testApi = dev && process.env.BROWSER_FIXTURES === "1" ? " http://127.0.0.1:55320" : "";
   return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     `img-src 'self' data: blob: https:${dev && galleryOrigin ? ` ${galleryOrigin}` : ""}`,
-    `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https://", "wss://")} https://va.vercel-scripts.com https://api.sunrise-sunset.org${galleryOrigin ? ` ${galleryOrigin}` : ""}`,
+    `connect-src 'self'${testApi} ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https://", "wss://")} https://va.vercel-scripts.com https://api.sunrise-sunset.org${galleryOrigin ? ` ${galleryOrigin}` : ""}`,
     "frame-src 'self'",
     "frame-ancestors 'self'",
     "object-src 'none'",
@@ -75,6 +76,7 @@ export const PRIVATE_DOCUMENT_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  ...(process.env.BROWSER_FIXTURES === "1" ? { devIndicators: false } : {}),
   // Keep local development output away from the default `.next` folder,
   // which has been getting into a corrupted state on this machine.
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
@@ -107,6 +109,9 @@ const nextConfig: NextConfig = {
       { source: "/(.*)", headers: SECURITY_HEADERS },
       // Later rules override earlier ones for the same header key on a matching path.
       { source: "/admin/:path*", headers: [{ key: "Permissions-Policy", value: ADMIN_PERMISSIONS_POLICY }] },
+      ...["booking", "api/booking", "admin", "api/admin", "api/client-sessions", "api/transcribe", "dashboard",
+        "auth", "api/auth", "login", "design-draft", "ux-review-temp", "api/client-document-recovery",
+      ].map(path => ({ source: `/${path}/:path*`, headers: PRIVATE_DOCUMENT_HEADERS })),
       { source: "/invoice/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
       { source: "/api/invoice/:path*", headers: PRIVATE_DOCUMENT_HEADERS },
       { source: "/contract/:path*", headers: PRIVATE_DOCUMENT_HEADERS },

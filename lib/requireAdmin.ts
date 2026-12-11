@@ -14,6 +14,16 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { isValidAdminSession } from "@/lib/adminAuthShared";
 
+/** Browsers supply Origin on unsafe requests. Keep cookie checks for all clients. */
+export function rejectForeignWrite(req: NextRequest): NextResponse | null {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return null;
+  const origin = req.headers.get("origin");
+  if ((origin !== null && origin !== req.nextUrl.origin) || req.headers.get("sec-fetch-site") === "cross-site") {
+    return NextResponse.json({ error: "Request origin is not allowed." }, { status: 403 });
+  }
+  return null;
+}
+
 export function requireAdmin(req: NextRequest): NextResponse | null {
   const session = req.cookies.get("admin_session")?.value;
   const secret  = process.env.ADMIN_SESSION_SECRET;
@@ -22,5 +32,5 @@ export function requireAdmin(req: NextRequest): NextResponse | null {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  return null; // authorized — caller continues normally
+  return rejectForeignWrite(req);
 }

@@ -6,11 +6,12 @@
 
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next";
 
-const PRIVATE_PATHS = /^\/(?:invoice|contract|booking|gallery)\//;
+const PRIVATE_PATHS = /^\/+(?:invoice|contract|booking|gallery|admin|dashboard|login|auth|api|design-draft|ux-review-temp)(?:\/|$)/i;
 
 export function isPrivateClientPath(url: string): boolean {
   try {
-    return PRIVATE_PATHS.test(new URL(url, "https://www.soloxsnaps.com").pathname);
+    const parsed = new URL(url, "https://www.soloxsnaps.com");
+    return PRIVATE_PATHS.test(decodeURIComponent(parsed.pathname)) || parsed.searchParams.has("preview");
   } catch {
     return true;
   }
