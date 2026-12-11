@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import PortalStyleTag from "@/app/components/portal-style-tag";
 import SessionCard from "@/app/components/session-card";
+import PortalNextStep from "@/app/components/portal-next-step";
 import { G } from "@/lib/portalTheme";
 import { buildGmailComposeUrl } from "@/lib/contactEmail";
 import {
@@ -194,6 +195,7 @@ export default function ClientSessionDashboard() {
                 </em>
               </h1>
               <div style={{ marginTop: "26px" }}>
+                <PortalNextStep sessions={sessions} />
                 <SessionCard session={activeSession} />
               </div>
             </section>

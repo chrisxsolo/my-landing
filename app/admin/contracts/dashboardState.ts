@@ -28,8 +28,9 @@ function matchesQuery(row: ContractSummary, query: string): boolean {
   return [String(row.contract_number), row.client_name, row.client_email].some((text) => text.toLowerCase().includes(needle));
 }
 
-export function visibleContracts(rows: readonly ContractSummary[], filter: ContractFilter, query: string): ContractSummary[] {
-  return rows.filter((row) => matchesFilter(row, filter) && matchesQuery(row, query));
+export function visibleContracts(rows: readonly ContractSummary[], filter: ContractFilter, query: string, sort: "newest" | "oldest" | "client" = "newest"): ContractSummary[] {
+  return rows.filter((row) => matchesFilter(row, filter) && matchesQuery(row, query)).sort((a, b) =>
+    sort === "client" ? a.client_name.localeCompare(b.client_name) : sort === "oldest" ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at));
 }
 
 export function contractFilterCounts(rows: readonly ContractSummary[]): Record<ContractFilter, number> {

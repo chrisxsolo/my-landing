@@ -2,7 +2,7 @@
 // The Invoices dashboard: what is owed, what is late, and every invoice with
 // search, status filters and sorting.
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { T } from "@/app/admin/adminTheme";
 import { PracticeBadge } from "../practice/PracticeBadge";
 import type { InvoiceMetrics, InvoiceSummary } from "@/lib/invoices/adminView";
@@ -13,6 +13,11 @@ import { Button, inputClass, inputStyle, Notice, Panel, StatusChip } from "./ui"
 import { BulkToolbar, SelectionCheckbox } from "../bulk/BulkToolbar";
 import { useBulkSelection } from "../bulk/useBulkSelection";
 import { invoiceBulkActions } from "../bulk/actions";
+
+import { useRememberedView } from "../views/useRememberedView";
+import { SavedViews } from "../views/SavedViews";
+import { ReminderReview } from "../bulk/ReminderReview";
+import { DocumentQuickActions } from "../bulk/DocumentQuickActions";
 
 const SORTS: readonly { key: DashboardSort; label: string }[] = [
   { key: "newest", label: "Newest first" }, { key: "due", label: "Due soonest" },
@@ -43,10 +48,10 @@ function Metrics({ metrics }: { metrics: InvoiceMetrics }) {
   );
 }
 
-function Row({ row, onOpen, checked, disabled, onSelect }: { row: InvoiceSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
+function Row({ row, onOpen, checked, disabled, onSelect, showToast }: { showToast: (message: string, ok?: boolean) => void; row: InvoiceSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
   const money = (cents: number, color: string = T.ink) => <span className="tabular-nums" style={{ fontFamily: T.mono, color }}>{formatCents(cents)}</span>;
   return (
-    <li className="flex items-center">
+    <li><div className="flex items-center">
       <SelectionCheckbox label={`Select invoice #${row.number} for ${row.clientName || "No client"}`} checked={checked} disabled={disabled} onChange={onSelect} />
       <button type="button" disabled={disabled} onClick={() => onOpen(row.id)}
         className="grid min-w-0 w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] md:grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem]"
@@ -73,6 +78,7 @@ function Row({ row, onOpen, checked, disabled, onSelect }: { row: InvoiceSummary
           <span>Total {money(row.totalCents)}</span><span>Paid {money(row.paidCents)}</span><span>Owed {money(row.outstandingCents, row.overdueCents > 0 ? T.red : T.ink)}</span>
         </span>
       </button>
+      </div><DocumentQuickActions type="invoices" id={row.id} email={row.clientEmail} canCopy={!["draft", "void"].includes(row.status)} disabled={disabled} showToast={showToast} />
     </li>
   );
 }
@@ -120,9 +126,8 @@ export interface InvoiceDashboardProps {
 }
 
 export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings, onPractice, exportUrl, onChanged, showToast }: InvoiceDashboardProps) {
-  const [filter, setFilter] = useState<DashboardFilter>("all");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<DashboardSort>("newest");
+  const remembered = useRememberedView<{ filter: DashboardFilter; query: string; sort: DashboardSort }>("invoices", { filter: "all", query: "", sort: "newest" }, { filter: DASHBOARD_FILTERS.map(item => item.key), sort: SORTS.map(item => item.key) });
+  const { filter, query, sort } = remembered.view;
   const counts = useMemo(() => filterCounts(invoices), [invoices]);
   const rows = useMemo(() => visibleInvoices(invoices, filter, query, sort), [invoices, filter, query, sort]);
   const selection = useBulkSelection(rows, JSON.stringify([filter, query]));
@@ -144,16 +149,17 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
       <Metrics metrics={metrics} />
       <ReportsToReview invoices={invoices} onOpen={onOpen} />
       <Panel className="!p-0">
+        <SavedViews state={remembered} presets={[{ name: "Unpaid invoices", value: { filter: "unpaid", query: "", sort: "due" } }, { name: "Overdue invoices", value: { filter: "overdue", query: "", sort: "due" } }]} />
         <div className="flex flex-wrap items-center gap-2 p-4">
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search number, client or email" aria-label="Search invoices"
+          <input type="search" value={query} onChange={(event) => remembered.setView(current => ({ ...current, query: event.target.value }))} placeholder="Search number, client or email" aria-label="Search invoices"
             className={`${inputClass} md:max-w-xs`} style={inputStyle} />
-          <select value={sort} onChange={(event) => setSort(event.target.value as DashboardSort)} aria-label="Sort invoices" className={`${inputClass} !w-auto`} style={{ ...inputStyle, colorScheme: "dark" }}>
+          <select value={sort} onChange={(event) => remembered.setView(current => ({ ...current, sort: event.target.value as DashboardSort }))} aria-label="Sort invoices" className={`${inputClass} !w-auto`} style={{ ...inputStyle, colorScheme: "dark" }}>
             {SORTS.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
           </select>
         </div>
         <div className="flex gap-1.5 overflow-x-auto px-4 pb-4" role="tablist" aria-label="Filter by status">
           {DASHBOARD_FILTERS.map(({ key, label }) => (
-            <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
+            <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => remembered.setView(current => ({ ...current, filter: key }))}
               className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"
               style={filter === key ? { background: T.action, color: T.actionText } : { background: T.inset, color: T.inkSoft }}>
               {label} <span className="opacity-70">{counts[key]}</span>
@@ -162,8 +168,9 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
         </div>
         <BulkToolbar noun="invoices" visibleCount={rows.length} selection={selection} actions={invoiceBulkActions}
           label={row => `#${row.number} · ${row.clientName || "No client"}`} onChanged={onChanged} showToast={showToast} />
+        <ReminderReview type="invoices" selection={selection} eligible={row => !row.practice && row.outstandingCents > 0 && row.pendingReports === 0 && !row.scheduleProblem} onChanged={onChanged} showToast={showToast} />
         <ListHeader />
-        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
+        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} showToast={showToast} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
           <p className="px-4 py-10 text-center text-sm" style={{ color: T.inkSoft, borderTop: `1px solid ${T.rowBorder}` }}>
             {invoices.length ? "No invoices match." : "No invoices yet. Start one from a booking, or a blank one."}
           </p>

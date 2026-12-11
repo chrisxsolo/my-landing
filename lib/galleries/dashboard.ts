@@ -12,6 +12,7 @@ const filters = z.object({
     .max(16)
     .default(""),
   q: z.string().max(160).default(""),
+  sort: z.enum(["updated", "newest", "title", "session"]).default("updated"),
   status: z
     .enum(["all", "draft", "published", "archived", "expired", "deleted"])
     .default("all"),
@@ -33,9 +34,11 @@ export async function galleryDashboard(
 ) {
   const f = filters.parse(Object.fromEntries(search));
   const query = dashboardQuery(db, f);
+  const sortColumn = { updated: "updated_at", newest: "created_at", title: "title", session: "session_date" }[f.sort];
   const [result, metricsResult] = await Promise.all([
     query
-      .order("updated_at", { ascending: false })
+      .order(sortColumn, { ascending: f.sort === "title" })
+      .order("id", { ascending: true })
       .range(f.offset, f.offset + 49),
     db.rpc("gallery_dashboard", { p_practice: f.practice === "true" }),
   ]);

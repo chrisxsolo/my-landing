@@ -8,6 +8,8 @@ import { uploadStore } from "@/lib/galleries/client/uploadStore";
 import GalleryShareDialog from "./GalleryShareDialog";
 import PurgeProgress from "./PurgeProgress";
 import EditorTabs from "./EditorTabs";
+import { useGalleryUndo } from "./useGalleryUndo";
+import { GalleryUndoNotice } from "./GalleryUndoNotice";
 import { Shell, Modal, s } from "./ui";
 interface EditorData {
   gallery: AdminGallery & { purging_at?: string | null };
@@ -43,6 +45,7 @@ export default function GalleryEditor({ id }: { id: string }) {
   useEffect(() => {
     void load().catch((e) => setError(errorMessage(e)));
   }, [load]);
+  const undo = useGalleryUndo(load, showToast);
   async function action(name: string) {
     setBusy(true);
     setError("");
@@ -54,8 +57,12 @@ export default function GalleryEditor({ id }: { id: string }) {
         job_id?: string;
       }>(`/api/admin/galleries/${id}`, {
         action: name,
+        ...(["archive", "unpublish"].includes(name) ? { expected_updated_at: data?.gallery.updated_at } : {}),
         ...(confirmation ? { confirmation } : {}),
       });
+      if (["unpublish", "archive"].includes(name) && data?.gallery && result.gallery)
+        undo.offer([{ before: data.gallery, after: result.gallery }]);
+      else undo.offer([]);
       if (name === "duplicate" && result.gallery) {
         router.push(`/admin/galleries/${result.gallery.id}`);
         return;
@@ -142,14 +149,14 @@ export default function GalleryEditor({ id }: { id: string }) {
             {!locked && (
               <>
                 <button
-                  disabled={busy || gallery.status !== "published"}
+                  disabled={undo.busy || busy || gallery.status !== "published"}
                   className={s.button}
                   onClick={() => void action("share")}
                 >
                   Share
                 </button>
                 <button
-                  disabled={busy}
+                  disabled={undo.busy || busy}
                   className={`${s.button} ${s.primary}`}
                   onClick={() =>
                     void action(
@@ -168,7 +175,7 @@ export default function GalleryEditor({ id }: { id: string }) {
             {locked && (
               <button
                 className={`${s.button} ${s.primary}`}
-                disabled={busy || !!gallery.purging_at}
+                disabled={undo.busy || busy || !!gallery.purging_at}
                 onClick={() => void action("restore")}
               >
                 {gallery.purging_at
@@ -193,7 +200,7 @@ export default function GalleryEditor({ id }: { id: string }) {
           >
             <button
               className={s.button}
-              disabled={busy || !!gallery.purging_at}
+              disabled={undo.busy || busy || !!gallery.purging_at}
               onClick={() => setConfirm("duplicate")}
             >
               Duplicate structure
@@ -201,7 +208,7 @@ export default function GalleryEditor({ id }: { id: string }) {
             {!locked && (
               <button
                 className={s.button}
-                disabled={busy}
+                disabled={undo.busy || busy}
                 onClick={() => setConfirm("archive")}
               >
                 Archive
@@ -210,7 +217,7 @@ export default function GalleryEditor({ id }: { id: string }) {
             {gallery.status !== "deleted" ? (
               <button
                 className={`${s.button} ${s.danger}`}
-                disabled={busy}
+                disabled={undo.busy || busy}
                 onClick={() => setConfirm("delete")}
               >
                 Move to trash
@@ -218,7 +225,7 @@ export default function GalleryEditor({ id }: { id: string }) {
             ) : (
               <button
                 className={`${s.button} ${s.danger}`}
-                disabled={busy || !!gallery.purging_at}
+                disabled={undo.busy || busy || !!gallery.purging_at}
                 onClick={() => setConfirm("purge")}
               >
                 Permanently delete
@@ -227,6 +234,7 @@ export default function GalleryEditor({ id }: { id: string }) {
           </div>
         )}
       </header>
+      <GalleryUndoNotice undo={undo} />
       {toast && (
         <div role="status" className={s.notice}>
           {toast}{" "}
@@ -321,7 +329,7 @@ export default function GalleryEditor({ id }: { id: string }) {
             className={`${s.button} ${s.primary}`}
             style={{ marginTop: 20 }}
             disabled={
-              busy || (confirm !== "duplicate" && confirmation !== expected)
+              undo.busy || busy || (confirm !== "duplicate" && confirmation !== expected)
             }
             onClick={() => void action(confirm)}
           >

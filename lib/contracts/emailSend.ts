@@ -22,6 +22,10 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export type ContractEmailContext = Pick<EmailContext, "db" | "today" | "origin" | "gmail">;
 
 export interface SendContractEmailInput {
+  /** Server-only review guard, run against the exact composed email before transport. */
+  before_delivery?: (email: ContractEmail) => Promise<void>;
+  /** Bulk review must not retry a delivery Gmail may already have accepted. */
+  hold_unknown_delivery?: boolean;
   kind: ContractEmailKind;
   idempotency_key: string;
   subject: string;
@@ -159,8 +163,10 @@ export async function sendContractEmail(context: ContractEmailContext, record: C
   const outcome = await claimAndDeliver(context, record.contract.id, input, to, async () => {
     await issueDraftContract(db, record, settings, context.today);
     const current = (await loadContractRecord(db, record.contract.id)) ?? record;
-    return composed(context, current, settings, input.kind, { subject: input.subject, message: input.message });
-  }, record.contract.is_practice === true);
+    const draft = await composed(context, current, settings, input.kind, { subject: input.subject, message: input.message });
+    await input.before_delivery?.(draft.email);
+    return draft;
+  }, record.contract.is_practice === true, input.hold_unknown_delivery === true);
   return { outcome, to };
 }
 

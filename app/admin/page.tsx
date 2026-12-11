@@ -71,6 +71,7 @@ import { EMPTY_REVIEW_QUEUE, indexReviewQueue, resolveBookingPaymentState, type 
 import InquiryAnalyticsTab from "@/app/admin/InquiryAnalyticsTab";
 import AttributionTab from "@/app/admin/AttributionTab";
 import GalleriesTab from "@/app/admin/galleries/GalleriesTab";
+import NeedsAttention from "@/app/admin/attention/NeedsAttention";
 import InvoicesTab from "@/app/admin/invoices/InvoicesTab";
 import ContractsTab from "@/app/admin/contracts/ContractsTab";
 import VaultTab from "@/app/admin/VaultTab";
@@ -353,6 +354,7 @@ function AdminDashboard() {
     const searchParams=new URLSearchParams(window.location.search);
     const clientParam=searchParams.get("client");
     if(clientParam){setTab("clients");setClientSearch(clientParam);}
+    if(searchParams.get("review")==="payments"){setTab("payments");setPaymentReviewFocus(1);}
   }, []);
 
   // ── Inquiries ─────────────────────────────────────────────────────────
@@ -3031,6 +3033,7 @@ function AdminDashboard() {
           <AttributionTab/>
         )}
 
+        {tab==="attention"&&<NeedsAttention showToast={showToast}/>}
         {tab==="galleries"&&<GalleriesTab showToast={showToast}/>}
         {tab==="invoices"&&<InvoicesTab showToast={showToast}/>}
         {tab==="contracts"&&<ContractsTab showToast={showToast}/>}

@@ -2,7 +2,7 @@
 // client portal shows. Statuses come from the same functions the client's own
 // document pages use, so the portal can never disagree with them.
 
-import { clientContractStatus, type ClientContractStatus } from "@/lib/contracts/status";
+import { clientCanSign, clientContractStatus, type ClientContractStatus } from "@/lib/contracts/status";
 import type { ContractRow } from "@/lib/contracts/types";
 import { canOpenGallery } from "@/lib/galleries/security";
 import type { Gallery } from "@/lib/galleries/types";
@@ -26,31 +26,48 @@ type Expiring = { link_expires_at: string | null };
 const linkOpens = (document: Expiring, now: number) =>
   !document.link_expires_at || Date.parse(document.link_expires_at) > now;
 
-export type InvoiceCandidate = { standing: InvoiceStanding; invoice: Expiring; path: string };
+export type InvoiceCandidate = { standing: InvoiceStanding; invoice: Expiring; path: string; pendingPayment?: boolean | null; paymentMethodsReady?: boolean };
 
 /**
- * One invoice per session: the newest that still has a balance, otherwise the
- * newest. `candidates` are issued invoices, newest first.
+ * Prefer an invoice the client can act on, then an outstanding invoice, then
+ * the newest issued invoice. `candidates` are newest first.
  */
 export function invoiceTile(candidates: readonly InvoiceCandidate[], now: number): PortalDocumentTile | null {
-  const chosen = candidates.find((candidate) => candidate.standing.outstandingCents > 0) ?? candidates[0];
-  if (!chosen || chosen.standing.settlement === "void") return null;
+  const issued = candidates.filter(({ standing }) => standing.display !== "draft" && standing.display !== "void" && standing.settlement !== "void");
+  const chosen = issued.find((candidate) => invoiceNextStep(candidate, now) === "pay_balance")
+    ?? issued.find((candidate) => invoiceNextStep(candidate, now) === "payment_pending")
+    ?? issued.find((candidate) => candidate.standing.outstandingCents > 0) ?? issued[0];
+  if (!chosen) return null;
   return {
     status: chosen.standing.settlement === "nothing_due" ? NOTHING_DUE_LABEL : CLIENT_STATUS_LABELS[chosen.standing.client],
     href: linkOpens(chosen.invoice, now) ? chosen.path : null,
     action: "View invoice",
+    nextStep: invoiceNextStep(chosen, now),
   };
+}
+
+function invoiceNextStep(candidate: InvoiceCandidate, now: number): PortalDocumentTile["nextStep"] {
+  const { standing, invoice, pendingPayment } = candidate;
+  if (!linkOpens(invoice, now) || standing.display === "draft" || standing.display === "void"
+    || standing.settlement !== "payment_due" || standing.dueNowCents <= 0) return null;
+  if (pendingPayment === true) return "payment_pending";
+  return pendingPayment === false && candidate.paymentMethodsReady === true ? "pay_balance" : null;
 }
 
 export type ContractCandidate = { contract: ContractRow; path: string };
 
-/** The newest issued contract that is still the live one. `candidates` are newest first. */
+/** Prefer a signable issued contract, then the newest live contract. `candidates` are newest first. */
 export function contractTile(candidates: readonly ContractCandidate[], today: string, now: number): PortalDocumentTile | null {
-  for (const { contract, path } of candidates) {
-    const tile = CONTRACT_TILE[clientContractStatus(contract, today)];
-    if (tile) return { ...tile, href: linkOpens(contract, now) ? path : null };
-  }
-  return null;
+  const live = candidates.filter(({ contract }) => contract.status === "sent" && CONTRACT_TILE[clientContractStatus(contract, today)]);
+  const signable = live.find(({ contract }) => linkOpens(contract, now) && clientCanSign(contract, today));
+  const chosen = signable ?? live[0];
+  if (!chosen) return null;
+  const { contract, path } = chosen;
+  const tile = CONTRACT_TILE[clientContractStatus(contract, today)]!;
+  return {
+    ...tile, href: linkOpens(contract, now) ? path : null,
+    nextStep: signable ? "sign_contract" : null,
+  };
 }
 
 type OpenableGallery = Pick<Gallery, "slug" | "status" | "expires_at" | "is_practice">;

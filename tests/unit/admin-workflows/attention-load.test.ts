@@ -1,0 +1,20 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({ invoices: vi.fn(async () => []), contracts: vi.fn(async () => []), reports: vi.fn(async () => new Map()) }));
+vi.mock('@/lib/invoices/store', () => ({ listInvoiceRecords: mocks.invoices }));
+vi.mock('@/lib/contracts/store', () => ({ listContractRecords: mocks.contracts }));
+vi.mock('@/lib/attention/paymentReports', () => ({ attentionReportCounts: mocks.reports }));
+import { loadAttention } from '@/lib/attention/load';
+it('retains working sources and visibly reports source failures', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  mocks.contracts.mockRejectedValueOnce(new Error('unavailable'));
+  const query = { select: vi.fn(), eq: vi.fn(), gt: vi.fn(), lte: vi.fn(), order: vi.fn(), limit: vi.fn() };
+  Object.values(query).forEach(fn => fn.mockReturnValue(query));
+  query.limit.mockResolvedValue({ data: [], count: 0, error: null });
+  const db = { from: vi.fn(() => query) } as unknown as SupabaseClient;
+  const response = await loadAttention(db, '2026-12-10', new Date('2026-12-10T20:00:00Z'));
+  expect(response.warnings).toEqual(['Contracts could not be checked. Refresh to try again.']);
+  expect(response.items).toEqual([]);
+  expect(response.checkedAt).toBe('2026-12-10T20:00:00.000Z');
+  vi.restoreAllMocks();
+});

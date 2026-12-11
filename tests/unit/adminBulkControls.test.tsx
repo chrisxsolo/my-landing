@@ -119,7 +119,7 @@ it("signed contracts cannot be selected for bulk deletion or voiding", () => {
 
 it("gallery selection is outside its editor link and keyboard accessible", () => {
   const select = vi.fn();
-  render(<GalleryDashboardCard gallery={{ id: "a", title: "Graduation", status: "draft" } as AdminGallery} checkedAt={0} checked={false} disabled={false} onSelect={select} />);
+  render(<GalleryDashboardCard gallery={{ id: "a", title: "Graduation", status: "draft" } as AdminGallery} checkedAt={0} checked={false} disabled={false} onSelect={select} showToast={vi.fn()} />);
   const checkbox = screen.getByLabelText("Select gallery Graduation");
   expect(checkbox.closest("a")).toBeNull();
   fireEvent.click(checkbox);

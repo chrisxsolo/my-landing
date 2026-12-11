@@ -61,6 +61,7 @@ const actionInput = z
       "purge",
     ]),
     confirmation: z.string().max(200).optional(),
+    expected_updated_at: z.iso.datetime({ offset: true }).optional(),
     replace_password: z.boolean().optional(),
     slug: z
       .string()
@@ -97,6 +98,7 @@ export function POST(req: NextRequest, ctx: Context) {
       gallery,
       input.action,
       input.confirmation,
+      input.expected_updated_at,
     );
     if (input.action === "delete")
       after(async () => {

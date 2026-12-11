@@ -9,7 +9,11 @@ import { useGalleryDashboard } from "./useGalleryDashboard";
 import { InvoiceLightTheme } from "../invoices/InvoiceWorkspace";
 import { BulkToolbar } from "../bulk/BulkToolbar";
 import { useBulkSelection } from "../bulk/useBulkSelection";
-import { galleryBulkActions } from "../bulk/actions";
+import { SavedViews } from "../views/SavedViews";
+import { GALLERY_VIEW_DEFAULTS, useGalleryView } from "./useGalleryView";
+import { useGalleryUndo } from "./useGalleryUndo";
+import { useGalleryBulkUndo } from "./useGalleryBulkUndo";
+import { GalleryUndoNotice } from "./GalleryUndoNotice";
 import { GalleryDashboardCard } from "./GalleryDashboardCard";
 export default function GalleriesTab({
   showToast,
@@ -20,31 +24,26 @@ export default function GalleriesTab({
 }) {
   const [options, setOptions] = useState<GalleryOptions>();
   const [create, setCreate] = useState(false);
-  const [list, setList] = useState(false);
-  const [advanced, setAdvanced] = useState(false);
+
   const [refresh, setRefresh] = useState(0);
-  const [filters, setFilters] = useState({
-    inquiry_id: inquiryId,
-    q: "",
-    status: "all",
-    practice: "false",
-    category: "",
-    year: "",
-    client: "",
-    session_from: "",
-    session_to: "",
-    created_from: "",
-  });
+  const { remembered, filters } = useGalleryView(inquiryId);
+  const list = remembered.view.layout === "list";
+  const advanced = remembered.view.advanced === "true";
+  const setList = (value: boolean) => remembered.setView(old => ({ ...old, layout: value ? "list" : "grid" }));
+  const setAdvanced = (value: boolean) => remembered.setView(old => ({ ...old, advanced: String(value) }));
+  const undo = useGalleryUndo(() => setRefresh(n => n + 1), showToast);
+  const bulk = useGalleryBulkUndo(undo.offer);
   const { data, error, loading, more, reset, checkedAt } = useGalleryDashboard(
     filters,
     refresh,
     showToast,
+    remembered.ready,
   );
   const selection = useBulkSelection(data?.galleries ?? [], JSON.stringify(filters));
-  const change = (key: keyof typeof filters, value: string) => {
-    if (filters[key] === value) return;
+  const change = (key: keyof typeof GALLERY_VIEW_DEFAULTS, value: string) => {
+    if (remembered.view[key] === value) return;
     reset();
-    setFilters((old) => ({ ...old, [key]: value }));
+    remembered.setView((old) => ({ ...old, [key]: value }));
   };
   useEffect(() => {
     galleryApi<GalleryOptions>("/api/admin/galleries/options")
@@ -114,6 +113,7 @@ export default function GalleriesTab({
           excludes requests and transfer
         </p>
       )}
+      <SavedViews light state={{ ...remembered, applyView: value => { reset(); remembered.applyView(value); } }} presets={[{ name: "Published galleries", value: { ...GALLERY_VIEW_DEFAULTS, status: "published" } }]} />
       <div className={s.filters}>
         <input
           type="search"
@@ -240,19 +240,25 @@ export default function GalleriesTab({
         <p className={s.muted}>
           {loading ? "Loading galleries…" : `${data?.total ?? 0} galleries`}
         </p>
-        <span className={s.small}>Most recently updated</span>
+        <select aria-label="Sort galleries" className={s.input} value={filters.sort} onChange={event => change("sort", event.target.value)}>
+          <option value="updated">Most recently updated</option>
+          <option value="newest">Newest galleries</option>
+          <option value="title">Title A–Z</option>
+          <option value="session">Session date</option>
+        </select>
       </div>
       <InvoiceLightTheme.Provider value={true}>
-        <div className="mb-5"><BulkToolbar noun="galleries" visibleCount={data?.galleries.length ?? 0} selection={selection} actions={galleryBulkActions}
-          label={gallery => gallery.title} onChanged={() => setRefresh(n => n + 1)} showToast={showToast} /></div>
+        <fieldset className="mb-5" disabled={undo.busy}><BulkToolbar noun="galleries" visibleCount={data?.galleries.length ?? 0} selection={selection} actions={bulk.actions} onCompleted={bulk.completed}
+          label={gallery => gallery.title} onChanged={() => setRefresh(n => n + 1)} showToast={showToast} /></fieldset>
       </InvoiceLightTheme.Provider>
+      <GalleryUndoNotice undo={undo} />
       {!loading && !data?.galleries.length && !error ? (
         <div className={s.empty}>
           <span style={{ fontSize: 35 }}>▧</span>
           <h2>A place for every story</h2>
           <p>
-            {Object.values(filters).some(
-              (v) => v && v !== "all" && v !== "false",
+            {Object.entries(filters).some(
+              ([key, value]) => key !== "sort" && value && value !== "all" && value !== "false",
             )
               ? "No galleries match these filters. Adjust your search or create a new gallery."
               : "Create your first client gallery, add their photographs, and share when everything is ready."}
@@ -268,7 +274,7 @@ export default function GalleriesTab({
         <div className={list ? s.list : s.cards}>
           {data?.galleries.map((gallery) => (
             <GalleryDashboardCard key={gallery.id} gallery={gallery} checkedAt={checkedAt}
-              checked={selection.has(gallery.id)} disabled={selection.busy} onSelect={() => selection.toggle(gallery.id)} />
+              checked={selection.has(gallery.id)} disabled={selection.busy || undo.busy} onSelect={() => selection.toggle(gallery.id)} showToast={showToast} />
           ))}
         </div>
       )}

@@ -7,12 +7,12 @@ vi.mock("@/lib/galleries/media", () => ({
   photoUrl: mocks.photoUrl,
 }));
 import { galleryDashboard } from "@/lib/galleries/dashboard";
-function database(gallery: Gallery) {
+function database(gallery: Gallery, order = vi.fn()) {
   return {
     from: (table: string) => {
       const result = { data: table === "client_galleries" ? [gallery] : [], count: 1, error: null };
       const q = {
-        select: () => q, eq: () => q, neq: () => q, order: () => q,
+        select: () => q, eq: () => q, neq: () => q, order: (...args: unknown[]) => { order(...args); return q; },
         range: () => q, limit: () => q,
         then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve),
       };
@@ -40,4 +40,11 @@ it("keeps an empty dashboard gallery without a cover", async () => {
   const result = await galleryDashboard(database({ id: "empty" } as Gallery), new URLSearchParams());
   expect(result.galleries[0].cover_url).toBeNull();
   expect(mocks.photoUrl).not.toHaveBeenCalled();
+});
+it("sorts titles in the database before paginating", async () => {
+  const order = vi.fn();
+  const db = database({ id: "gallery" } as Gallery, order);
+  await galleryDashboard(db, new URLSearchParams({ sort: "title" }));
+  expect(order).toHaveBeenCalledWith("title", { ascending: true });
+  expect(order).toHaveBeenCalledWith("id", { ascending: true });
 });

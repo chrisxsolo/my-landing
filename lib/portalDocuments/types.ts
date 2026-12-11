@@ -8,6 +8,8 @@ export type PortalDocumentTile = {
   href: string | null;
   /** The link's wording, e.g. "View invoice". */
   action: string;
+  /** Server-verified readiness; never inferred from editable status text. */
+  nextStep?: "sign_contract" | "pay_balance" | "payment_pending" | null;
 };
 
 export type PortalDocuments = {

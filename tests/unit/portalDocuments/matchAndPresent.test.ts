@@ -44,7 +44,7 @@ const open = { link_expires_at: "2028-01-01T00:00:00Z" };
 describe("invoiceTile", () => {
   it("shows the client's own wording and a link to their invoice", () => {
     expect(invoiceTile([{ standing: standing({}), invoice: open, path: "/invoice/abc" }], now))
-      .toEqual({ status: "Unpaid", href: "/invoice/abc", action: "View invoice" });
+      .toEqual({ status: "Unpaid", href: "/invoice/abc", action: "View invoice", nextStep: null });
   });
 
   it("only calls an invoice paid when it is settled", () => {
@@ -70,6 +70,34 @@ describe("invoiceTile", () => {
     expect(tile).toMatchObject({ status: "Unpaid", href: null });
   });
 
+  it("only offers payment with a payable schedule and a confirmed absence of pending reports", () => {
+    const candidate = { standing: standing({}), invoice: open, path: "/invoice/abc", pendingPayment: false, paymentMethodsReady: true };
+    expect(invoiceTile([candidate], now)?.nextStep).toBe("pay_balance");
+    expect(invoiceTile([{ ...candidate, paymentMethodsReady: false }], now)?.nextStep).toBeNull();
+    expect(invoiceTile([{ ...candidate, pendingPayment: true }], now)?.nextStep).toBe("payment_pending");
+    expect(invoiceTile([{ ...candidate, pendingPayment: null }], now)?.nextStep).toBeNull();
+    for (const settlement of ["settled", "nothing_due", "schedule_missing"] as const) {
+      expect(invoiceTile([{ ...candidate, standing: standing({ settlement }) }], now)?.nextStep).toBeNull();
+    }
+    expect(invoiceTile([{ ...candidate, invoice: { link_expires_at: "2020-01-01" } }], now)?.nextStep).toBeNull();
+    expect(invoiceTile([{ ...candidate, standing: standing({ display: "draft" }) }], now)).toBeNull();
+  });
+
+  it("does not let a newer inaccessible or unpayable invoice hide an older payable invoice", () => {
+    const payable = { standing: standing({}), invoice: open, path: "/invoice/payable", pendingPayment: false, paymentMethodsReady: true };
+    const blocked = [
+      { ...payable, invoice: { link_expires_at: "2020-01-01" } },
+      { ...payable, standing: standing({ settlement: "schedule_missing" }) },
+      { ...payable, pendingPayment: null },
+      { ...payable, standing: standing({ settlement: "void", display: "void" }) },
+    ];
+    for (const candidate of blocked) {
+      expect(invoiceTile([{ ...candidate, path: "/invoice/newer" }, payable], now))
+        .toMatchObject({ href: "/invoice/payable", nextStep: "pay_balance" });
+    }
+    expect(invoiceTile([payable, { ...payable, path: "/invoice/older" }], now)?.href).toBe("/invoice/payable");
+  });
+
   it("shows nothing when there is no issued invoice", () => {
     expect(invoiceTile([], now)).toBeNull();
   });
@@ -80,7 +108,7 @@ describe("contractTile", () => {
 
   it("asks for a signature until the client has signed", () => {
     expect(contractTile([{ contract: sent, path: "/contract/abc" }], TODAY, now))
-      .toEqual({ status: "Awaiting your signature", action: "Review & sign", href: "/contract/abc" });
+      .toEqual({ status: "Awaiting your signature", action: "Review & sign", href: "/contract/abc", nextStep: "sign_contract" });
   });
 
   it("reads as signed once every signature is in", () => {
@@ -89,6 +117,31 @@ describe("contractTile", () => {
     const done = contractRow({ status: "sent", client_signed_at: "2027-03-10T19:00:00Z", completed_at: "2027-03-10T20:00:00Z" });
     expect(contractTile([{ contract: done, path: "/contract/abc" }], TODAY, now))
       .toMatchObject({ status: "Signed", action: "View contract" });
+  });
+
+  it("never asks to sign a draft, already signed, expired or inaccessible contract", () => {
+    expect(contractTile([{ contract: contractRow({ status: "draft" }), path: "/contract/a" }], TODAY, now)).toBeNull();
+    for (const changes of [
+      { client_signed_at: "2027-03-10T19:00:00Z" },
+      { sign_by: "2027-01-01" },
+      { link_expires_at: "2027-01-01T00:00:00Z" },
+    ]) {
+      expect(contractTile([{ contract: { ...sent, ...changes }, path: "/contract/a" }], TODAY, now)?.nextStep).toBeNull();
+    }
+  });
+
+  it("prefers an older signable contract over newer completed or expired contracts", () => {
+    const signable = { contract: sent, path: "/contract/signable" };
+    for (const change of [
+      { completed_at: "2027-03-10T19:00:00Z" },
+      { sign_by: "2027-01-01" },
+      { link_expires_at: "2027-01-01T00:00:00Z" },
+      { superseded_by_id: "replacement-id" },
+    ]) {
+      expect(contractTile([{ contract: { ...sent, ...change }, path: "/contract/newer" }, signable], TODAY, now))
+        .toMatchObject({ href: "/contract/signable", nextStep: "sign_contract" });
+    }
+    expect(contractTile([signable, { ...signable, path: "/contract/older" }], TODAY, now)?.href).toBe("/contract/signable");
   });
 
   it("skips a contract that was declined, voided or replaced", () => {

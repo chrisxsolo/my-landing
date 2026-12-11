@@ -153,6 +153,20 @@ describe("sending", () => {
     expect(h.fake.tables[INVOICE_EVENTS_TABLE]).toMatchObject([{ kind: "email_sent" }]);
   });
 
+  it("checks the actual transport recipient after token refresh before Gmail", async () => {
+    const h = harness();
+    const before = await previewInvoiceEmail(h.context, h.record, "invoice");
+    const tokens = h.context.gmail!.tokens;
+    h.context.gmail!.tokens = async () => {
+      h.fake.tables[INVOICES_TABLE][0].client_email = "changed@example.com";
+      return tokens();
+    };
+    await expect(sendInvoiceEmail(h.context, h.record, input({ before_delivery: async email => {
+      if (email.to !== before.email.to) throw new InvoiceError("reminder_changed", 409, "Recipient changed");
+    } }))).rejects.toThrow("Recipient changed");
+    expect(h.sent).toHaveLength(0);
+  });
+
   it("does not send the same request twice", async () => {
     const h = harness();
     await sendInvoiceEmail(h.context, h.record, input());

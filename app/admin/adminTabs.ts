@@ -6,14 +6,14 @@
 import { WEBSITE_NAV_GROUPS, type WebsiteTab } from "@/app/admin/AdminWebsiteNavigation";
 
 export const HOME_TAB = "home";
-export const BUSINESS_TABS = ["inquiries", "clients", "galleries", "invoices", "contracts", "testimonials", "analytics", "payments", "funnel", "attribution"] as const;
+export const BUSINESS_TABS = ["attention", "inquiries", "clients", "galleries", "invoices", "contracts", "testimonials", "analytics", "payments", "funnel", "attribution"] as const;
 export const TOOL_TABS = ["ai", "chat", "format", "vault", "accounts"] as const;
 
 export type Tab = typeof HOME_TAB | WebsiteTab | (typeof BUSINESS_TABS)[number] | (typeof TOOL_TABS)[number];
 
 /** "<icon> <label>" per tab; navItem() splits the two apart. */
 export const TAB_LABELS: Record<Tab, string> = {
-  home: "🏠 Home",
+  home: "🏠 Home", attention: "⚑ Needs attention",
   poses: "📸 Grad Poses", couplesGuide: "💞 Couples Posing Guide", couplesLocations: "💑 Couples Locations",
   portraitLocations: "🙋 Portrait Locations", locations: "📍 Campus Spots", bayGuide: "🗺️ Bay Guide",
   familyGuide: "👨‍👩‍👧 Family Guide", portfolio: "🖼️ Portfolio", couplesPortfolio: "💑 Couples Portfolio",

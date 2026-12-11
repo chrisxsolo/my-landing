@@ -5,7 +5,7 @@ import { CLIENT_SESSION_TABLE } from "@/lib/clientSessions";
 import { INQUIRIES_TABLE } from "@/lib/clientSessionInquirySeed";
 import { CONTRACTS_TABLE } from "@/lib/contracts/constants";
 import { GALLERY_TABLES } from "@/lib/galleries/constants";
-import { INVOICES_TABLE, INVOICE_ITEMS_TABLE, INVOICE_SCHEDULE_TABLE, LEDGER_TABLE } from "@/lib/invoices/constants";
+import { INVOICES_TABLE, INVOICE_ITEMS_TABLE, INVOICE_PAYMENT_REPORTS_TABLE, INVOICE_SCHEDULE_TABLE, INVOICE_SETTINGS_TABLE, LEDGER_TABLE } from "@/lib/invoices/constants";
 import { loadPortalDocuments, loadPortalDocumentsSafely } from "@/lib/portalDocuments/load";
 import { contractRow } from "../contracts/fixtures";
 import { fakeSupabase } from "../support/fakeSupabase";
@@ -22,6 +22,10 @@ function database(over: Record<string, Rows> = {}) {
     [CLIENT_SESSION_TABLE]: [],
     [INQUIRIES_TABLE]: [{ id: 501, email: ANA, session_type: "Graduation", session_date: "2027-05-16", date_in_mind: null }],
     [INVOICES_TABLE]: [invoiceRow() as unknown as Rows[number]],
+    [INVOICE_SETTINGS_TABLE]: [{ id: 1, accepted_methods: ["zelle"], zelle_recipient: "studio@example.com",
+      business_name: "Studio", contact_email: "studio@example.com", contact_phone: "", banner_image_url: "", recipient_name: "",
+      zelle_qr_url: "", venmo_username: "", venmo_link: "", venmo_qr_url: "", payment_instructions: "", reference_instructions: "",
+      default_tax_rate_bps: 0, retainer_due_days: 7, reminders_enabled: false }],
     [INVOICE_ITEMS_TABLE]: [], [INVOICE_SCHEDULE_TABLE]: [], [LEDGER_TABLE]: [],
     [CONTRACTS_TABLE]: [contractRow({ status: "sent", client_email: ANA, inquiry_id: 501 }) as unknown as Rows[number]],
     [GALLERY_TABLES.galleries]: [{
@@ -41,6 +45,26 @@ describe("loadPortalDocuments", () => {
     expect(filled?.contract).toMatchObject({ status: "Awaiting your signature" });
     expect(filled?.contract?.href).toMatch(/^\/contract\/[A-Za-z0-9_-]{44}$/);
     expect(filled?.galleryHref).toBe("/gallery/ana-grad");
+  });
+
+  it("offers payment only after checking this invoice's pending reports", async () => {
+    const schedule = [{ id: "line", invoice_id: INVOICE_ID, position: 0, kind: "full", label: "Full payment", amount_cents: 42500, due_date: "2027-05-16" }];
+    const db = database({ [INVOICE_SCHEDULE_TABLE]: schedule });
+    expect((await loadPortalDocuments(db.client, [sessionRow()], NOW)).get(SESSION_ID)?.invoice?.nextStep).toBe("pay_balance");
+    db.tables[INVOICE_PAYMENT_REPORTS_TABLE] = [{ invoice_id: INVOICE_ID, status: "pending" }];
+    const waiting = (await loadPortalDocuments(db.client, [sessionRow()], NOW)).get(SESSION_ID)?.invoice;
+    expect(waiting).toMatchObject({ status: "Unpaid", nextStep: "payment_pending" });
+    db.tables[INVOICE_PAYMENT_REPORTS_TABLE] = [{ invoice_id: "another-client-invoice", status: "pending" }];
+    expect((await loadPortalDocuments(db.client, [sessionRow()], NOW)).get(SESSION_ID)?.invoice?.nextStep).toBe("pay_balance");
+  });
+
+  it("keeps other document actions but suppresses pay when report verification fails", async () => {
+    const seeded = database({ [INVOICE_SCHEDULE_TABLE]: [{ id: "line", invoice_id: INVOICE_ID, position: 0, kind: "full", label: "Full payment", amount_cents: 42500, due_date: "2027-05-16" }] });
+    const db = fakeSupabase(seeded.tables, { failRead: { table: INVOICE_PAYMENT_REPORTS_TABLE } });
+    const documents = (await loadPortalDocuments(db.client, [sessionRow()], NOW)).get(SESSION_ID);
+    expect(documents?.invoice?.nextStep).toBeNull();
+    expect(documents?.contract?.nextStep).toBe("sign_contract");
+    expect(documents?.galleryHref).toBe("/gallery/ana-grad");
   });
 
   it("leaves a session from before auto-fill untouched, without reading anything", async () => {

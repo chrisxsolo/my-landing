@@ -57,7 +57,10 @@ export async function galleryAction(
   gallery: Gallery,
   action: string,
   confirmation?: string,
+  expectedUpdatedAt?: string,
 ) {
+  if (expectedUpdatedAt && expectedUpdatedAt !== gallery.updated_at)
+    throw new GalleryError("Gallery changed. Refresh before undoing this action.", 409);
   if (
     ["delete", "archive", "purge"].includes(action) &&
     confirmation !== gallery.title
@@ -79,17 +82,12 @@ export async function galleryAction(
   if (!(action in statuses)) throw new GalleryError("Unknown gallery action.");
   if (gallery.status === "deleted" && action !== "restore")
     throw new GalleryError("Restore this gallery before changing it.", 409);
-  const row = checked(
-    await db
-      .from(T.galleries)
-      .update({
-        status: statuses[action as keyof typeof statuses],
-        deleted_at: null,
-      })
-      .eq("id", gallery.id)
-      .select("*")
-      .single(),
-  ) as Gallery;
+  let query = db.from(T.galleries).update({
+    status: statuses[action as keyof typeof statuses], deleted_at: null,
+  }).eq("id", gallery.id);
+  if (expectedUpdatedAt) query = query.eq("updated_at", expectedUpdatedAt);
+  const row = checked(await query.select("*").maybeSingle()) as Gallery | null;
+  if (!row) throw new GalleryError("Gallery changed. Refresh before undoing this action.", 409);
   await activity(db, gallery.id, action);
   return adminGallery(row);
 }

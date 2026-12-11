@@ -2,7 +2,7 @@
 // The Contracts dashboard: how many are drafts, out for signature, waiting on
 // the photographer or signed, and every contract with search and status filters.
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { T } from "@/app/admin/adminTheme";
 import { PracticeBadge } from "../practice/PracticeBadge";
 import type { ContractMetrics, ContractSummary } from "@/lib/contracts/adminView";
@@ -12,6 +12,11 @@ import { ContractStatusChip, NONE, shortDate } from "./ui";
 import { BulkToolbar, SelectionCheckbox } from "../bulk/BulkToolbar";
 import { useBulkSelection } from "../bulk/useBulkSelection";
 import { contractBulkActions } from "../bulk/actions";
+
+import { useRememberedView } from "../views/useRememberedView";
+import { SavedViews } from "../views/SavedViews";
+import { ReminderReview } from "../bulk/ReminderReview";
+import { DocumentQuickActions } from "../bulk/DocumentQuickActions";
 
 const WIDE_COLUMNS = "xl:grid-cols-[4rem_minmax(0,1.4fr)_minmax(0,1fr)_4.5rem_4.5rem_6.5rem_6.5rem_6.5rem_9.5rem]";
 const numbered = (value: number | null) => (value === null ? NONE : `#${value}`);
@@ -37,10 +42,10 @@ function Metrics({ metrics }: { metrics: ContractMetrics }) {
   );
 }
 
-function Row({ row, onOpen, checked, disabled, onSelect }: { row: ContractSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
+function Row({ row, onOpen, checked, disabled, onSelect, showToast }: { showToast: (message: string, ok?: boolean) => void; row: ContractSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
   const wide = "hidden text-xs xl:block";
   return (
-    <li className="flex items-center">
+    <li><div className="flex items-center">
       <SelectionCheckbox label={`Select contract #${row.contract_number} for ${row.client_name || "No client"}`} checked={checked} disabled={disabled} onChange={onSelect} />
       <button type="button" disabled={disabled} onClick={() => onOpen(row.id)}
         className={`grid min-w-0 w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] ${WIDE_COLUMNS}`}
@@ -66,6 +71,7 @@ function Row({ row, onOpen, checked, disabled, onSelect }: { row: ContractSummar
           <span>Created {shortDate(row.created_at)}</span><span>Sent {shortDate(row.sent_at)}</span><span>Signed {shortDate(row.signed_at)}</span>
         </span>
       </button>
+      </div><DocumentQuickActions type="contracts" id={row.id} email={row.client_email} canCopy={!["draft", "void", "declined", "superseded", "expired"].includes(row.status)} disabled={disabled} showToast={showToast} />
     </li>
   );
 }
@@ -95,10 +101,10 @@ export interface ContractDashboardProps {
 }
 
 export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplates, onSettings, onPractice, onChanged, showToast }: ContractDashboardProps) {
-  const [filter, setFilter] = useState<ContractFilter>("all");
-  const [query, setQuery] = useState("");
+  const remembered = useRememberedView<{ filter: ContractFilter; query: string; sort: "newest" | "oldest" | "client" }>("contracts", { filter: "all", query: "", sort: "newest" }, { filter: CONTRACT_FILTERS.map(item => item.key), sort: ["newest", "oldest", "client"] });
+  const { filter, query, sort } = remembered.view;
   const counts = useMemo(() => contractFilterCounts(contracts), [contracts]);
-  const rows = useMemo(() => visibleContracts(contracts, filter, query), [contracts, filter, query]);
+  const rows = useMemo(() => visibleContracts(contracts, filter, query, sort), [contracts, filter, query, sort]);
   const selection = useBulkSelection(rows, JSON.stringify([filter, query]));
 
   return (
@@ -117,13 +123,15 @@ export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplat
       </div>
       <Metrics metrics={metrics} />
       <Panel className="!p-0">
-        <div className="p-4">
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search number, client or email" aria-label="Search contracts"
+        <SavedViews state={remembered} presets={[{ name: "Awaiting signature", value: { filter: "awaiting", query: "", sort: "oldest" } }, { name: "Needs your signature", value: { filter: "countersign", query: "", sort: "oldest" } }]} />
+        <div className="flex flex-wrap gap-2 p-4">
+          <input type="search" value={query} onChange={(event) => remembered.setView(current => ({ ...current, query: event.target.value }))} placeholder="Search number, client or email" aria-label="Search contracts"
             className={`${inputClass} md:max-w-xs`} style={inputStyle} />
+          <select aria-label="Sort contracts" className={`${inputClass} !w-auto`} style={inputStyle} value={sort} onChange={event => remembered.setView(current => ({ ...current, sort: event.target.value as typeof sort }))}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="client">Client A–Z</option></select>
         </div>
         <div className="flex gap-1.5 overflow-x-auto px-4 pb-4" role="tablist" aria-label="Filter by status">
           {CONTRACT_FILTERS.map(({ key, label }) => (
-            <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)}
+            <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => remembered.setView(current => ({ ...current, filter: key }))}
               className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"
               style={filter === key ? { background: T.action, color: T.actionText } : { background: T.inset, color: T.inkSoft }}>
               {label} <span className="opacity-70">{counts[key]}</span>
@@ -132,8 +140,9 @@ export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplat
         </div>
         <BulkToolbar noun="contracts" visibleCount={rows.length} selection={selection} actions={contractBulkActions}
           label={row => `#${row.contract_number} · ${row.client_name || "No client"}`} onChanged={onChanged} showToast={showToast} />
+        <ReminderReview type="contracts" selection={selection} eligible={row => !row.practice && ["sent", "viewed"].includes(row.status) && !row.signed_at} onChanged={onChanged} showToast={showToast} />
         <ListHeader />
-        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
+        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} showToast={showToast} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
           <p className="px-4 py-10 text-center text-sm" style={{ color: T.inkSoft, borderTop: `1px solid ${T.rowBorder}` }}>
             {contracts.length ? "No contracts match." : "No contracts yet. Start one from a booking, or a blank one."}
           </p>

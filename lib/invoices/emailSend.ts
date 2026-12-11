@@ -38,6 +38,8 @@ export interface EmailContext {
 }
 
 export interface SendEmailInput {
+  /** Server-only review guard, run against the exact composed email before transport. */
+  before_delivery?: (email: InvoiceEmail) => Promise<void>;
   kind: InvoiceEmailKind;
   idempotency_key: string;
   subject: string;
@@ -194,6 +196,7 @@ export async function sendInvoiceEmail(context: EmailContext, record: InvoiceRec
     if (record.invoice.status === "draft") await issueInvoice(db, record.invoice.id);
     const current = (await loadInvoiceRecord(db, record.invoice.id)) ?? record;
     const email = composed(current, settings, context, input.kind, { subject: input.subject, message: input.message });
+    await input.before_delivery?.(email);
     deliveryStarted = true;
     const messageId = await deliverThroughGmail(context, tokens, email, settings.business_name, practice);
     delivered = true;

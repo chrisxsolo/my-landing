@@ -17,6 +17,7 @@ export function SelectionCheckbox({ label, checked, disabled, onChange, mixed = 
 
 type Job<Row> = { action: BulkAction<Row>; rows: Row[] };
 interface Props<Row extends { id: string }> {
+  onCompleted?: (actionId: string, rows: Row[], outcome: BulkResult) => void;
   noun: string;
   visibleCount: number;
   selection: BulkSelection<Row>;
@@ -42,6 +43,7 @@ export function BulkToolbar<Row extends { id: string }>(props: Props<Row>) {
       setResult({ outcome, labels: new Map(job.rows.map(row => [row.id, label(row)])), action: job.action.label });
       selection.remove(outcome.succeeded);
       showToast(`${job.action.label}: ${outcome.succeeded.length} completed, ${outcome.failed.length} failed, ${outcome.skipped.length} skipped.`, !outcome.failed.length);
+      props.onCompleted?.(job.action.id, job.rows, outcome);
       onChanged();
     } finally {
       running.current = false;
@@ -51,7 +53,7 @@ export function BulkToolbar<Row extends { id: string }>(props: Props<Row>) {
   }
   return <div className="space-y-3 px-4 py-3" style={{ background: C.p1_08 }}>
     <SelectionControls {...props} onAction={action => setJob({ action, rows: [...selection.selected] })} />
-    {selection.busy && <p role="status" aria-live="polite">Processing {progress.done} of {progress.total}… Keep this tab open.</p>}
+    {selection.busy && job && <p role="status" aria-live="polite">Processing {progress.done} of {progress.total}… Keep this tab open.</p>}
     {result && <div role="status" className="text-sm">
       <p>{result.action}: {result.outcome.succeeded.length} completed · {result.outcome.skipped.length} skipped · {result.outcome.failed.length} failed</p>
       {!!result.outcome.failed.length && <details open className="mt-2">

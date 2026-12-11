@@ -13,8 +13,10 @@ import { listIssuedContractsForClient } from "@/lib/contracts/store";
 import type { ContractRow } from "@/lib/contracts/types";
 import { GALLERY_TABLES } from "@/lib/galleries/constants";
 import type { Gallery } from "@/lib/galleries/types";
+import { INVOICE_PAYMENT_REPORTS_TABLE } from "@/lib/invoices/constants";
 import { standingOf } from "@/lib/invoices/adminView";
 import { invoiceLinkPath } from "@/lib/invoices/clientLink";
+import { loadInvoiceSettings, paymentInstructionsFor } from "@/lib/invoices/settings";
 import { listIssuedInvoicesForClient } from "@/lib/invoices/store";
 import type { InvoiceRecord } from "@/lib/invoices/types";
 import { groupBySession, type MatchInquiry } from "./match";
@@ -32,6 +34,8 @@ type ClientRecords = {
   invoices: InvoiceRecord[];
   contracts: ContractRow[];
   galleries: PortalGallery[];
+  pendingPayments: Map<string, boolean | null>;
+  paymentMethodsReady: boolean;
 };
 
 async function loadClientRecords(db: SupabaseClient, email: string): Promise<ClientRecords> {
@@ -46,7 +50,30 @@ async function loadClientRecords(db: SupabaseClient, email: string): Promise<Cli
   ]);
   if (inquiries.error) throw new Error(`portal documents: inquiries could not be read (${inquiries.error.message})`);
   if (galleries.error) throw new Error(`portal documents: galleries could not be read (${galleries.error.message})`);
-  return { inquiries: inquiries.data ?? [], invoices, contracts, galleries: galleries.data ?? [] };
+  const [pendingPayments, paymentMethodsReady] = await Promise.all([
+    loadPendingPayments(db, invoices), invoices.length ? canAcceptPayments(db) : Promise.resolve(false),
+  ]);
+  return { inquiries: inquiries.data ?? [], invoices, contracts, galleries: galleries.data ?? [], pendingPayments, paymentMethodsReady };
+}
+
+async function canAcceptPayments(db: SupabaseClient): Promise<boolean> {
+  try {
+    return paymentInstructionsFor(await loadInvoiceSettings(db), 0).methods.length > 0;
+  } catch (error) {
+    console.error("[portal-documents] could not check payment methods:", error);
+    return false;
+  }
+}
+
+/** A failed report check suppresses a pay prompt without hiding the other documents. */
+async function loadPendingPayments(db: SupabaseClient, invoices: readonly InvoiceRecord[]) {
+  const entries = await Promise.all(invoices.map(async ({ invoice }) => {
+    const { data, error } = await db.from(INVOICE_PAYMENT_REPORTS_TABLE).select("invoice_id")
+      .eq("invoice_id", invoice.id).eq("status", "pending").limit(1);
+    if (error) console.error("[portal-documents] could not check pending payment:", error.message);
+    return [invoice.id, error ? null : Boolean(data?.length)] as const;
+  }));
+  return new Map<string, boolean | null>(entries);
 }
 
 /** The tiles for every auto-filled session of one client. `sessions` is all of that client's sessions. */
@@ -65,6 +92,8 @@ function documentsForClient(sessions: readonly ClientSessionRow[], records: Clie
     const documents: PortalDocuments = {
       invoice: invoiceTile((invoices.get(session.id) ?? []).map(({ record }) => ({
         standing: standingOf(record, today), invoice: record.invoice, path: invoiceLinkPath(record.invoice),
+        pendingPayment: records.pendingPayments.get(record.invoice.id) ?? null,
+        paymentMethodsReady: records.paymentMethodsReady,
       })), now),
       contract: contractTile((contracts.get(session.id) ?? []).map(({ contract }) => ({
         contract, path: contractLinkPath(contract),

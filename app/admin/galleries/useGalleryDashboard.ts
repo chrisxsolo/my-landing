@@ -20,6 +20,7 @@ export function useGalleryDashboard(
   filters: Record<string, string>,
   refresh: number,
   showToast: Toast,
+  ready = true,
 ) {
   const [data, setData] = useState<Dashboard>();
   const [error, setError] = useState("");
@@ -31,6 +32,7 @@ export function useGalleryDashboard(
     year: filters.year.length === 4 ? filters.year : "",
   }).toString();
   useEffect(() => {
+    if (!ready) return;
     const controller = new AbortController();
     request.current = controller;
     setLoading(true);
@@ -62,7 +64,7 @@ export function useGalleryDashboard(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, filters, refresh, showToast]);
+  }, [query, filters, refresh, showToast, ready]);
   function reset() {
     request.current?.abort();
     setData(undefined);
