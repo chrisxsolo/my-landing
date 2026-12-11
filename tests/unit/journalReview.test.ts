@@ -39,3 +39,22 @@ it("finds reverse links and separates drafts and incoming editorial links", () =
   const linked = reviewLibrary([{ ...story, body: "[Sunset](/blog/other)" }, other], []);
   expect(linked.find((r) => r.post.id === 2)?.incoming).toEqual([story.title]);
 });
+
+it("does not link different sessions based on city, lighting or generic wording alone", () => {
+  const item = {
+    ...story,
+    slug: "pier-7-couples",
+    title: "Couples photoshoot at Pier 7 in San Francisco",
+    body: "Our couples photoshoot at Pier 7 in San Francisco started at golden hour.",
+  };
+  const peer = { ...other, title: "Couples photoshoot at Crissy Field in San Francisco at golden hour" };
+  expect(reviewArticle(item, [peer], []).suggestions.filter((s) => s.path.startsWith("/blog/"))).toEqual([]);
+});
+
+it("uses a complete landmark name without the surrounding preposition", () => {
+  const item = { ...story, body: "We met at Sather Gate for portraits." };
+  const peer = { ...other, title: "A graduation session at Sather Gate" };
+  const result = reviewArticle(item, [peer], []);
+  expect(result.suggestions.map((s) => s.anchor)).toEqual(["Sather Gate"]);
+  expect(linkEdit(item.body, result.suggestions[0])).toBe("We met at [Sather Gate](/blog/other) for portraits.");
+});

@@ -1,3 +1,4 @@
+import { SCHOOL_SPOTS } from "@/lib/schoolSpots";
 import { BUILT_IN_SCHOOL_OPTIONS } from "@/lib/contentEngine/schools";
 import { internalLinksInBody } from "@/lib/contentEngine/guideLinks";
 import { normalizeCategoryTag } from "./postCategories";
@@ -79,22 +80,34 @@ function live(p: Story) {
     (p.sites?.length ? p.sites.includes("professional") : !p.category || p.category === "professional")
   );
 }
-function phrases(title: string) {
-  const words = title.split(/\s+/);
-  return [6, 5, 4, 3]
-    .flatMap((n) => words.slice(0, Math.max(0, words.length - n + 1)).map((_, i) => words.slice(i, i + n).join(" ")))
-    .filter((x) => x.length > 13 && !/[\[\]()]/.test(x));
+// Match complete place names and campus landmarks. Shared service, city,
+// timing, class year and clothing phrases alone do not identify a story.
+const campusLandmarks = Object.values(SCHOOL_SPOTS)
+  .flatMap((spots) => spots.map((spot) => spot.name))
+  .filter((name) => name.includes(" "));
+
+function articleTerms(pages: Destination[]) {
+  const names = pages.filter((p) => p.path.includes("/locations/")).flatMap((p) => [p.name, ...p.aliases]);
+  const schools = pages.filter((p) => p.path.startsWith("/grads/")).flatMap((p) => [p.name, ...p.aliases]);
+  const places = [...new Set([...campusLandmarks, ...names])].filter(Boolean);
+  return (title: string) => {
+    const found = places.filter((name) => match(title, [name]));
+    // A bare school name belongs to its service page, not an arbitrary recap.
+    return found.length || match(title, schools) ? [title, ...found] : [];
+  };
 }
 function suggestions(post: Story, pages: Destination[], peers: Story[], blocked: string[]) {
-  const text = masked(post.body);
+  let text = masked(post.body);
   const seen = new Set(blocked);
   const result: Suggestion[] = [];
-  const articles = peers.map((p) => ({ name: p.title, path: "/blog/" + p.slug, aliases: phrases(p.title) }));
+  const terms = articleTerms(pages);
+  const articles = peers.map((p) => ({ name: p.title, path: "/blog/" + p.slug, aliases: terms(p.title) }));
   for (const page of [...pages, ...articles]) {
     if (seen.has(page.path) || !/^\/[a-z0-9/-]+$/.test(page.path)) continue;
-    const m = match(text, [page.name, ...page.aliases]);
-    if (!m || result.some((x) => x.start < m.index + m[0].length && m.index < x.start + x.anchor.length)) continue;
+    const m = match(text, page.path.startsWith("/blog/") ? page.aliases : [page.name, ...page.aliases]);
+    if (!m || result.some((x) => normalize(x.anchor) === normalize(m[0]))) continue;
     result.push({ path: page.path, label: page.name, anchor: m[0], start: m.index });
+    text = text.slice(0, m.index) + " ".repeat(m[0].length) + text.slice(m.index + m[0].length);
     seen.add(page.path);
     if (result.length === 4) break;
   }
