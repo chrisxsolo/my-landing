@@ -107,11 +107,13 @@ function PendingReport({ report, busy, canRecord, linkable, on, onAsk }: {
   );
 }
 
-function ClosedReport({ report }: { report: InvoicePaymentReportRow }) {
-  const verified = report.status === "verified";
+function ClosedReport({ report, payment }: { report: InvoicePaymentReportRow; payment?: InvoicePaymentRow }) {
+  const verified = report.status === "verified" && payment?.status === "active";
+  const label = report.status === "dismissed" ? "Dismissed" : verified ? "Verified"
+    : payment?.status === "voided" ? "Payment reversed" : "Payment unavailable";
   return (
     <li className="py-1.5 text-xs" style={{ borderTop: `1px solid ${T.rowBorder}`, color: T.inkSoft }}>
-      <span style={{ color: verified ? T.green : T.ink }}>{verified ? "Verified" : "Dismissed"}</span> · {formatCents(report.amount_cents)} by {LEDGER_METHOD_FOR[report.method]} · reported {when(report.reported_at)}
+      <span style={{ color: verified ? T.green : T.ink }}>{label}</span> · {formatCents(report.amount_cents)} by {LEDGER_METHOD_FOR[report.method]} · reported {when(report.reported_at)}
       {report.review_note ? ` · “${report.review_note}”` : ""}
     </li>
   );
@@ -143,7 +145,7 @@ export function InvoicePaymentReportsPanel({ detail, busy, on }: { detail: Invoi
       {closed.length > 0 && (
         <>
           <p className="mt-4 text-[11px] font-black uppercase tracking-[0.14em]" style={{ color: T.inkSoft }}>Closed</p>
-          <ul>{closed.map((report) => <ClosedReport key={report.id} report={report} />)}</ul>
+          <ul>{closed.map((report) => <ClosedReport key={report.id} report={report} payment={record.payments.find(p => p.id === report.payment_id)} />)}</ul>
         </>
       )}
       {ask?.kind === "dismiss" && <DismissDialog report={ask.report} onClose={() => setAsk(null)} onConfirm={(note) => { on.dismiss(ask.report.id, note); setAsk(null); }} />}

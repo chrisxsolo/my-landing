@@ -1,6 +1,7 @@
 // Server-only: every read and write of native invoices. Routes and pages go
 // through here; nothing else names the invoice tables or functions.
 
+import { fetchAllPages } from "../supabasePaging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   DEFAULT_LINK_DAYS, INVOICES_TABLE, INVOICE_EMAILS_TABLE, INVOICE_EVENTS_TABLE, INVOICE_ITEMS_TABLE, INVOICE_PRACTICE_PAYMENTS_TABLE, INVOICE_SCHEDULE_TABLE,
@@ -14,7 +15,7 @@ import type {
 const PAYMENT_COLUMNS = "id,invoice_id,inquiry_id,amount_cents,method,payment_type,note,status,paid_at,source";
 const PRACTICE_PAYMENT_COLUMNS = "id,invoice_id,amount_cents,method,payment_type,note,status,paid_at";
 const ADMIN_ACTOR = "admin";
-const MAX_INVOICES = 1000;
+const INVOICE_BATCH = 80;
 /** One client never has more live documents than this; a bound, not a page size. */
 const MAX_CLIENT_DOCUMENTS = 25;
 
@@ -32,28 +33,34 @@ function groupBy<T extends { invoice_id: string | null }>(rows: readonly T[]): M
 /** Simulated payments on practice invoices, in the shape of a ledger payment. They are read from their own table and never from the ledger. */
 async function loadPracticePayments(db: SupabaseClient, ids: readonly string[]): Promise<InvoicePaymentRow[]> {
   if (!ids.length) return [];
-  const { data, error } = await db.from(INVOICE_PRACTICE_PAYMENTS_TABLE).select(PRACTICE_PAYMENT_COLUMNS).in("invoice_id", ids).order("paid_at");
-  if (error) throwInvoiceError("load practice payments", error);
-  return ((data ?? []) as unknown as Omit<InvoicePaymentRow, "inquiry_id" | "source">[]).map((row) => ({ ...row, inquiry_id: null, source: PRACTICE_PAYMENT_SOURCE }));
+  const rows = await fetchAllPages<InvoicePaymentRow>((from, to) =>
+    db.from(INVOICE_PRACTICE_PAYMENTS_TABLE).select(PRACTICE_PAYMENT_COLUMNS)
+      .in("invoice_id", ids).order("paid_at").order("id").range(from, to), "practice payments");
+  return rows.map(row => ({ ...row, inquiry_id: null, source: PRACTICE_PAYMENT_SOURCE }));
 }
 
 async function loadChildren(db: SupabaseClient, ids: readonly string[]) {
   const [items, schedule, payments] = await Promise.all([
-    db.from(INVOICE_ITEMS_TABLE).select("*").in("invoice_id", ids).order("position"),
-    db.from(INVOICE_SCHEDULE_TABLE).select("*").in("invoice_id", ids).order("position"),
-    db.from(LEDGER_TABLE).select(PAYMENT_COLUMNS).in("invoice_id", ids).order("paid_at"),
+    fetchAllPages<InvoiceItemRow>((from, to) => db.from(INVOICE_ITEMS_TABLE).select("*")
+      .in("invoice_id", ids).order("position").order("id").range(from, to), "invoice items"),
+    fetchAllPages<InvoiceScheduleRow>((from, to) => db.from(INVOICE_SCHEDULE_TABLE).select("*")
+      .in("invoice_id", ids).order("position").order("id").range(from, to), "installments"),
+    fetchAllPages<InvoicePaymentRow>((from, to) => db.from(LEDGER_TABLE).select(PAYMENT_COLUMNS)
+      .in("invoice_id", ids).order("paid_at").order("id").range(from, to), "payments"),
   ]);
-  const failed = items.error ?? schedule.error ?? payments.error;
-  if (failed) throwInvoiceError("load invoice details", failed);
-  return {
-    items: groupBy((items.data ?? []) as InvoiceItemRow[]),
-    schedule: groupBy((schedule.data ?? []) as InvoiceScheduleRow[]),
-    payments: groupBy((payments.data ?? []) as unknown as InvoicePaymentRow[]),
-  };
+  return { items: groupBy(items), schedule: groupBy(schedule), payments: groupBy(payments) };
 }
 
+// Bound UUID list length in PostgREST query strings independently of the response row cap.
 async function toRecords(db: SupabaseClient, invoices: readonly InvoiceRow[]): Promise<InvoiceRecord[]> {
-  if (!invoices.length) return [];
+  const records: InvoiceRecord[] = [];
+  for (let start = 0; start < invoices.length; start += INVOICE_BATCH) {
+    records.push(...await loadBatch(db, invoices.slice(start, start + INVOICE_BATCH)));
+  }
+  return records;
+}
+
+async function loadBatch(db: SupabaseClient, invoices: readonly InvoiceRow[]): Promise<InvoiceRecord[]> {
   const [children, practice] = await Promise.all([
     loadChildren(db, invoices.map((invoice) => invoice.id)),
     loadPracticePayments(db, invoices.filter((invoice) => invoice.is_practice).map((invoice) => invoice.id)),
@@ -75,9 +82,10 @@ export async function loadInvoiceRecord(db: SupabaseClient, id: string): Promise
 
 /** Every invoice, newest first, real ones ahead of practice so a rehearsal can never push a real invoice out of the read. */
 export async function listInvoiceRecords(db: SupabaseClient): Promise<InvoiceRecord[]> {
-  const { data, error } = await db.from(INVOICES_TABLE).select("*").is("deleted_at", null).order("is_practice", { ascending: true }).order("invoice_number", { ascending: false }).limit(MAX_INVOICES);
-  if (error) throwInvoiceError("list invoices", error);
-  return toRecords(db, (data ?? []) as InvoiceRow[]);
+  const rows = await fetchAllPages<InvoiceRow>((from, to) => db.from(INVOICES_TABLE).select("*")
+    .is("deleted_at", null).order("is_practice").order("invoice_number", { ascending: false })
+    .order("id").range(from, to), "invoices");
+  return toRecords(db, rows);
 }
 
 /** The invoices on one booking, newest first. */

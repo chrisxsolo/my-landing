@@ -5,6 +5,7 @@
 // photographer recording it (payments.ts). A report is then marked verified
 // against that ledger row, or dismissed.
 
+import { fetchAllPages } from "../supabasePaging";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { INVOICE_PAYMENT_REPORTS_TABLE, type ClientPaymentMethod } from "./constants";
 import { InvoiceError, throwInvoiceError } from "./errors";
@@ -17,7 +18,6 @@ const ADMIN_ACTOR = "admin";
 /** Open reports one invoice may hold, and reports it may receive in a day. Enforced in the database, under the invoice's lock. */
 export const MAX_PENDING_REPORTS = 3;
 export const MAX_REPORTS_PER_DAY = 8;
-const MAX_REPORTS_LOADED = 50;
 /** How long a client is told that a report was closed without a matching payment. */
 const CLOSED_NOTICE_DAYS = 14;
 const DAY_MS = 86_400_000;
@@ -61,10 +61,8 @@ export function publicPaymentReports(reports: readonly InvoicePaymentReportRow[]
 
 /** Every report on one invoice, newest first. */
 export async function loadPaymentReports(db: SupabaseClient, invoiceId: string): Promise<InvoicePaymentReportRow[]> {
-  const { data, error } = await db.from(INVOICE_PAYMENT_REPORTS_TABLE).select("*")
-    .eq("invoice_id", invoiceId).order("reported_at", { ascending: false }).limit(MAX_REPORTS_LOADED);
-  if (error) throwInvoiceError("load payment reports", error);
-  return (data ?? []) as InvoicePaymentReportRow[];
+  return fetchAllPages<InvoicePaymentReportRow>((from, to) => db.from(INVOICE_PAYMENT_REPORTS_TABLE).select("*")
+    .eq("invoice_id", invoiceId).order("reported_at", { ascending: false }).order("id").range(from, to), "payment reports");
 }
 
 /**
@@ -104,10 +102,11 @@ export async function requirePendingReport(db: SupabaseClient, invoiceId: string
 
 /** How many reports are waiting for review on each invoice that has any. */
 export async function pendingReportCounts(db: SupabaseClient): Promise<Map<string, number>> {
-  const { data, error } = await db.from(INVOICE_PAYMENT_REPORTS_TABLE).select("invoice_id").eq("status", "pending").limit(1000);
-  if (error) throwInvoiceError("count payment reports", error);
+  const rows = await fetchAllPages<{ invoice_id: string }>((from, to) =>
+    db.from(INVOICE_PAYMENT_REPORTS_TABLE).select("invoice_id").eq("status", "pending")
+      .order("id").range(from, to), "pending reports");
   const counts = new Map<string, number>();
-  for (const row of (data ?? []) as { invoice_id: string }[]) counts.set(row.invoice_id, (counts.get(row.invoice_id) ?? 0) + 1);
+  for (const row of rows) counts.set(row.invoice_id, (counts.get(row.invoice_id) ?? 0) + 1);
   return counts;
 }
 
