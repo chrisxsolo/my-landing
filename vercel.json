@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "codex/verify-*": false } },
   "crons": [
     {
       "path": "/api/followups/worker",

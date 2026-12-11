@@ -5,19 +5,26 @@ name: CI
 # stitch, a build failure — is caught here before it can reach clients.
 on:
   push:
-    branches: [main]
+    branches: [main, "codex/verify-*"]
+  workflow_dispatch:
+  schedule:
+    - cron: "10 11 * * 0"
   pull_request:
     branches: [main]
 
 # A newer push to the same ref supersedes in-flight runs.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   # ── Hard gate: no database needed. Make this a required status check. ────────
   checks:
     name: Build & tests
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     # Revenue period bucketing (lib/paymentAnalytics) runs only in the admin's
     # Pacific-time browser, so its tests assume PT. Pin the runner's timezone to
@@ -33,6 +40,9 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      - name: TypeScript
+        run: npx tsc --noEmit
 
       - name: Unit tests (vitest)
         run: npm test
@@ -51,7 +61,16 @@ jobs:
 
   # ── Hard gate: spins up Supabase for the DB-backed integration + e2e tests. ──
   integration:
-    name: Integration & e2e (Supabase)
+    name: ${{ matrix.label }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: integration, label: 'Integration & e2e (Supabase)' }
+          - { suite: admin, label: 'Admin and public browsers' }
+          - { suite: worker, label: 'Gallery integration and client access' }
+          - { suite: browser, label: 'Gallery browser processing' }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -80,8 +99,8 @@ jobs:
           # applying them, then rebuild the schema with reset-test-db.sh
           # (baseline + content-engine-era migrations).
           mv supabase/migrations supabase/.migrations-hold
+          trap 'mv supabase/.migrations-hold supabase/migrations' EXIT
           supabase start
-          mv supabase/.migrations-hold supabase/migrations
 
       - name: Export local Supabase connection into the environment
         run: |
@@ -92,6 +111,10 @@ jobs:
             --override-name auth.service_role_key=SUPABASE_TEST_SERVICE_KEY \
             --override-name db.url=SUPABASE_TEST_DB_URL)
           set +a
+          for value in "$SUPABASE_TEST_SERVICE_KEY" "$SUPABASE_TEST_ANON_KEY" "$SUPABASE_TEST_DB_URL"; do
+            test -n "$value"
+            echo "::add-mask::$value"
+          done
           {
             echo "SUPABASE_TEST_URL=$SUPABASE_TEST_URL"
             echo "SUPABASE_TEST_ANON_KEY=$SUPABASE_TEST_ANON_KEY"
@@ -103,13 +126,43 @@ jobs:
         run: ./scripts/content-engine/reset-test-db.sh
 
       - name: Integration & e2e tests
+        if: matrix.suite == 'integration'
         run: npm run test:integration
+
+      - uses: actions/cache@v4
+        if: matrix.suite != 'integration'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install browsers
+        if: matrix.suite != 'integration'
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Synthetic browser and storage checks
+        if: matrix.suite != 'integration'
+        run: bash scripts/verify-browser.sh "${{ matrix.suite }}"
+        env:
+          FULL_GALLERY_TESTS: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+
+      # Limit artifacts to synthetic screenshots. Traces can retain session grants.
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.suite != 'integration'
+        with:
+          name: ${{ matrix.suite }}-screenshots
+          path: |
+            /tmp/gallery-browser-results/**/*.png
+            /tmp/gallery-browsermode-results/**/*.png
+            /tmp/soloxsnaps-admin-contrast-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
 
   # ── Hard gate: ESLint must pass. The pre-existing lint debt (admin/api
   #    React-hooks + escaping errors) has been paid down, so this is a required
   #    status check — a new lint error fails the build. ──
   lint:
     name: Lint
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

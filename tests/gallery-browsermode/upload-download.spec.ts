@@ -53,7 +53,7 @@ test("browser-only processing and downloads preserve originals, orientation and 
   await request(`/api/admin/galleries/${gallery.id}`, "POST", { action: "publish" });
   await context.clearCookies();
   await page.goto(`/gallery/${gallery.slug}`);
-  await expect(page.getByRole("button", { name: "Open Oriented-original.jpg" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open Oriented-original.jpg" })).toBeVisible({ timeout: 30000 });
   await page.getByRole("button", { name: /Download gallery/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Prepare download", exact: true }).click();

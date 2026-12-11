@@ -52,6 +52,7 @@ const fixtures: Record<string, unknown> = {
 /** Intercept every API and Supabase request: this suite never reads or writes real records. */
 export async function mockAdmin(page: Page) {
   await page.route("**/api/**", route => route.fulfill({json:fixtures[new URL(route.request().url()).pathname] ?? empty}));
+  await page.route("http://127.0.0.1:55320/**", route => route.fulfill({json:[]}));
   await page.route("**/*.supabase.co/**", route => route.fulfill({json:[]}));
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.emulateMedia({reducedMotion:"reduce"});

@@ -33,7 +33,7 @@ export async function fixture(input: Record<string, unknown> = {}) {
   galleryIds.push(gallery.id);
   return gallery;
 }
-export async function readyPhoto(galleryId: string, cover = false) {
+export async function readyPhoto(galleryId: string) {
   const id = randomUUID(),
     key = `galleries/${galleryId}/${id}/preview.webp`;
   const buffer = await sharp({
@@ -41,12 +41,9 @@ export async function readyPhoto(galleryId: string, cover = false) {
   })
     .webp()
     .toBuffer();
-  if (cover) {
-    await getGalleryStorage().put(key, Readable.from(buffer), {
-      contentType: "image/webp",
-    });
-    objectKeys.push(key);
-  }
+  // The first visible photograph is the automatic delivery cover.
+  await getGalleryStorage().put(key, Readable.from(buffer), { contentType: "image/webp" });
+  objectKeys.push(key);
   const derivatives = {
     preview: { key, bytes: buffer.length, width: 32, height: 32 },
     thumbnail: { key, bytes: 20, width: 16, height: 16 },

@@ -6,6 +6,9 @@ import { execSync } from "node:child_process";
 import { randomUUID, createHash } from "node:crypto";
 
 const url = process.env.SUPABASE_TEST_URL ?? "http://127.0.0.1:54321";
+if (!/^http:\/\/(?:127\.0\.0\.1|localhost):[0-9]{1,5}\/?$/.test(url)) {
+  throw new Error("Integration tests require a local Supabase API");
+}
 const serviceKey = process.env.SUPABASE_TEST_SERVICE_KEY ?? "";
 const anonKey = process.env.SUPABASE_TEST_ANON_KEY ?? "";
 

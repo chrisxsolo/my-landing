@@ -13,11 +13,18 @@ cd "$(dirname "$0")/../.."
 
 DB_URL="${SUPABASE_TEST_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 
-# Guard: refuse to run against any non-local database.
-case "$DB_URL" in
-  *@127.0.0.1:*|*@localhost:*) ;;  # local only
-  *) echo "Refusing to run against non-local database: $DB_URL" >&2; exit 1 ;;
-esac
+# Accept only a single loopback authority. libpq URL parameters can override
+# the host, so refuse them and never include connection strings in diagnostics.
+LOCAL_DB='^postgres(ql)?://[a-zA-Z0-9_]+(:[a-zA-Z0-9._%~-]+)?@(127[.]0[.]0[.]1|localhost):[0-9]{1,5}/[a-zA-Z0-9_]+$'
+if [[ ! "$DB_URL" =~ $LOCAL_DB ]]; then
+  echo "Refusing to run against a non-local or unsupported database URL." >&2
+  exit 1
+fi
+if [[ -n "${SUPABASE_TEST_URL:-}" && ! "$SUPABASE_TEST_URL" =~ ^http://(127[.]0[.]0[.]1|localhost):[0-9]{1,5}/?$ ]]; then
+  echo "Refusing to reach a non-local test API." >&2
+  exit 1
+fi
+unset PGHOSTADDR PGSERVICE PGSERVICEFILE
 
 if [[ ! -f supabase/test/prod-baseline.sql ]]; then
   echo "Missing supabase/test/prod-baseline.sql — run:" >&2
@@ -41,7 +48,8 @@ else
     echo "  brew install libpq && brew link --force libpq" >&2
     exit 1
   fi
-  DB_CONTAINER=$(docker ps --format '{{.Names}}' | grep -E 'supabase_db|supabase-db' | head -1)
+  [[ "$DB_URL" == *@127.0.0.1:54322/postgres ]] || { echo "Install psql for custom ports." >&2; exit 1; }
+  DB_CONTAINER=$(docker ps --filter name='^/supabase_db_my-landing$' --format '{{.Names}}')
   if [[ -z "$DB_CONTAINER" ]]; then
     echo "psql not found and no supabase DB container running. Install psql:" >&2
     echo "  brew install libpq && brew link --force libpq" >&2
@@ -58,7 +66,7 @@ fi
 #   run_psql -f <file>                   — for file input
 run_psql() {
   if [[ -n "$PSQL_BIN" ]]; then
-    "$PSQL_BIN" "$DB_URL" -v ON_ERROR_STOP=1 -q "$@"
+    "$PSQL_BIN" -X "$DB_URL" -v ON_ERROR_STOP=1 -q "$@"
   else
     # Inside the container postgres listens on its default port (5432) via
     # unix socket — do NOT pass the external $DB_URL which uses 54322.
@@ -83,7 +91,7 @@ echo "Resetting local test DB schema..."
 run_psql <<'SQL'
 DO $$ BEGIN
   IF to_regclass('cron.job') IS NOT NULL THEN
-    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname IN ('publication-worker-tick', 'invoice-payment-report-tick', 'contract-signature-notification-tick');
+    PERFORM cron.unschedule(jobid) FROM cron.job WHERE jobname IN ('inquiry-follow-up-tick', 'publication-worker-tick', 'invoice-payment-report-tick', 'contract-signature-notification-tick');
   END IF;
 END $$;
 DROP SCHEMA IF EXISTS public CASCADE;
@@ -109,31 +117,60 @@ run_psql -f supabase/test/test-grants.sql
 CE_MIGRATION_FLOOR=20260611
 shopt -s nullglob
 COUNT=0
+FILES=()
 for f in $(printf '%s\n' supabase/migrations/*.sql | sort); do
-  base=$(basename "$f")
+  base=${f##*/}
   case "$base" in
     *_rollback.sql|*_verify.sql) continue ;;
   esac
   prefix=${base:0:8}
   [[ "$prefix" =~ ^[0-9]{8}$ ]] || continue
   (( 10#$prefix >= CE_MIGRATION_FLOOR )) || continue
-  echo "applying $f"
-  run_psql -f "$f"
+  FILES+=("$f")
   (( COUNT++ )) || true
 done
 
 if [[ $COUNT -eq 0 ]]; then
-  echo "WARNING: no content-engine migrations (>= $CE_MIGRATION_FLOOR) found — baseline only" >&2
+  echo "No forward migrations found. Check the migration directory." >&2
+  exit 1
 fi
 
 # Run verify scripts for the same content-engine-era migrations.
 for f in $(printf '%s\n' supabase/migrations/*_verify.sql | sort); do
-  base=$(basename "$f")
+  base=${f##*/}
   prefix=${base:0:8}
   [[ "$prefix" =~ ^[0-9]{8}$ ]] || continue
   (( 10#$prefix >= CE_MIGRATION_FLOOR )) || continue
-  echo "verifying $f"
-  run_psql -f "$f"
+  FILES+=("$f")
 done
 
+FILES+=(docs/galleries/verify.sql supabase/test/portal-ownership.sql supabase/test/critical-schema.sql supabase/test/availability-access.sql)
+# One connection avoids hundreds of handshakes on every test-file reset.
+# Each migration retains its own transaction boundaries and error locations.
+if [[ -n "$PSQL_BIN" ]]; then
+  args=()
+  for f in "${FILES[@]}"; do args+=(-f "$f"); done
+  run_psql "${args[@]}"
+else
+  for f in "${FILES[@]}"; do run_psql -f "$f"; done
+fi
+# An old schema cache can answer a generic health check while migrations
+# are still invisible. Probe a new, empty local table before any test writes.
+if [[ -n "${SUPABASE_TEST_URL:-}" && -n "${SUPABASE_TEST_SERVICE_KEY:-}" ]]; then
+  marker="test_ready_${RANDOM}_${RANDOM}"
+  run_psql -c "create table public.$marker (id int primary key); alter table public.$marker enable row level security; grant select on public.$marker to service_role; notify pgrst, 'reload schema';"
+  node --input-type=module - "$marker" <<'JS'
+const url = new URL("/rest/v1/" + process.argv[2] + "?select=id", process.env.SUPABASE_TEST_URL);
+const apikey = process.env.SUPABASE_TEST_SERVICE_KEY;
+const headers = { apikey, Authorization: "Bearer " + apikey };
+for (let attempt = 0; attempt < 30; attempt++) {
+  const result = await fetch(url, { headers, redirect: "error", signal: AbortSignal.timeout(1500) }).catch(() => null);
+  if (result?.ok && (await result.text()).trim() === "[]") process.exit(0);
+  await new Promise(resolve => setTimeout(resolve, 250));
+}
+throw Error("Timed out waiting for the isolated PostgREST schema cache");
+JS
+else
+  run_psql -c "notify pgrst, 'reload schema'"
+fi
 echo "test db ready (applied $COUNT content-engine migrations)"

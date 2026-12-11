@@ -125,7 +125,7 @@ it("creates local delivery drafts, enforces compare-and-swap edits, and exports 
     (await request(`${path}/delivery`, "POST", { action: "create_draft" }))
       .response.status,
   ).toBe(409);
-  const photo = await readyPhoto(gallery.id, true);
+  const photo = await readyPhoto(gallery.id);
   expect(
     (await request(path, "PATCH", { cover_photo_id: photo.id })).response
       .status,
