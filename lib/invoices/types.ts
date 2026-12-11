@@ -214,6 +214,8 @@ export interface InvoicePaymentReportRow {
   notification_sent_at: string | null;
   notification_provider_id: string | null;
   notification_error: string | null;
+  /** Validated server-side before reuse; absent on reports created before snapshot support. */
+  notification_snapshot?: unknown;
 }
 
 /** One invoice with everything that belongs to it. `payments` are the ledger rows attached to it, any status. */

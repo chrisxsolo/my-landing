@@ -24,6 +24,7 @@ import { throwInvoiceError } from "./errors";
 import { formatCents } from "./money";
 import { LIVE_ORIGIN } from "./origin";
 import type { InvoicePaymentReportRow } from "./types";
+import { assertNoticeRetryWindow, NoticeSnapshotHold, paymentReportNoticeSnapshot, preparePaymentReportNoticeAttempt } from "./paymentReportNoticeSnapshot";
 
 export const NOTICE_MAX_ATTEMPTS = 6;
 export const NOTICE_LEASE_SECONDS = 120;
@@ -37,7 +38,7 @@ const EMAIL = /^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/;
 export interface NoticeInvoice { id: string; invoice_number: number; client_name: string }
 export interface NoticeEmail { subject: string; html: string; text: string; headers: Record<string, string> }
 export interface NoticeMailConfig { apiKey: string; from: string; to: string[] }
-export type NoticeSendResult = { ok: true; providerId: string | null } | { ok: false; error: string };
+export type NoticeSendResult = { ok: true; providerId: string | null } | { ok: false; error: string; retryable?: false };
 /** Sends one notice. `idempotencyKey` is the same for every attempt on one report. */
 export type NoticeSender = (email: NoticeEmail, idempotencyKey: string, config: NoticeMailConfig) => Promise<NoticeSendResult>;
 
@@ -59,9 +60,8 @@ export function noticeMailConfig(): NoticeMailConfig | null {
 
 /**
  * The provider drops a repeat of the same key, so one report is emailed once
- * however often it is retried. The key also follows the words: if the invoice
- * was edited between attempts the notice differs, and the provider would
- * refuse the old key with new content for a day.
+ * while its 24-hour window is open. The words and all provider fields are
+ * frozen before the first send, so later invoice edits keep the same key.
  */
 export function noticeIdempotencyKey(reportId: string, text = ""): string {
   const stamp = createHash("sha256").update(text).digest("hex").slice(0, 12);
@@ -154,25 +154,34 @@ async function loadNoticeInvoice(db: SupabaseClient, invoiceId: string): Promise
 }
 
 async function attemptSend(db: SupabaseClient, report: InvoicePaymentReportRow, deps: NoticeDeps): Promise<NoticeSendResult> {
+  const prepared = await preparePaymentReportNoticeAttempt(db, report);
   if (!(deps.live ?? clientEmailsAreLive)()) return { ok: false, error: "This is not the live site, so no notice was emailed. The report is saved." };
   const config = (deps.config ?? noticeMailConfig)();
   if (!config) return { ok: false, error: "Email is not set up on the server (RESEND_API_KEY, CONTACT_EMAIL_TO, CONTACT_EMAIL_FROM). The report is saved." };
-  const invoice = await loadNoticeInvoice(db, report.invoice_id);
-  if (!invoice) return { ok: false, error: "The invoice for this report could not be found." };
-  const notice = buildPaymentReportNotice(report, invoice);
-  return (deps.send ?? sendWithResend)(notice, noticeIdempotencyKey(report.id, notice.text), config);
+  const snapshot = await paymentReportNoticeSnapshot(db, prepared, async () => {
+    const invoice = await loadNoticeInvoice(db, report.invoice_id);
+    if (!invoice) throw new Error("The invoice for this report could not be found.");
+    return { ...buildPaymentReportNotice(report, invoice), from: config.from, to: config.to };
+  });
+  assertNoticeRetryWindow(snapshot);
+  const { subject, html, text, headers, from, to } = snapshot;
+  return (deps.send ?? sendWithResend)(
+    { subject, html, text, headers }, noticeIdempotencyKey(report.id, text), { apiKey: config.apiKey, from, to },
+  );
 }
 
 /** Sends the notice for a report this caller has already claimed, then settles the attempt either way. */
 async function deliverClaimed(db: SupabaseClient, report: InvoicePaymentReportRow, deps: NoticeDeps): Promise<NoticeOutcome> {
   const result = await attemptSend(db, report, deps).catch((error: unknown): NoticeSendResult => (
-    { ok: false, error: error instanceof Error ? error.message : "The notice could not be prepared." }
+    { ok: false, error: error instanceof Error ? error.message : "The notice could not be prepared.",
+      ...(error instanceof NoticeSnapshotHold ? { retryable: false as const } : {}) }
   ));
   const retryIndex = Math.min(report.notification_attempts, NOTICE_RETRY_SECONDS.length) - 1;
   const { error } = await db.rpc("complete_invoice_payment_report_notification", {
     p_report_id: report.id, p_attempt: report.notification_attempts, p_ok: result.ok,
     p_provider_id: result.ok ? result.providerId : null, p_error: result.ok ? null : result.error,
-    p_retry_seconds: NOTICE_RETRY_SECONDS[Math.max(retryIndex, 0)], p_max_attempts: NOTICE_MAX_ATTEMPTS,
+    p_retry_seconds: NOTICE_RETRY_SECONDS[Math.max(retryIndex, 0)],
+    p_max_attempts: !result.ok && result.retryable === false ? report.notification_attempts : NOTICE_MAX_ATTEMPTS,
   });
   // Left unsettled, the lease runs out and the next tick tries again with the same idempotency key.
   if (error) console.error("[invoices] could not settle a payment report notice:", error.message);

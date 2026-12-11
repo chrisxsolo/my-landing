@@ -10,7 +10,7 @@ import {
   adminInvoiceUrl, buildPaymentReportNotice, deliverPaymentReportNotice, NOTICE_MAX_ATTEMPTS, NOTICE_RETRY_SECONDS, noticeIdempotencyKey, noticeMailConfig,
   runPaymentReportNoticeWorker, type NoticeDeps, type NoticeSender,
 } from "@/lib/invoices/paymentReportNotifications";
-import { INVOICES_TABLE } from "@/lib/invoices/constants";
+import { INVOICES_TABLE, INVOICE_PAYMENT_REPORTS_TABLE } from "@/lib/invoices/constants";
 import type { InvoicePaymentReportRow } from "@/lib/invoices/types";
 import { findDeterministicPaymentEvidence } from "@/lib/paymentDetection";
 import {
@@ -29,6 +29,10 @@ const report = (over: Partial<InvoicePaymentReportRow> = {}): InvoicePaymentRepo
   payer_name: "", reference: "", status: "pending", reported_at: "2027-03-10T20:05:00Z", reviewed_at: null, reviewed_by: null, review_note: null,
   payment_id: null, notification_status: "sending", notification_attempts: 1, notification_next_attempt_at: "2027-03-10T20:05:00Z",
   notification_lease_until: "2027-03-10T20:07:00Z", notification_sent_at: null, notification_provider_id: null, notification_error: null, ...over,
+});
+const snapshot = () => ({
+  ...buildPaymentReportNotice(report(), invoice), version: 1, first_attempt_at: new Date().toISOString(),
+  from: CONFIG.from, to: CONFIG.to,
 });
 
 describe("the notice", () => {
@@ -119,7 +123,10 @@ function database(claimable: InvoicePaymentReportRow[]) {
   const queue = [...claimable];
   const claims: Record<string, unknown>[] = [];
   const settled: Record<string, unknown>[] = [];
-  const fake = fakeSupabase({ [INVOICES_TABLE]: [invoice] }, {
+  const fake = fakeSupabase({
+    [INVOICES_TABLE]: [{ ...invoice }],
+    [INVOICE_PAYMENT_REPORTS_TABLE]: claimable.map((row) => ({ ...row })),
+  }, {
     rpc: {
       claim_invoice_payment_report_notifications: (args) => {
         claims.push(args);
@@ -132,7 +139,7 @@ function database(claimable: InvoicePaymentReportRow[]) {
       complete_invoice_payment_report_notification: (args) => { settled.push(args); return { settled: true }; },
     },
   });
-  return { db: fake.client, claims, settled, ops: fake.ops };
+  return { db: fake.client, claims, settled, ops: fake.ops, tables: fake.tables };
 }
 
 const deps = (send: NoticeSender, over: Partial<NoticeDeps> = {}): NoticeDeps => ({ send, config: () => CONFIG, live: () => true, ...over });
@@ -152,8 +159,10 @@ describe("delivering the notice", () => {
     expect(email.subject).toContain("Invoice #2001");
     expect(claims[0]).toMatchObject({ p_report_id: REPORT, p_force: false, p_max_attempts: NOTICE_MAX_ATTEMPTS });
     expect(settled).toEqual([expect.objectContaining({ p_report_id: REPORT, p_attempt: 1, p_ok: true, p_provider_id: "re_123", p_error: null })]);
-    // Delivery never writes a table directly: no payment, no invoice, no booking.
-    expect(ops).toEqual([]);
+    // Only the immutable notice payload is persisted; no payment, invoice or booking changes.
+    expect(ops).toHaveLength(2);
+    expect(ops[0]).toMatchObject({ table: INVOICE_PAYMENT_REPORTS_TABLE, kind: "update" });
+    expect(JSON.stringify(ops[0].payload)).not.toContain(CONFIG.apiKey);
   });
 
   it("sends nothing when another worker already holds the report", async () => {
@@ -166,12 +175,18 @@ describe("delivering the notice", () => {
 
   it("uses the same key on every attempt, so a timeout after the provider accepted cannot send twice", async () => {
     const keys: string[] = [];
-    const send: NoticeSender = async (_email, key) => { keys.push(key); return keys.length === 1 ? { ok: false, error: "The email provider did not answer in time." } : { ok: true, providerId: "re_123" }; };
+    const send = vi.fn<NoticeSender>(async (_email, key) => { keys.push(key); return keys.length === 1 ? { ok: false, error: "The email provider did not answer in time." } : { ok: true, providerId: "re_123" }; });
     const first = database([report({ notification_attempts: 1 })]);
     expect(await deliverPaymentReportNotice(first.db, REPORT, {}, deps(send))).toBe("failed");
-    const second = database([report({ notification_attempts: 2 })]);
-    expect(await deliverPaymentReportNotice(second.db, REPORT, {}, deps(send))).toBe("sent");
+    const second = database([report({ notification_attempts: 2,
+      notification_snapshot: first.tables[INVOICE_PAYMENT_REPORTS_TABLE][0].notification_snapshot })]);
+    second.tables[INVOICES_TABLE][0].client_name = "Edited after provider accepted";
+    expect(await deliverPaymentReportNotice(second.db, REPORT, {}, deps(send, {
+      config: () => ({ apiKey: "rotated-key", from: "new@example.com", to: ["changed@example.com"] }),
+    }))).toBe("sent");
     expect(new Set(keys).size).toBe(1);
+    expect(send.mock.calls[1][0]).toEqual(send.mock.calls[0][0]);
+    expect(send.mock.calls[1][2]).toEqual({ ...CONFIG, apiKey: "rotated-key" });
     expect(first.settled[0]).toMatchObject({ p_ok: false, p_attempt: 1, p_error: "The email provider did not answer in time.", p_retry_seconds: NOTICE_RETRY_SECONDS[0] });
   });
 
@@ -179,7 +194,7 @@ describe("delivering the notice", () => {
     const failing: NoticeSender = async () => ({ ok: false, error: "rate_limit_exceeded: slow down" });
     const waits: unknown[] = [];
     for (let attempt = 1; attempt <= NOTICE_MAX_ATTEMPTS; attempt += 1) {
-      const { db, settled } = database([report({ notification_attempts: attempt })]);
+      const { db, settled } = database([report({ notification_attempts: attempt, notification_snapshot: snapshot() })]);
       await deliverPaymentReportNotice(db, REPORT, {}, deps(failing));
       waits.push(settled[0].p_retry_seconds);
     }
@@ -202,9 +217,62 @@ describe("delivering the notice", () => {
   });
 
   it("lets the photographer force a retry past the back-off", async () => {
-    const { db, claims } = database([report({ notification_attempts: 7 })]);
+    const { db, claims } = database([report({ notification_attempts: 7, notification_snapshot: snapshot() })]);
     expect(await deliverPaymentReportNotice(db, REPORT, { force: true }, deps(delivered))).toBe("sent");
     expect(claims[0]).toMatchObject({ p_report_id: REPORT, p_force: true });
+  });
+
+  it.each(["config", "offline", "invoice"])("can retry a known pre-send %s failure after setup is corrected", async (failure) => {
+    const send = vi.fn(delivered);
+    const first = database([report()]);
+    if (failure === "invoice") first.tables[INVOICES_TABLE] = [];
+    const overrides = failure === "config" ? { config: () => null } : failure === "offline" ? { live: () => false } : {};
+    expect(await deliverPaymentReportNotice(first.db, REPORT, {}, deps(send, overrides))).toBe("failed");
+    const saved = first.tables[INVOICE_PAYMENT_REPORTS_TABLE][0].notification_snapshot;
+    expect(saved).toEqual({ version: 1, state: "not_started" });
+    expect(send).not.toHaveBeenCalled();
+    const second = database([report({ notification_attempts: 2, notification_snapshot: saved })]);
+    expect(await deliverPaymentReportNotice(second.db, REPORT, {}, deps(send))).toBe("sent");
+  });
+
+  it("persists all provider fields before making the first external call", async () => {
+    const current = database([report()]);
+    const send = vi.fn<NoticeSender>(async (email, _key, config) => {
+      const saved = current.tables[INVOICE_PAYMENT_REPORTS_TABLE][0].notification_snapshot;
+      expect(saved).toMatchObject({ ...email, from: config.from, to: config.to });
+      expect(JSON.stringify(saved)).not.toContain(config.apiKey);
+      return { ok: true, providerId: "accepted" };
+    });
+    expect(await deliverPaymentReportNotice(current.db, REPORT, {}, deps(send))).toBe("sent");
+  });
+
+  it.each([false, true])("holds a snapshot-free legacy retry, including force=%s", async (force) => {
+    const send = vi.fn(delivered);
+    const current = database([report({ notification_attempts: 2 })]);
+    expect(await deliverPaymentReportNotice(current.db, REPORT, { force }, deps(send))).toBe("failed");
+    expect(send).not.toHaveBeenCalled();
+    expect(current.settled[0]).toMatchObject({ p_max_attempts: 2, p_error: expect.stringContaining("no saved payload") });
+  });
+
+  it.each([false, true])("holds retries after the provider deduplication window, including force=%s", async (force) => {
+    const send = vi.fn(delivered);
+    const current = database([report({ notification_attempts: 2, notification_snapshot: {
+      ...snapshot(), first_attempt_at: new Date(Date.now() - 24 * 3600_000).toISOString(),
+    } })]);
+    expect(await deliverPaymentReportNotice(current.db, REPORT, { force }, deps(send))).toBe("failed");
+    expect(send).not.toHaveBeenCalled();
+    expect(current.settled[0]).toMatchObject({ p_max_attempts: 2, p_error: expect.stringContaining("24-hour") });
+  });
+
+  it.each(["newer_claim", "expired_lease", "already_sent"])("does not send a frozen snapshot after %s", async (change) => {
+    const send = vi.fn(delivered);
+    const current = database([report({ notification_snapshot: snapshot() })]);
+    const stored = current.tables[INVOICE_PAYMENT_REPORTS_TABLE][0];
+    if (change === "newer_claim") stored.notification_attempts = 2;
+    if (change === "expired_lease") stored.notification_lease_until = new Date(0).toISOString();
+    if (change === "already_sent") stored.notification_status = "sent";
+    expect(await deliverPaymentReportNotice(current.db, REPORT, {}, deps(send))).toBe("failed");
+    expect(send).not.toHaveBeenCalled();
   });
 });
 

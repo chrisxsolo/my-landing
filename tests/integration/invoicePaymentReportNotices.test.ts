@@ -2,11 +2,12 @@
 // claimed by one worker at a time, retried with a back-off, retired after the
 // last attempt, and never sent for a report that is already closed.
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { service } from "./helpers";
 import { events, file, issued, prepareReportTests, sqlScalar } from "./invoiceReportSupport";
-import { INVOICE_EVENTS_TABLE, INVOICE_PAYMENT_REPORTS_TABLE } from "@/lib/invoices/constants";
-import { deliverPaymentReportNotice, NOTICE_MAX_ATTEMPTS, runPaymentReportNoticeWorker, type NoticeDeps } from "@/lib/invoices/paymentReportNotifications";
+import { INVOICE_EVENTS_TABLE, INVOICE_PAYMENT_REPORTS_TABLE, INVOICES_TABLE } from "@/lib/invoices/constants";
+import { deliverPaymentReportNotice, NOTICE_MAX_ATTEMPTS, runPaymentReportNoticeWorker, type NoticeDeps, type NoticeSender } from "@/lib/invoices/paymentReportNotifications";
+import { paymentReportNoticeSnapshot, preparePaymentReportNoticeAttempt, type NoticeSnapshot } from "@/lib/invoices/paymentReportNoticeSnapshot";
 import { dismissPaymentReport } from "@/lib/invoices/paymentReports";
 import type { InvoicePaymentReportRow } from "@/lib/invoices/types";
 
@@ -142,5 +143,66 @@ describe("the studio notice", () => {
     expect(Number(sqlScalar("select count(*) from public.invoice_payment_reports where status = 'pending' and notification_status in ('queued', 'failed')"))).toBeGreaterThan(0);
     expect(sqlScalar("select coalesce(public.tick_invoice_payment_report_worker()::text, 'no request')")).toBe("no request");
     expect(sqlScalar("select schedule from cron.job where jobname = 'invoice-payment-report-tick'")).toBe("*/2 * * * *");
+  });
+
+  it("retries the exact persisted payload and key after a lost provider response and invoice/config edits", async () => {
+    const { report } = await file(await issued());
+    const send = vi.fn<NoticeSender>(async (email, _key, config) => {
+      const stored = (await current(report.id)).notification_snapshot;
+      expect(stored).toMatchObject({ ...email, from: config.from, to: config.to });
+      expect(stored).not.toHaveProperty("apiKey");
+      return { ok: false, error: "Provider accepted, but response was lost" };
+    });
+    expect(await deliverPaymentReportNotice(service, report.id, {}, { ...live, send })).toBe("failed");
+    const frozen = (await current(report.id)).notification_snapshot;
+    const edited = await service.from(INVOICES_TABLE).update({ client_name: "Changed after delivery" }).eq("id", report.invoice_id);
+    expect(edited.error).toBeNull();
+    send.mockImplementationOnce(async () => ({ ok: true, providerId: "same-provider-message" }));
+    expect(await deliverPaymentReportNotice(service, report.id, { force: true }, {
+      ...live, send, config: () => ({ apiKey: "rotated-key", from: "new@example.com", to: ["new-owner@example.com"] }),
+    })).toBe("sent");
+    expect(send.mock.calls[1][0]).toEqual(send.mock.calls[0][0]);
+    expect(send.mock.calls[1][1]).toBe(send.mock.calls[0][1]);
+    expect(send.mock.calls[1][2]).toEqual({ ...send.mock.calls[0][2], apiKey: "rotated-key" });
+    expect((await current(report.id)).notification_snapshot).toEqual(frozen);
+  });
+
+  it("holds expired and legacy ambiguous notices even when Retry is explicitly requested", async () => {
+    const { report } = await file(await issued());
+    const send = vi.fn<NoticeSender>(async () => ({ ok: false, error: "Response lost" }));
+    await deliverPaymentReportNotice(service, report.id, {}, { ...live, send });
+    const snapshot = (await current(report.id)).notification_snapshot as NoticeSnapshot;
+    expect(snapshot.first_attempt_at).toBeTruthy();
+    expect((await service.from(INVOICE_PAYMENT_REPORTS_TABLE).update({ notification_snapshot: {
+      ...snapshot, first_attempt_at: new Date(Date.now() - 24 * 3600_000).toISOString(),
+    } }).eq("id", report.id)).error).toBeNull();
+    send.mockClear();
+    expect(await deliverPaymentReportNotice(service, report.id, { force: true }, { ...live, send })).toBe("failed");
+    expect(await current(report.id)).toMatchObject({ notification_status: "exhausted", notification_error: expect.stringContaining("24-hour") });
+
+    const { report: legacy } = await file(await issued());
+    await claimNotice(legacy.id);
+    await settle(legacy.id, 1, false);
+    expect(await deliverPaymentReportNotice(service, legacy.id, { force: true }, { ...live, send })).toBe("failed");
+    expect(await current(legacy.id)).toMatchObject({ notification_status: "exhausted", notification_error: expect.stringContaining("no saved payload") });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("uses the JSON-path comparison to preserve a concurrently frozen payload and reads the winner", async () => {
+    const { report } = await file(await issued());
+    const [claimed] = await claimNotice(report.id);
+    const prepared = await preparePaymentReportNoticeAttempt(service, claimed);
+    const content = {
+      subject: "Unverified payment", html: "<p>Unverified payment</p>", text: "Unverified payment",
+      headers: { "X-Notice": "payment-report" }, from: "studio@example.com", to: ["owner@example.com"],
+    };
+    const winner = { ...content, text: "First payload wins", version: 1, first_attempt_at: new Date().toISOString() };
+    const snapshot = await paymentReportNoticeSnapshot(service, prepared, async () => {
+      expect((await service.from(INVOICE_PAYMENT_REPORTS_TABLE).update({ notification_snapshot: winner }).eq("id", report.id)).error).toBeNull();
+      return content;
+    });
+    expect(snapshot).toEqual(winner);
+    expect((await current(report.id)).notification_snapshot).toEqual(winner);
+    await settle(report.id, claimed.notification_attempts, true);
   });
 });
