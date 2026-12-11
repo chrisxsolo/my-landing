@@ -26,7 +26,7 @@ const KNOWN_ROUTES: RegExp[] = [
   /^\/blog\/[a-z0-9-]+$/,
   /^\/blog\/category\/[a-z0-9-]+$/,
   /^\/portfolio$/,
-  /^\/portfolio\/couples$/,
+  /^\/portfolio\/(?:grads|families|couples)$/,
   /^\/grads\/[a-z0-9-]+(?:\/spots)?$/,
   /^\/grad-guide(?:\/[a-z0-9-]+)?$/,
   /^\/family-guide(?:\/[a-z0-9-]+)?(?:\/[a-z0-9-]+)?$/,
@@ -39,7 +39,8 @@ const KNOWN_ROUTES: RegExp[] = [
 
 export function normalizeEventPath(raw: unknown): string | null {
   if (typeof raw !== "string" || raw.length === 0) return null;
-  const stripped = raw.split(/[?#]/)[0];
+  const path = raw.split(/[?#]/)[0];
+  const stripped = path.length > 1 && !path.endsWith("//") ? path.replace(/\/$/, "") : path;
   if (stripped.length > 200) return null;
   if (stripped.includes("..")) return null;
   return KNOWN_ROUTES.some((re) => re.test(stripped)) ? stripped : null;

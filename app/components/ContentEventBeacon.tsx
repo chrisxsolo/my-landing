@@ -4,7 +4,7 @@
 // Every event also carries the anonymous visitor id so content views/clicks
 // stitch into the same funnel journey as estimator and inquiry events.
 import { useEffect } from "react";
-import { getVisitorId } from "@/lib/analytics/visitor";
+import { getVisitorId, referrerOrigin } from "@/lib/analytics/visitor";
 import { CTA_SELECTOR, ctaMetaFromAnchor } from "@/lib/analytics/ctaMeta";
 
 export interface BeaconTarget {
@@ -33,7 +33,7 @@ export default function ContentEventBeacon({ contentType, contentId, target = nu
       path: window.location.pathname,
       contentType,
       contentId,
-      referrer: document.referrer,
+      referrer: referrerOrigin(),
       target,
     });
 
@@ -45,7 +45,7 @@ export default function ContentEventBeacon({ contentType, contentId, target = nu
         path: window.location.pathname,
         contentType,
         contentId,
-        referrer: document.referrer,
+        referrer: referrerOrigin(),
         target: null, // CTA attribution is to the page, never a session (spec §10)
         meta: ctaMetaFromAnchor(anchor),
       });

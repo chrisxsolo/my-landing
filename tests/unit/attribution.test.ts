@@ -93,3 +93,45 @@ describe("buildAttributionReport", () => {
     expect(report.pagesViewedBeforeInquiry).toBe(2); // 2 views before, 1 after excluded
   });
 });
+
+describe("attribution integrity", () => {
+  it("handles reserved campaign source names and withholds contact data and private paths", () => {
+    const data = session({
+      utm_source: "constructor", first_referrer: "instagram.com",
+      landing_page: "/gallery/private", utm_campaign: "guest@example.invalid",
+    });
+    expect(classifyChannel(data).key).toBe("constructor");
+    const report = buildAttributionReport({
+      sessions: [data], inquiries: [inquiry({ anonymous_session_id: "vid" })], payments: [], events: [],
+    });
+    expect(report.byInstagramCampaign).toEqual([]);
+    expect(report.byLandingPage).toEqual([]);
+    expect(classifyChannel(session({ utm_source: "guest@example.invalid" })).label).not.toContain("@");
+  });
+
+  it("requires chronological conversion and compares instants across offsets", () => {
+    const report = buildAttributionReport({
+      inquiries: [inquiry({ anonymous_session_id: "vid", created_at: "2026-05-03T07:00:00Z" })],
+      sessions: [], payments: [],
+      events: [
+        { anonymous_session_id: "vid", event_type: "estimator_complete", viewed_at: "2026-05-03T02:00:00-07:00" },
+        { anonymous_session_id: "vid", event_type: "page_view", viewed_at: "2026-05-03T01:00:00-07:00" },
+        { anonymous_session_id: "vid", event_type: "inquiry_submit", viewed_at: "2026-05-03T07:00:00Z" },
+      ],
+    });
+    expect(report.estimatorToInquiry.convertedToInquiry).toBe(0);
+    expect(report.pagesViewedBeforeInquiry).toBe(0);
+  });
+});
+
+it("counts repeated inquiry and ledger IDs once and excludes practice or reversed money", () => {
+  const first = { id: 12, ...pay({ amount_cents: 12500 }) };
+  const simulation = { id: 13, ...pay({ amount_cents: 2200 }), is_practice: true };
+  const reversed = { id: 14, ...pay({ amount_cents: 1800, status: "voided" }) };
+  const practice = { ...inquiry({ id: 2 }), is_practice: true };
+  const report = buildAttributionReport({
+    inquiries: [inquiry({}), inquiry({}), practice], sessions: [], events: [],
+    payments: [first, first, simulation, reversed],
+  });
+  expect(report.totals).toMatchObject({ inquiries: 1, totalRevenueCents: 12500 });
+});

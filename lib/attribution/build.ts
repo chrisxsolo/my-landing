@@ -6,6 +6,8 @@
 // report, and the tab renders it.
 
 import { detectSchoolKey, schoolLabel } from "@/lib/revenue/schools";
+import { normalizeEventPath } from "@/lib/contentEngine/trackEventRules";
+import { campaignLabel } from "./campaign";
 import { classifyChannel, inferSource, isInstagramSource } from "./channels";
 import type {
   AttributionReport, Confidence, DimensionRow, FunnelEventLite,
@@ -68,8 +70,8 @@ function enrichInquiry(
     confidence,
     sourceKey,
     sourceLabel,
-    landingPage: session?.landing_page ?? null,
-    utmCampaign: session?.utm_campaign ?? null,
+    landingPage: normalizeEventPath(session?.landing_page),
+    utmCampaign: campaignLabel(session?.utm_campaign ?? null),
     isInstagram: session ? isInstagramSource(session) : false,
     schoolKey: detectSchoolKey(inq),
     firstSeenAt: session?.first_seen_at ?? null,
@@ -102,13 +104,22 @@ function dimension(
   return sortByRevenue([...map.values()]);
 }
 
-export function buildAttributionReport(input: {
+export function realInquiries(rows: InquiryLite[]): InquiryLite[] {
+  return [...new Map(rows.filter((row) => !row.is_practice).map((row) => [row.id, row])).values()];
+}
+
+type AttributionInput = {
   inquiries: InquiryLite[];
   payments: PaymentLite[];
   sessions: VisitorSessionRow[];
   events: FunnelEventLite[];
-}): AttributionReport {
-  const { inquiries, payments, sessions, events } = input;
+};
+
+function groupedRevenue(input: AttributionInput) {
+  const { payments, sessions } = input;
+  const inquiries = realInquiries(input.inquiries);
+  const practice = new Set(input.inquiries.filter((row) => row.is_practice).map((row) => row.id));
+  const counted = new Set<number>();
   const sessionById = new Map(sessions.map((s) => [s.anonymous_session_id, s]));
 
   // Revenue + earliest payment date, grouped by inquiry.
@@ -116,12 +127,14 @@ export function buildAttributionReport(input: {
   const firstPaidByInquiry = new Map<number, string>();
   let totalRevenueCents = 0;
   for (const p of payments) {
-    if (!isActiveRevenue(p)) continue;
+    if (!isActiveRevenue(p) || p.is_practice || (p.inquiry_id != null && practice.has(p.inquiry_id))) continue;
+    if (p.id != null && counted.has(p.id)) continue;
+    if (p.id != null) counted.add(p.id);
     totalRevenueCents += p.amount_cents;
     if (p.inquiry_id == null) continue;
     revenueByInquiry.set(p.inquiry_id, (revenueByInquiry.get(p.inquiry_id) ?? 0) + p.amount_cents);
     const prev = firstPaidByInquiry.get(p.inquiry_id);
-    if (p.paid_at && (!prev || p.paid_at < prev)) firstPaidByInquiry.set(p.inquiry_id, p.paid_at);
+    if (p.paid_at && (!prev || Date.parse(p.paid_at) < Date.parse(prev))) firstPaidByInquiry.set(p.inquiry_id, p.paid_at);
   }
 
   const enriched = inquiries.map((inq) =>
@@ -133,6 +146,10 @@ export function buildAttributionReport(input: {
     ),
   );
 
+  return { enriched, inquiries, totalRevenueCents };
+}
+
+function dimensions(enriched: EnrichedInquiry[]) {
   // ── by source (inquiries + booking rate + revenue), split by confidence ─────
   const sourceMap = new Map<string, SourceRow>();
   for (const e of enriched) {
@@ -170,20 +187,26 @@ export function buildAttributionReport(input: {
     ? dayGaps.reduce((a, b) => a + b, 0) / dayGaps.length
     : null;
 
+  return { bySource, byLandingPage, bySchool, byBlogPost, byInstagramCampaign, avgDaysFirstVisitToPayment };
+}
+
+function funnel(inquiries: InquiryLite[], events: FunnelEventLite[]) {
   // ── pages viewed before an inquiry (per tracked inquiry, avg) ───────────────
-  const pageViewsBySession = new Map<string, string[]>(); // session → page_view timestamps
-  const completionSessions = new Set<string>();
-  const submitSessions = new Set<string>();
+  const pageViewsBySession = new Map<string, number[]>(); // session → page_view timestamps
+  const firstCompletion = new Map<string, number>();
+  const lastSubmission = new Map<string, number>();
   for (const ev of events) {
-    if (!ev.anonymous_session_id) continue;
+    const sid = ev.anonymous_session_id;
+    const time = Date.parse(ev.viewed_at);
+    if (!sid || !Number.isFinite(time)) continue;
     if (ev.event_type === "page_view") {
-      const list = pageViewsBySession.get(ev.anonymous_session_id) ?? [];
-      list.push(ev.viewed_at);
-      pageViewsBySession.set(ev.anonymous_session_id, list);
+      const list = pageViewsBySession.get(sid) ?? [];
+      list.push(time);
+      pageViewsBySession.set(sid, list);
     } else if (ev.event_type === "estimator_complete") {
-      completionSessions.add(ev.anonymous_session_id);
+      firstCompletion.set(sid, Math.min(firstCompletion.get(sid) ?? Infinity, time));
     } else if (ev.event_type === "inquiry_submit") {
-      submitSessions.add(ev.anonymous_session_id);
+      lastSubmission.set(sid, Math.max(lastSubmission.get(sid) ?? -Infinity, time));
     }
   }
   const pageCounts: number[] = [];
@@ -192,7 +215,8 @@ export function buildAttributionReport(input: {
     if (!sid) continue;
     const views = pageViewsBySession.get(sid);
     if (!views) continue;
-    const before = views.filter((t) => t <= inq.created_at).length;
+    const created = Date.parse(inq.created_at);
+    const before = views.filter((t) => t <= created).length;
     pageCounts.push(before);
   }
   const pagesViewedBeforeInquiry = pageCounts.length
@@ -201,9 +225,23 @@ export function buildAttributionReport(input: {
 
   // ── estimator completion → inquiry conversion ───────────────────────────────
   let convertedToInquiry = 0;
-  for (const sid of completionSessions) if (submitSessions.has(sid)) convertedToInquiry += 1;
-  const estimatorCompletions = completionSessions.size;
+  for (const [sid, completed] of firstCompletion) {
+    if ((lastSubmission.get(sid) ?? -Infinity) >= completed) convertedToInquiry += 1;
+  }
+  const estimatorCompletions = firstCompletion.size;
 
+  return {
+    pagesViewedBeforeInquiry,
+    estimatorToInquiry: {
+      estimatorCompletions,
+      convertedToInquiry,
+      rate: estimatorCompletions ? convertedToInquiry / estimatorCompletions : null,
+    },
+  };
+}
+
+export function buildAttributionReport(input: AttributionInput): AttributionReport {
+  const { enriched, inquiries, totalRevenueCents } = groupedRevenue(input);
   // ── totals ──────────────────────────────────────────────────────────────────
   const tracked = enriched.filter((e) => e.confidence === "tracked").length;
   const inferred = enriched.filter((e) => e.confidence === "inferred").length;
@@ -223,17 +261,7 @@ export function buildAttributionReport(input: {
       unattributedRevenueCents: totalRevenueCents - attributedRevenueCents,
       totalRevenueCents,
     },
-    bySource,
-    byLandingPage,
-    bySchool,
-    byBlogPost,
-    byInstagramCampaign,
-    avgDaysFirstVisitToPayment,
-    pagesViewedBeforeInquiry,
-    estimatorToInquiry: {
-      estimatorCompletions,
-      convertedToInquiry,
-      rate: estimatorCompletions ? convertedToInquiry / estimatorCompletions : null,
-    },
+    ...dimensions(enriched),
+    ...funnel(inquiries, input.events),
   };
 }

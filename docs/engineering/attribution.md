@@ -1,0 +1,32 @@
+# P1-04 · Attribution and journal search
+
+**Partially implemented.** The existing Attribution tab reads `GET /api/admin/attribution`. An authenticated owner can now open [the comparison](https://www.soloxsnaps.com/api/admin/attribution?search=1) after deployment. That optional read adds `search` to the JSON. The default tab makes no additional Google requests. No dashboard layout, schema, sending or payment behavior changed.
+
+## Evidence and fixes
+
+- `app/(professional)/layout.tsx` mounts `VisitorTracker`. It delegates covered pages to `ContentEventBeacon`. `lib/contentEngine/trackEventRules.ts` previously rejected two canonical portfolio categories present in `app/sitemap.ts`. Grads and families now pass the same allowlist as couples. Query strings, fragments and a trailing slash are removed.
+- `lib/analytics/visitor.ts`, `app/components/ContentEventBeacon.tsx` and `app/api/track-visitor/route.ts` now minimize referrers, withhold email and phone-shaped campaign fields, and reject unrecognized landing paths before recording a visitor. Existing records are unchanged. `lib/attribution/campaign.ts` permits short Latin marketing tags with digits, spaces, hyphens, dots and underscores. Use campaign codes, never client names or identifiers. Pattern matching cannot identify every sensitive string.
+- `lib/attribution/channels.ts` no longer treats inherited object properties as source aliases. A synthetic source of `constructor` previously crashed the report. Explicit UTM source takes precedence over referrer for Instagram campaigns too.
+- `app/api/admin/attribution/route.ts` orders and pages four reads using `fetchAllPages`. A simulated one-row PostgREST cap previously dropped the second inquiry and installment. Partial read failures now fail the report. Server logs omit raw provider errors. `lib/attribution/build.ts` deduplicates inquiry and payment IDs, and compares event timestamps as instants. A submission predating the estimator no longer counts as conversion. These are local reproductions. Historical impact is unknown.
+
+## Reading the results
+
+The anonymous key persists across visits. First-touch landing, source and campaign belong to that browser. Latest referrer is a fallback. Direct means no usable referrer. Message-based inferences stay separate from tracked and unknown inquiries. Cookies can be cleared, shared or unavailable. Same-browser activity cannot establish identity or causation.
+
+The legacy report's booked estimate includes an inquiry marked paid manually or carrying positive active ledger money. Revenue is collected cents from active positive payments, including unattributed money in the total. This differs from contractual booking value. Payment reports never enter this query. The practice migration separates simulated payments into `invoice_practice_payments`, locks practice documents out of bookings, and protects `payments` with a trigger. The builder also rejects flagged synthetic rows.
+
+`lib/attribution/journal.ts` compares two consecutive 28-day windows ending three days behind today. It groups inquiries by their Pacific creation date and first-touch journal page, irrespective of acquisition channel. Per-page `paidInquiries` requires active ledger evidence. `collectedCents` includes those inquiries' active installments **to date**, including later payments. Older cohorts have had longer to convert. Top-level `byService` counts all inquiries in each window using the established revenue taxonomy.
+
+Web and image search numbers are separate, aggregate page observations. Missing rows are null. Variant paths combine impressions and clicks, recompute CTR as a fraction and weight position by impressions. No individual query, inquiry, visitor or payment IDs appear in the comparison. Never divide all-source inquiries by Google clicks to infer organic conversion. Review the snippet when CTR is below 2% on 200 or more impressions. Check seasonality and visibility when impressions fall at least 30% from 200 or more in the previous period. These are review heuristics, with no automatic editorial changes.
+
+## Configuration and limits
+
+1. Confirm access to the target property. Enable the Search Console API and obtain a dedicated offline OAuth grant for only `https://www.googleapis.com/auth/webmasters.readonly` using the configured Google OAuth client. Follow [Google's OAuth instructions](https://developers.google.com/webmaster-tools/v1/how-tos/authorizing).
+2. Set server-only `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GSC_REFRESH_TOKEN` and the exact `GSC_SITE_URL` property from `.env.example` in the authorized environment. Never use a Gmail refresh token. Keep all credentials out of terminal output, browser bundles and Git. Redeploy after a configuration change.
+3. Confirm the existing journal search panel works. Then inspect the admin comparison. Missing configuration yields `disconnected`. Provider failure yields `unavailable` and retains local reporting. Revoke the grant and remove the dedicated refresh token to disconnect.
+
+`lib/blog/journalSearch.ts` uses final results, up to 500 rows per query, a one-hour process cache, timeouts and no background synchronization. [Google's query reference](https://developers.google.com/webmaster-tools/v1/searchanalytics/query) documents Pacific dates and omitted rows. The owner must verify actual access, granted scopes and a live result. No production credentials or data were used for this work. There is no persistent refresh history, sitewide search join, direct accepted-booking value, custom comparison range or UI for the new JSON. Existing pagination can still span concurrent writes. Monitor duration and move high-volume aggregation into reviewed SQL if needed. Audit consent and retention before expanding browser tracking.
+
+## Verification and rollback
+
+`npm test -- tests/unit/attribution*.test.ts tests/unit/trackEventRules.test.ts tests/unit/trackingResponses.test.ts tests/unit/journalSearch.test.ts tests/unit/couplesProposalPath.test.ts` passed 44 synthetic tests locally, including authorization, disabled and failed search, Pacific daylight saving boundaries, weighted URL aggregation, duplicate ledger IDs, practice exclusion, private paths and chronological conversion. Targeted ESLint passed. No external messages, real Google API calls or database writes were exercised. Roll back the attribution change as a unit and redeploy. No database rollback is needed.

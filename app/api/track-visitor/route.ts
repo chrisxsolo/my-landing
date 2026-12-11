@@ -7,6 +7,7 @@
 // and last_seen_at refresh on return visits.
 import { NextRequest } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
+import { campaignLabel } from "@/lib/attribution/campaign";
 import { rateLimit } from "@/lib/rateLimit";
 import {
   isLikelyBot, normalizeVisitorId, normalizeEventPath, normalizeReferrer,
@@ -19,12 +20,6 @@ const MAX_BODY_BYTES = 1024;
 
 function acceptedResponse() {
   return Response.json({ ok: true }, { status: 202 });
-}
-
-function utm(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  return trimmed.length === 0 ? null : trimmed.slice(0, 120);
 }
 
 export async function POST(req: NextRequest) {
@@ -50,11 +45,12 @@ export async function POST(req: NextRequest) {
 
     const referrer = normalizeReferrer(typeof body.referrer === "string" ? body.referrer : "");
     const landingPage = normalizeEventPath(typeof body.landingPage === "string" ? body.landingPage : "");
+    if (!landingPage) return acceptedResponse();
     const client = createSupabaseAdminClient();
 
     // Insert-if-new (first touch). on-conflict-do-nothing preserves the original
     // landing page, first referrer, and campaign tags.
-    await client
+    const insert = await client
       .from("visitor_sessions")
       .upsert(
         {
@@ -62,21 +58,24 @@ export async function POST(req: NextRequest) {
           landing_page: landingPage,
           first_referrer: referrer,
           latest_referrer: referrer,
-          utm_source: utm(body.utmSource),
-          utm_medium: utm(body.utmMedium),
-          utm_campaign: utm(body.utmCampaign),
-          utm_content: utm(body.utmContent),
+          utm_source: campaignLabel(body.utmSource),
+          utm_medium: campaignLabel(body.utmMedium),
+          utm_campaign: campaignLabel(body.utmCampaign),
+          utm_content: campaignLabel(body.utmContent),
         },
         { onConflict: "anonymous_session_id", ignoreDuplicates: true },
       );
 
+    if (insert.error) throw insert.error;
+
     // Refresh recency + most-recent referrer on every visit (new or returning).
-    await client
+    const update = await client
       .from("visitor_sessions")
       .update({ latest_referrer: referrer, last_seen_at: new Date().toISOString() })
       .eq("anonymous_session_id", id);
-  } catch (err) {
-    console.error("track-visitor failed", err);
+    if (update.error) throw update.error;
+  } catch {
+    console.error("track-visitor failed");
   }
   return acceptedResponse();
 }

@@ -20,6 +20,7 @@ export interface VisitorSessionRow {
 }
 
 export interface InquiryLite {
+  is_practice?: boolean;
   id: number;
   created_at: string;
   anonymous_session_id: string | null;
@@ -32,6 +33,8 @@ export interface InquiryLite {
 }
 
 export interface PaymentLite {
+  id?: number;
+  is_practice?: boolean;
   inquiry_id: number | null;
   amount_cents: number;
   status: string;

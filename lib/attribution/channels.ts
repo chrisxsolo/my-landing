@@ -6,6 +6,7 @@
 //   inferSource      — for inquiries with no session: the legacy message-text
 //                      guess, kept ONLY as a clearly-labeled fallback.
 
+import { campaignLabel } from "./campaign";
 import type { VisitorSessionRow } from "./types";
 
 export interface Channel {
@@ -36,9 +37,9 @@ const REFERRER_RULES: { re: RegExp; channel: Channel }[] = [
 ];
 
 export function classifyChannel(s: VisitorSessionRow): Channel {
-  const src = (s.utm_source ?? "").trim().toLowerCase();
+  const src = campaignLabel(s.utm_source)?.toLowerCase();
   if (src) {
-    const key = SOURCE_ALIASES[src] ?? src;
+    const key = Object.hasOwn(SOURCE_ALIASES, src) ? SOURCE_ALIASES[src] : src;
     return { key, label: titleCase(key) };
   }
   const ref = (s.first_referrer || s.latest_referrer || "").toLowerCase();
@@ -53,9 +54,9 @@ export function classifyChannel(s: VisitorSessionRow): Channel {
 // True when a tracked session looks like Instagram traffic — for the
 // "revenue per Instagram campaign" breakdown.
 export function isInstagramSource(s: VisitorSessionRow): boolean {
-  const src = (s.utm_source ?? "").toLowerCase();
-  if (src === "ig" || src === "insta" || /instagram/.test(src)) return true;
-  return /instagram/.test((s.first_referrer || s.latest_referrer || "").toLowerCase());
+  const source = campaignLabel(s.utm_source)?.toLowerCase();
+  return source ? source === "ig" || source === "insta" || source.includes("instagram")
+    : classifyChannel(s).key === "instagram";
 }
 
 // Legacy message-text source guess. Returns a labeled channel or null when the

@@ -10,6 +10,9 @@
 // intake (/api/track-visitor, /api/track-event) is fail-closed and authoritative
 // for timestamps, allowlists, and rate limiting — this module only gathers.
 
+import { campaignLabel } from "@/lib/attribution/campaign";
+import { normalizeEventPath, normalizeVisitorId } from "@/lib/contentEngine/trackEventRules";
+
 const VISITOR_COOKIE = "sx_vid";
 const VISITOR_LS_KEY = "sx_vid";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 400; // ~13 months, in seconds
@@ -29,7 +32,7 @@ function uuid(): string {
 function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
   const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : null;
+  return normalizeVisitorId(match?.[1]);
 }
 
 function writeCookie(name: string, value: string) {
@@ -47,7 +50,7 @@ export function getVisitorId(): string {
   if (!id) {
     try { id = window.localStorage.getItem(VISITOR_LS_KEY); } catch { /* storage blocked */ }
   }
-  if (!id) id = uuid();
+  id = normalizeVisitorId(id) ?? uuid();
   writeCookie(VISITOR_COOKIE, id);
   try { window.localStorage.setItem(VISITOR_LS_KEY, id); } catch { /* storage blocked */ }
   return id;
@@ -59,12 +62,22 @@ function utmFromUrl(): Record<string, string | null> {
   };
   try {
     const q = new URLSearchParams(window.location.search);
-    out.utmSource = q.get("utm_source");
-    out.utmMedium = q.get("utm_medium");
-    out.utmCampaign = q.get("utm_campaign");
-    out.utmContent = q.get("utm_content");
+    out.utmSource = campaignLabel(q.get("utm_source"));
+    out.utmMedium = campaignLabel(q.get("utm_medium"));
+    out.utmCampaign = campaignLabel(q.get("utm_campaign"));
+    out.utmContent = campaignLabel(q.get("utm_content"));
   } catch { /* ignore malformed query */ }
   return out;
+}
+
+export function referrerOrigin(): string {
+  if (typeof document === "undefined" || !document.referrer) return "";
+  try {
+    const url = new URL(document.referrer);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : "";
+  } catch {
+    return "";
+  }
 }
 
 function send(url: string, payload: Record<string, unknown>) {
@@ -85,10 +98,12 @@ function send(url: string, payload: Record<string, unknown>) {
 // latest_referrer + last_seen_at, so calling this on every page is correct.
 export function captureVisitor() {
   if (typeof window === "undefined") return;
+  const landingPage = normalizeEventPath(window.location.pathname);
+  if (!landingPage) return;
   send("/api/track-visitor", {
     id: getVisitorId(),
-    landingPage: window.location.pathname,
-    referrer: typeof document !== "undefined" ? document.referrer : "",
+    landingPage,
+    referrer: referrerOrigin(),
     ...utmFromUrl(),
   });
 }
@@ -104,12 +119,14 @@ export interface FunnelEventInput {
 // Emit a funnel event with the visitor id auto-attached.
 export function trackEvent(input: FunnelEventInput) {
   if (typeof window === "undefined") return;
+  const path = normalizeEventPath(input.path ?? window.location.pathname);
+  if (!path) return;
   send("/api/track-event", {
     event: input.event,
-    path: input.path ?? window.location.pathname,
+    path,
     contentType: input.contentType ?? "page",
     contentId: input.contentId ?? null,
-    referrer: typeof document !== "undefined" ? document.referrer : "",
+    referrer: referrerOrigin(),
     target: null,
     anonymousSessionId: getVisitorId(),
     meta: input.meta ?? null,
