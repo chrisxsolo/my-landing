@@ -8,11 +8,24 @@
 }
 .theme *, .theme *::before, .theme *::after { box-sizing: border-box; }
 .theme main:not(:global(.editorial-home)) { background: var(--draft-paper) !important; color: var(--draft-ink); padding-top: 0 !important; }
-.theme main:not(:global(.editorial-home)) :is(h1, h2, h3, h4) {
+.theme main:not(:global(.editorial-home)) :is(h2, h3, h4) {
   font-family: var(--font-editorial), Georgia, serif !important;
   font-weight: 400 !important; letter-spacing: -0.035em !important; line-height: 1.07 !important;
 }
-.theme main:not(:global(.editorial-home)) h1 { font-size: clamp(44px, 5.2vw, 78px) !important; }
+.theme main:not(:global(.editorial-home)) h1 {
+  font-family: var(--font-dm-sans), sans-serif !important;
+  font-weight: 500 !important;
+  letter-spacing: -.05em !important;
+  line-height: 1.02 !important;
+  font-size: clamp(46px, 5.4vw, 84px) !important;
+  text-wrap: balance;
+}
+.theme main:not(:global(.editorial-home)) h1 em {
+  font-family: var(--font-editorial), Georgia, serif !important;
+  font-weight: 500 !important;
+  letter-spacing: -.035em;
+}
+.theme main:not(:global(.editorial-home)) [id] { scroll-margin-top: var(--public-anchor-offset); }
 .theme main:not(:global(.editorial-home)) h2 { font-size: clamp(30px, 3.2vw, 46px) !important; }
 .theme main:not(:global(.editorial-home)) h3 { font-size: clamp(25px, 2.3vw, 32px) !important; }
 .theme main:not(:global(.editorial-home)) :is(h1, h2) span { font-family: inherit !important; font-weight: inherit !important; }

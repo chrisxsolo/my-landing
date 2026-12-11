@@ -8,7 +8,7 @@ function sectionId(title: string) {
 }
 
 export default function PolicyDocument({ title, updated, sections }: {
-  title: string;
+  title: ReactNode;
   updated: string;
   sections: PolicySection[];
 }) {
@@ -27,7 +27,10 @@ export default function PolicyDocument({ title, updated, sections }: {
             <summary>On this page</summary>
             <ul>{links}</ul>
           </details>
-          <ul className={styles.desktop}>{links}</ul>
+          <div className={styles.desktop}>
+            <p>On this page</p>
+            <ul>{links}</ul>
+          </div>
         </nav>
         <article>
           {sections.map(({ title: heading, body }) => (

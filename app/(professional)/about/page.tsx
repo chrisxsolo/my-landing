@@ -111,8 +111,7 @@ export default async function ProfessionalAboutPage() {
       <section className="about-hero">
         <div className="about-shell about-intro">
           <div>
-            <p className="about-kicker">Behind SoloXSnaps</p>
-            <h1 className="about-hero-title">I&rsquo;m Chris Solorzano.</h1>
+            <h1 className="about-hero-title">I&rsquo;m <em>Chris Solorzano.</em></h1>
             <p className="about-hero-sub">
               I photograph graduations and couples across the Bay Area. If being in front
               of a camera feels awkward, I&rsquo;ll guide you through it.
@@ -120,7 +119,7 @@ export default async function ProfessionalAboutPage() {
             <Link href="/portfolio" className="about-link">Explore my portfolio</Link>
           </div>
           <figure className="about-photo">
-            <div className="about-portrait-wrap">
+            <div className="about-portrait-frame">
               <OptimizedPhoto
                 src={portrait}
                 alt={ABOUT_PORTRAIT_ALT}

@@ -43,7 +43,7 @@ export default function LocationsExplorer({ locations }: { locations: PublicLoca
 
       <header className="gg-shell loc-intro">
         <p className="gg-sec-kicker">Location guide</p>
-        <h1 className="gg-h1">Bay Area photo locations</h1>
+        <h1 className="gg-h1">Bay Area <em>photo locations</em></h1>
         <p className="loc-intro-copy">
           Explore my favorite places to shoot, with notes on the light, the crowds,
           and what to expect when you arrive.

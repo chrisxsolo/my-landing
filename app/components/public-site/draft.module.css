@@ -87,12 +87,14 @@
 .closingContent { padding: 38px 24px; }
 .closing h2 { font-size: clamp(36px, 3.8vw, 59px); line-height: 1.1; margin-top: 9px; }
 .closing .actions { justify-content: center; margin-top: 22px; }
-.footer { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 30px 5.6% 65px; }
-.footer .brand { font-size: 30px; }
-.footer nav { display: flex; flex-wrap: wrap; gap: 25px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.13em; }
-.footerFine { display: flex; flex-wrap: wrap; gap: 12px; font-size: 9px; color: var(--draft-muted); }
+.footer { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px 48px; width: min(94.5%, 1620px); margin: clamp(32px, 4vw, 64px) auto 0; padding: 26px 0 32px; border-top: 1px solid var(--draft-line); }
+.footer .brand { font-size: 35px; }
+.footer nav { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 24px; font-size: 14px; }
+.footer nav a, .footerFine a { padding-block: 7px; }
+.footerFine { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: var(--draft-copy); }
+.footerFine span { margin-right: auto; }
 @media (min-width: 1600px) {
-  .header, .footer { padding-left: max(5.6%, calc((100vw - 1420px) / 2)); padding-right: max(5.6%, calc((100vw - 1420px) / 2)); }
+  .header { padding-left: max(5.6%, calc((100vw - 1420px) / 2)); padding-right: max(5.6%, calc((100vw - 1420px) / 2)); }
 }
 @media (max-width: 1100px) {
   .header { height: 82px; gap: 22px; }
@@ -112,7 +114,6 @@
   .steps { gap: 19px; padding-left: 26px; }
   .steps h3 { font-size: 21px; }
   .steps h3 span { font-size: 17px; }
-  .footer { flex-wrap: wrap; }
 }
 @media (max-width: 1100px) {
   .header { height: 78px; }
@@ -189,9 +190,9 @@
   .closing .eyebrow { font-size: 8px; }
   .closing .actions { flex-wrap: nowrap; gap: 10px; }
   .closing .button, .closing .outlineButton { font-size: 9px; padding: 0 14px; }
-  .footer { padding: 32px 6% 75px; align-items: start; flex-direction: column; gap: 24px; }
-  .footer nav { gap: 18px; line-height: 1.8; }
-  .footerFine { font-size: 10px; }
+  .footer { width: calc(100% - 32px); grid-template-columns: 1fr; align-items: start; gap: 16px; padding-block: 24px; }
+  .footer nav { justify-content: start; gap: 2px 18px; }
+  .footerFine { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before { transition: none !important; scroll-behavior: auto !important; }

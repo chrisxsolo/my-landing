@@ -2,7 +2,7 @@
   width: min(1280px, calc(100% - 80px)); margin-inline: auto;
   padding-block: clamp(26px, 4vw, 60px);
   display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  grid-template-areas: "photo title" "photo caption";
+  grid-template-areas: "title title" "photo caption";
   gap: 16px clamp(36px, 6vw, 96px);
 }
 .feature[data-has-photo="false"] {
@@ -24,7 +24,7 @@
   position: relative !important; inset: auto !important; width: auto !important; height: auto !important;
   max-width: 100%; max-height: min(680px, 76svh); object-fit: contain !important;
 }
-.caption { grid-area: caption; align-self: start; }
+.caption { grid-area: caption; align-self: center; padding-block: 24px; border-block: 1px solid var(--draft-line); }
 .caption p { max-width: 47ch; margin: 0 0 18px; color: var(--draft-copy); }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 18px; }
 .book { margin-top: 3px; }

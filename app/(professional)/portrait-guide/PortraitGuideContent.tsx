@@ -59,7 +59,7 @@ export default function PortraitGuideContent({
       <style>{PORTRAIT_GUIDE_CSS}</style>
 
       <GuideHubHeader
-        title={<>San Francisco <span className="fg-h1-accent">Lifestyle Portrait</span> Guide</>}
+        title={<>San Francisco <em>Lifestyle Portrait</em> Guide</>}
         intro={<>Everything you need to plan a natural, relaxed portrait session in San Francisco and
             across the Bay Area — location ideas, what to wear, how to prepare, the best light, and
             how a guided session actually flows. Whether it&rsquo;s a personal milestone, photos for

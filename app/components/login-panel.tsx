@@ -25,7 +25,10 @@ const LOGIN_STYLES = `
   .lp-layout { width: min(100%, 28rem); }
   .lp-portrait { display: none; }
   .lp-card { width: 100%; min-width: 0; background: ${G.panel}; padding: clamp(24px, 4vw, 54px); }
-  .lp-layout { border: 1px solid ${G.border}; }
+  .lp-layout { border: 1px solid ${G.border}; border-radius: 16px; overflow: hidden; box-shadow: ${C.document.shadow}; }
+  .lp-root.gp-root { background: ${C.white}; }
+  .lp-card .gp-display { font-family: var(--font-dm-sans), sans-serif; font-weight: 500; letter-spacing: -.04em; }
+  .lp-card .gp-display em { font-family: Georgia, serif; font-weight: 400; }
   .lp-card .gp-ghost { white-space: normal; min-height: 44px; }
   .lp-card :focus-visible { outline: 2px solid ${C.warmInk}; outline-offset: 3px; }
   @media (min-width: 800px) {
@@ -35,7 +38,7 @@ const LOGIN_STYLES = `
       background: ${G.inset} url('/images/about/chris-solorzano-sunset-beach.webp') center 46% / cover;
     }
     .lp-portrait figcaption {
-      justify-self: start; margin: 1.4rem; padding: .45rem .75rem; background: ${G.panel}; color: ${G.ink};
+      justify-self: start; margin: 1.4rem; padding: .45rem .75rem; background: ${C.white_82}; color: ${G.ink}; border-radius: 6px; backdrop-filter: blur(12px);
       font-size: .8125rem;
     }
     .lp-card { align-self: center; }
@@ -179,7 +182,7 @@ export default function LoginPanel() {
   const signup = emailAuthMode === "signup";
 
   return (
-    <main className="gp-root flex min-h-screen items-center justify-center px-5 py-10">
+    <main className="lp-root gp-root flex min-h-screen items-center justify-center px-5 py-10">
       <PortalStyleTag />
       <style>{LOGIN_STYLES}</style>
 
@@ -201,7 +204,7 @@ export default function LoginPanel() {
             fontSize: "clamp(1.9rem, 5vw, 2.4rem)",
             lineHeight: 1.1,
           }}>
-            {email ? "Your client portal" : signup ? "Create your account" : "Client sign in"}
+            {email ? "Your client portal" : signup ? "Create your account" : <>Client <em>sign in</em></>}
           </h1>
           <p style={{ marginTop: "12px", fontSize: "15px", lineHeight: 1.55, color: G.inkSoft, maxWidth: "36ch" }}>
             {email

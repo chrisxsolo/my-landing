@@ -43,7 +43,7 @@ export default function LocationCard({
           ) : null}
         </div>
 
-        <ExpandableText text={location.description} className="loc-desc" buttonColor="#3d6b5e" />
+        <ExpandableText text={location.description} className="loc-desc" buttonColor="var(--draft-ink)" />
 
         {location.best_for || location.tip ? (
           <div className="loc-meta">

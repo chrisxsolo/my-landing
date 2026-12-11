@@ -78,7 +78,7 @@ export default async function GradGuideContent() {
       <style>{GRAD_GUIDE_CSS}</style>
 
       <GuideHubHeader
-        title={<>Your complete <span className="gg-h1-accent">graduation</span> photo guide</>}
+        title={<>Your complete <em>graduation</em> photo guide</>}
         intro={<>Everything you need before, during, and after your graduation shoot — posing, outfits, prep, and the best campus spots in the Bay.</>}
         chapters={sections}
         chapterHeading="In this guide"

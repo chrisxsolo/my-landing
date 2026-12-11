@@ -1,6 +1,6 @@
 .guide {
-  --guide-width: 1152px;
-  --guide-gutter: clamp(20px, 4vw, 60px);
+  --guide-width: 1360px;
+  --guide-gutter: clamp(16px, 2.8vw, 54px);
 }
 
 .hub { padding: clamp(32px, 5vw, 76px) 0; border-bottom: 1px solid var(--draft-line); }
@@ -8,7 +8,7 @@
   width: min(var(--guide-width), calc(100% - var(--guide-gutter) * 2));
   margin-inline: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, .9fr);
   column-gap: clamp(36px, 6.5vw, 104px);
   align-items: start;
 }
@@ -16,7 +16,7 @@
 .textSpread { grid-template-areas: "intro index"; }
 .intro { grid-area: intro; }
 .guide main .hub .intro h1 {
-  margin: 0; font-size: clamp(44px, 4.9vw, 72px) !important; text-wrap: balance;
+  margin: 0; font-size: clamp(48px, 5.2vw, 80px) !important; text-wrap: balance;
 }
 .intro em, .intro :global(.fg-h1-accent), .intro :global(.gg-h1-accent) { font-style: italic; }
 .guide main .intro > p { margin: 18px 0 0; max-width: 60ch; color: var(--draft-copy); line-height: 1.6; font-size: 16px; }
@@ -90,7 +90,7 @@
 .guide main:global(.sp-page) :global(.sp-hero), .guide main:global(.school-page) :global(.school-hero) {
   padding: clamp(30px, 4.5vw, 64px) 0 !important;
 }
-.guide main:global(.school-page) :global(.school-hero-title) span { display: block; font-style: italic; }
+.guide main:global(.school-page) :global(.school-hero-title) em { font-style: italic; }
 .guide :global(.school-hero-frame), .guide :global(.spg-hero-frame) { background: transparent; }
 .guide :is(:global(.school-hero-frame), :global(.spg-hero-frame)) img { object-fit: contain !important; object-position: center !important; }
 .guide main:global(.sp-page) :global(.sp-crumb) a { color: var(--draft-ink); }
@@ -106,9 +106,9 @@
 
 @media (max-width: 760px) {
   .coverSpread, .textSpread {
-    grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "index" "photo";
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "photo" "index";
   }
-  .guide main .hub .intro h1 { font-size: clamp(39px, 9.5vw, 54px) !important; }
+  .guide main .hub .intro h1 { font-size: clamp(43px, 10.6vw, 60px) !important; }
   .guide main .intro > p { margin-top: 12px; }
   .index, .textSpread .index { margin-top: 19px; }
   .cover { margin-top: 25px; }
@@ -140,7 +140,7 @@
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
   margin-bottom: 12px; color: var(--draft-ink); text-underline-offset: 4px;
 }
-.guide :global(.spg-jump) { scroll-margin-top: 20px; }
+.guide :global(.spg-jump) { scroll-margin-top: 108px; }
 @media (max-width: 760px) {
   .guide :global(.spg-hero--photo) :global(.spg-guide-link) { order: 2; margin: 0; }
 }
@@ -157,4 +157,28 @@
   .guide main:global(.fg-page) :global(.fg-hero) :global(.fg-shell):has(.jump) > :global(.fg-sub) { margin-top: 8px; }
   .guide :global(.fg-hero) .jump:first-of-type { margin-top: 4px; }
   .guide :global(.fg-page):has(:global(.fg-topic)[id^="section-"]) :global(.fg-section--alt) :global(.fg-shell) { max-width: 76ch; }
+}
+
+.guide .intro :is(em, :global(.fg-h1-accent), :global(.gg-h1-accent)),
+.guide main:global(.school-page) :global(.school-hero-title) em {
+  font-family: var(--font-editorial), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+.guide .chapters a { padding-block: 15px; }
+.guide .arrow { transition: transform .24s ease; }
+.guide .chapters a:is(:hover, :focus-visible) .arrow { transform: translateX(4px); }
+.guide main :is(:global(.school-hero-frame), :global(.spg-hero-frame)) {
+  border-radius: 0; box-shadow: none;
+}
+.guide main :is(:global(.spg-section), :global(.gg-topic), :global(.fg-topic))[id] { scroll-margin-top: 108px; }
+@media (min-width: 900px) {
+  .guide .cover { justify-content: end; align-self: start; }
+  .guide .textSpread { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
+  .guide main .textSpread .intro p { max-width: 48ch; font-size: 18px; }
+  .guide :global(.school-hero) :global(.school-shell),
+  .guide :global(.sp-hero) :global(.spg-wide) { width: min(94.5%, 1360px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide .arrow { transition: none; }
 }

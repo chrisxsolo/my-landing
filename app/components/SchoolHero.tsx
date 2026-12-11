@@ -47,7 +47,7 @@ export default function SchoolHero({ school, aliases, tagline, contactHref, spot
       <div className="school-shell school-hero-grid">
         <div>
           <p className="school-kicker">{kicker}</p>
-          <h1 className="school-hero-title">{school} <span>Graduation Photographer</span></h1>
+          <h1 className="school-hero-title">{school} <em>Graduation Photographer</em></h1>
           <p className="school-hero-sub">{tagline}</p>
           <div className="school-hero-actions">
             <Link href={contactHref} className="school-link school-link--primary">Book your session</Link>

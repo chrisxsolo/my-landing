@@ -78,4 +78,22 @@ export const LOC_CSS = `
   .loc-related a { font-size:13px; font-weight:750; color:var(--accent, #3d6b5e); text-decoration:underline; text-underline-offset:3px; }
   .loc-more { display:flex; justify-content:center; margin-top:26px; }
   .loc-card { scroll-margin-top:96px; }
+
+  main.gg-page:has(.loc-intro) > .gg-shell { width: min(94.5%, 1360px); }
+  .loc-intro { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, .7fr); align-items:end; gap:8px 7%; }
+  .loc-intro .gg-sec-kicker { grid-column:1/-1; }
+  .loc-intro-copy { margin:0; line-height:1.65; }
+  .loc-results .loc-grid { column-gap:clamp(24px, 4vw, 68px); row-gap:40px; }
+  .loc-grid .loc-card { background:transparent; box-shadow:none; transform:none; }
+  .loc-card .loc-card-media { height:auto; aspect-ratio:1.7; background:var(--draft-soft); }
+  .loc-card .loc-meta-box { border-top:1px solid var(--draft-line); background:transparent; padding:12px 0; }
+  .loc-card .loc-crowd { background:var(--draft-soft); color:var(--draft-ink); }
+  .loc-card .loc-card-tags button { min-height:40px; }
+  .loc-card .loc-tag--light, .loc-card .loc-tag--region { color:var(--draft-ink); background:var(--draft-soft); border-color:var(--draft-line); }
+  .loc-card .loc-tag--light::before { color:currentColor; }
+  @media (max-width:760px) {
+    main.gg-page:has(.loc-intro) > .gg-shell { width:calc(100% - 32px); }
+    .loc-intro { display:block; }
+    .loc-intro-copy { margin-top:14px; }
+  }
 `;

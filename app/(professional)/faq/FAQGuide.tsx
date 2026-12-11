@@ -50,7 +50,7 @@ function Questions({ group, first }: { group: FAQGroup; first: boolean }) {
 export default function FAQGuide({ title, introduction, related, groups, contactCopy, links }: Props) {
   return <main className={styles.page}>
     <header className={styles.intro}>
-      <h1>{title}</h1>
+      <h1>{title.endsWith(" FAQ") ? <>{title.slice(0, -3)}<em>FAQ</em></> : title}</h1>
       <div>
         <p>{introduction}</p>
         <Link href={related.href} className={styles.textLink}>{related.label} <span aria-hidden="true">→</span></Link>

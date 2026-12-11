@@ -22,7 +22,6 @@
 // STYLES: Portfolio.module.css (next to this file).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -42,6 +41,7 @@ import PortfolioSchoolLinks from "@/app/(professional)/portfolio/_components/Por
 import PortfolioSchoolFilter from "@/app/(professional)/portfolio/_components/PortfolioSchoolFilter";
 import CaseStudies from "@/app/(professional)/portfolio/_components/CaseStudies";
 import PortfolioCtaPair from "@/app/(professional)/portfolio/_components/PortfolioCtaPair";
+import album from "./Album.module.css";
 import styles from "@/app/(professional)/portfolio/Portfolio.module.css";
 import ContentEventBeacon from "@/app/components/ContentEventBeacon";
 import { COUPLES_CATEGORY_SLUG } from "@/lib/couplesRoutes";
@@ -120,6 +120,7 @@ export default async function PortfolioPage({
 
   // Hero background = first image of the curated set — auto-matches category.
   const heroImage = displayImages[0] ?? null;
+  const companion = displayImages.find((image) => image.category_slug !== heroImage?.category_slug) ?? displayImages[1];
   const heroBg = heroImage?.image_url ?? null;
 
   // ── COPY + PROOF + CASE STUDIES ───────────────────────────────────────────
@@ -146,30 +147,17 @@ export default async function PortfolioPage({
         },
       })} />
 
-      {/* ── HERO ──────────────────────────────────────────────────────────────
-           Full-bleed photo background with dark gradient overlay.
-           heroBg is the first photo from the curated set — auto-matches category. */}
-      <section className={styles.portHero} aria-labelledby="portfolio-title">
-        {heroBg && heroImage && (
-          <div className={styles.portHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto src={heroBg} alt="" sizes={PUBLIC_PHOTO_SIZES.splitHero} priority quality={90} />
-          </div>
-        )}
-        <div className={styles.portHeroInner}>
-          {/* Small eyebrow label — change text here */}
-          <p className={styles.portEyebrow}>Portfolio</p>
-
-          {/* Big bold category title — "Grads", "Families", or "Selected Work" */}
-          <h1 id="portfolio-title" className={styles.portTitle}>
-            {selected?.name ?? "Selected Work"}
+      <section className={album.cover} aria-labelledby="portfolio-title">
+        <div className={album.header}>
+          <h1 id="portfolio-title">
+            {selected ? <>{selected.name} <em>portfolio</em></> : <>Selected <em>work</em></>}
           </h1>
-
           {/* Category description — comes from Supabase portfolio_categories.description */}
-          <p className={styles.portDescription}>
+          <p className={album.description}>
             {selected?.description ?? "Graduation, couples, and family sessions across the Bay Area."}
           </p>
 
-          <div className={styles.portMetaRow}>
+          <div className={album.controls}>
             {/* Honest curation badge — e.g. "Curated · 30 of 78" */}
             <span className={styles.portCountBadge}>
               {displayImages.length < totalInView
@@ -200,6 +188,14 @@ export default async function PortfolioPage({
             </nav>
           </div>
         </div>
+        {heroBg && heroImage && (
+          <div className={album.spread}>
+            <div><OptimizedPhoto src={heroBg} alt={heroImage.alt} sizes={companion
+                ? "(max-width: 760px) calc(62vw - 23px), (max-width: 1580px) calc(62vw - 55px), 930px"
+                : "(max-width: 760px) calc(100vw - 32px), (max-width: 1580px) calc(100vw - 80px), 1500px"} priority quality={90} /></div>
+            {companion && <div><OptimizedPhoto src={companion.image_url} alt={companion.alt} sizes="(max-width: 760px) calc(38vw - 14px), (max-width: 1580px) calc(38vw - 35px), 563px" loading="eager" quality={85} /></div>}
+          </div>
+        )}
       </section>
 
       {/* ── GRAD SCHOOL FILTER ────────────────────────────────────────────────
@@ -212,14 +208,14 @@ export default async function PortfolioPage({
            4-column grid (2-col on mobile), aspect-ratio 4:5, staggered entrance. */}
       <section className={styles.portGallery} aria-label={`${selected?.name ?? "Selected work"} photos`}>
         {displayImages.length > 0 ? (
-          <div className={styles.portImageWall}>
+          <div className={album.wall}>
             {displayImages.map((image, index) => (
-              <figure key={image.id} className={styles.portFigure} data-category={image.category_slug}>
+              <figure key={image.id} className={album.print} style={image.width && image.height ? { aspectRatio: image.width / image.height } : undefined} data-category={image.category_slug}>
                 <OptimizedPhoto
                   src={image.image_url}
                   alt={image.alt}
-                  className={styles.portImg}
-                  sizes="(max-width: 760px) 50vw, (max-width: 980px) 33vw, 25vw"
+                  className={album.image}
+                  sizes="(max-width: 760px) 48vw, (max-width: 980px) 32vw, (max-width: 1540px) 24vw, 364px"
                   loading={index < FIRST_ROW_PHOTOS ? "eager" : "lazy"}
                   quality={75}
                 />

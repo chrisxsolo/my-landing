@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { track } from "@vercel/analytics";
-import styles from "./draft.module.css";
+import styles from "./landing.module.css";
 
 export default function HeroActions() {
   return <div className={styles.actions}>

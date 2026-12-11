@@ -49,14 +49,15 @@ function ContactFormFallback() {
 function ContactSidebar() {
   return (
     <aside className="contact-sidebar" aria-label="Booking details">
-      <div className="contact-hero-media">
+      <figure className="contact-hero-media">
         <OptimizedPhoto
           src={CONTACT_IMAGE.src}
           alt={CONTACT_IMAGE.alt}
           sizes={PUBLIC_PHOTO_SIZES.contact}
           quality={90}
         />
-      </div>
+        <figcaption>Mori Point · Pacifica</figcaption>
+      </figure>
       <div className="contact-side-panel">
         <p className="contact-kicker">After you send</p>
         <h2>Check your inbox.</h2>
@@ -102,8 +103,7 @@ export default function ContactPage() {
       <JsonLd data={webPageEntity({ type: "ContactPage", name: PAGE_TITLE, description: DESCRIPTION, path: "/contact" })} />
       <section className="contact-shell contact-intro">
         <div>
-          <p className="contact-kicker">Contact Chris</p>
-          <h1 className="contact-title">Plan your session.</h1>
+          <h1 className="contact-title">Plan your <em>session.</em></h1>
           <p className="contact-copy">
             Tell me what you have in mind. I usually reply within 24 hours with availability and next steps.
           </p>

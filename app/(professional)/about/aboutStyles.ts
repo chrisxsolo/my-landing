@@ -79,14 +79,14 @@ export const ABOUT_CSS = `
     .about-intro { grid-template-columns: 1fr; gap: 28px; }
   }
 
-  .about-photo { width: min(100%, 460px); margin: 0 auto; }
-  .about-photo figcaption { margin-top: 8px; font-size: 12px; color: var(--draft-muted); }
+  .about-photo { position: relative; width: min(100%, 460px); margin: 0 auto; }
+  .about-page .about-photo figcaption { position: absolute; bottom: 14px; left: 14px; right: auto; max-width: calc(100% - 28px); padding: 8px 12px; border-radius: 6px; font-size: 12px; color: var(--draft-ink); background: color-mix(in srgb, var(--draft-white) 88%, transparent); backdrop-filter: blur(12px); }
   .about-bio-grid > h2 { align-self: start; }
   /* Portrait photo */
-  .about-portrait-wrap {
+  .about-portrait-frame {
     position: relative;
     overflow: hidden;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 2 / 3;
     border-radius: 12px;
     background: #dfe8e4;
     box-shadow: 0 20px 60px rgba(18, 24, 22, 0.1);
@@ -97,12 +97,12 @@ export const ABOUT_CSS = `
     max-width: 460px;
     margin: 0 auto;
   }
-  .about-portrait-wrap img {
+  .about-portrait-frame img {
     width: 100%; height: 100%;
     display: block;
     transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .about-portrait-wrap:hover img { transform: scale(1.03); }
+
 
   .about-bio-text { padding-top: 8px; }
   .about-section-kicker {

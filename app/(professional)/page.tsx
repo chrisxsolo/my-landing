@@ -7,15 +7,12 @@ import { getHomepagePhotos } from "@/app/components/public-site/homepagePhotos";
 
 export const revalidate = 3600;
 
-// Short enough to show in full in search results (~60 chars with the suffix);
-// the H1 carries the full "San Francisco & Bay Area" phrasing.
 const PAGE_TITLE = "San Francisco Graduation & Couples Photographer";
 const SOCIAL_TITLE = `${PAGE_TITLE} | SoloXSnaps`;
 const description =
   "Graduation and couples photographer in San Francisco and the Bay Area, plus family and maternity sessions. Guided posing and transparent pricing.";
 // 1200x630 crop for link previews (iMessage, Instagram, Facebook, X).
 const SOCIAL_IMAGE = "/images/about/chris-solorzano-sunset-beach-og.jpg";
-
 
 export const metadata: Metadata = buildPageMetadata({
   title: PAGE_TITLE,

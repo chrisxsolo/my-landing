@@ -40,7 +40,8 @@ const DISPLAY_OPTIONS: Array<{ value: TestimonialDisplayPreference; label: strin
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const displayType = { fontFamily: "var(--font-editorial), Georgia, serif", color: C.ink };
 const INPUT_CLASS = "w-full rounded-lg px-4 py-3 text-base outline-none transition focus:ring-2";
-const FIELD_RING = { "--tw-ring-color": C.proAccentSoft } as React.CSSProperties;
+const headlineType = { fontFamily: "var(--font-dm-sans), sans-serif", fontWeight: 500, color: C.document.ink };
+const FIELD_RING = { "--tw-ring-color": C.document.inset } as React.CSSProperties;
 
 function validateForm(form: FormState): FieldErrors {
   const errors: FieldErrors = {};
@@ -126,24 +127,24 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
       <main className="min-h-screen px-5 py-16 sm:py-24" style={{ background: C.white }}>
         <section
           className="mx-auto max-w-xl rounded-xl p-8 text-center sm:p-12"
-          style={{ background: C.white, border: `1px solid ${C.proBorder}`, boxShadow: "none" }}
+          style={{ background: C.white, border: `1px solid ${C.document.border}`, boxShadow: C.document.shadow }}
         >
           <div
             className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full text-xl"
-            style={{ background: C.proAccentSoft, color: C.proAccent }}
+            style={{ background: C.document.inset, color: C.document.dark }}
           >
             ✓
           </div>
-          <h1 ref={successHeadingRef} tabIndex={-1} className="text-5xl font-normal tracking-tight outline-none" style={displayType}>
-            Thank you
+          <h1 ref={successHeadingRef} tabIndex={-1} className="text-5xl font-normal tracking-tight outline-none" style={headlineType}>
+            Thank <em style={displayType}>you</em>
           </h1>
-          <p className="mx-auto mt-4 max-w-md text-base leading-7" style={{ color: C.muted }}>
+          <p className="mx-auto mt-4 max-w-md text-base leading-7" style={{ color: C.document.inkSoft }}>
             Your testimonial was submitted. I appreciate you taking the time to share your experience.
           </p>
           <Link
             href="/"
-            className="mt-8 inline-flex rounded-lg px-6 py-3 text-sm font-black transition hover:-translate-y-0.5"
-            style={{ background: C.proAccent, color: C.white }}
+            className="mt-8 inline-flex rounded-lg px-6 py-3 text-sm font-black transition motion-safe:hover:-translate-y-0.5"
+            style={{ background: C.document.dark, color: C.white }}
           >
             Return to soloxsnaps
           </Link>
@@ -160,10 +161,10 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
           <Link href="/" className="text-3xl tracking-tight" style={displayType}>
             SoloXSnaps
           </Link>
-          <h1 className="mt-8 text-5xl font-normal tracking-tight sm:text-6xl" style={displayType}>
-            Share your experience
+          <h1 className="mt-8 text-5xl font-normal tracking-tight sm:text-6xl" style={headlineType}>
+            Share your <em style={displayType}>experience</em>
           </h1>
-          <p className="mt-4 max-w-xl text-[15px] leading-7" style={{ color: C.muted }}>
+          <p className="mt-4 max-w-xl text-[15px] leading-7" style={{ color: C.document.inkSoft }}>
             I&rsquo;d love to hear what your session was like. Your feedback helps me improve and may be featured on the website or in future marketing materials.
           </p>
         </header>
@@ -172,7 +173,7 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
           onSubmit={handleSubmit}
           noValidate
           className="rounded-xl p-5 sm:p-8"
-          style={{ background: C.white, border: `1px solid ${C.proBorder}`, boxShadow: "none" }}
+          style={{ background: C.white, border: `1px solid ${C.document.border}`, boxShadow: C.document.shadow }}
         >
           <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
             <label htmlFor="website">Website</label>
@@ -186,11 +187,11 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
 
           <div className="mt-5">
             <TextField id="email" label="Email Address" type="email" autoComplete="email" maxLength={254} value={form.email} error={errors.email} onChange={(value) => updateField("email", value)} />
-            <p id="email-helper" className="mt-1.5 text-xs" style={{ color: C.mutedSoft }}>Optional. Your email will not be displayed publicly</p>
+            <p id="email-helper" className="mt-1.5 text-xs" style={{ color: C.document.inkFaint }}>Optional. Your email will not be displayed publicly</p>
           </div>
 
           <div className="mt-5">
-            <label htmlFor="message" className="mb-2 block text-sm font-black" style={{ color: C.inkSoft }}>
+            <label htmlFor="message" className="mb-2 block text-sm font-black" style={{ color: C.document.inkSoft }}>
               Tell me about your photoshoot experience
             </label>
             <textarea
@@ -203,27 +204,27 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
               aria-invalid={Boolean(errors.message)}
               aria-describedby={errors.message ? "message-error message-count" : "message-count"}
               className={`${INPUT_CLASS} resize-y`}
-              style={{ ...FIELD_RING, color: C.ink, background: C.white, border: `1px solid ${errors.message ? C.danger : C.proBorder}` }}
+              style={{ ...FIELD_RING, color: C.ink, background: C.white, border: `1px solid ${errors.message ? C.danger : C.document.border}` }}
             />
             <div className="mt-1.5 flex items-start justify-between gap-4">
               <FieldError id="message-error" message={errors.message} />
-              <span id="message-count" className="ml-auto text-xs" style={{ color: messageCount > 1900 ? C.danger : C.mutedSoft }}>
+              <span id="message-count" className="ml-auto text-xs" style={{ color: messageCount > 1900 ? C.danger : C.document.inkFaint }}>
                 {messageCount.toLocaleString()} / 2,000
               </span>
             </div>
           </div>
 
           <fieldset className="mt-6">
-            <legend className="text-sm font-black" style={{ color: C.inkSoft }}>How may your name appear with your testimonial?</legend>
+            <legend className="text-sm font-black" style={{ color: C.document.inkSoft }}>How may your name appear with your testimonial?</legend>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {DISPLAY_OPTIONS.map((option) => (
                 <label
                   key={option.value}
                   className="flex cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-sm font-bold transition"
                   style={{
-                    color: C.inkSoft,
-                    background: form.display_name_preference === option.value ? C.proAccentSoft : C.white,
-                    border: `1px solid ${form.display_name_preference === option.value ? C.proAccentBorder : C.proBorder}`,
+                    color: C.document.inkSoft,
+                    background: form.display_name_preference === option.value ? C.document.inset : C.white,
+                    border: `1px solid ${form.display_name_preference === option.value ? C.document.borderStrong : C.document.border}`,
                   }}
                 >
                   <input
@@ -232,7 +233,7 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
                     value={option.value}
                     checked={form.display_name_preference === option.value}
                     onChange={() => updateField("display_name_preference", option.value)}
-                    style={{ accentColor: C.proAccent }}
+                    style={{ accentColor: C.document.dark }}
                   />
                   {option.label}
                 </label>
@@ -240,7 +241,7 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
             </div>
           </fieldset>
 
-          <div className="mt-6 rounded-lg p-4" style={{ background: C.proAccentSoft, border: `1px solid ${errors.consent_to_marketing ? C.danger : C.proAccentBorder}` }}>
+          <div className="mt-6 rounded-lg p-4" style={{ background: C.document.inset, border: `1px solid ${errors.consent_to_marketing ? C.danger : C.document.borderStrong}` }}>
             <label className="flex cursor-pointer items-start gap-3">
               <input
                 id="consent_to_marketing"
@@ -250,13 +251,13 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
                 aria-invalid={Boolean(errors.consent_to_marketing)}
                 aria-describedby="consent-clarification consent-error"
                 className="mt-1 h-4 w-4 shrink-0"
-                style={{ accentColor: C.proAccent }}
+                style={{ accentColor: C.document.dark }}
               />
-              <span className="text-sm font-bold leading-6" style={{ color: C.inkSoft }}>
+              <span className="text-sm font-bold leading-6" style={{ color: C.document.inkSoft }}>
                 I give soloxsnaps permission to use my testimonial on its website, social media, and other marketing materials.
               </span>
             </label>
-            <p id="consent-clarification" className="ml-7 mt-2 text-xs leading-5" style={{ color: C.muted }}>
+            <p id="consent-clarification" className="ml-7 mt-2 text-xs leading-5" style={{ color: C.document.inkSoft }}>
               Your testimonial may be edited slightly for spelling, grammar, or length without changing its meaning
             </p>
             <FieldError id="consent-error" message={errors.consent_to_marketing} />
@@ -267,8 +268,8 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
           <button
             type="submit"
             disabled={!hydrated || status === "submitting"}
-            className="mt-6 w-full rounded-lg px-6 py-3.5 text-sm font-black transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
-            style={{ background: C.proAccent, color: C.white }}
+            className="mt-6 w-full rounded-lg px-6 py-3.5 text-sm font-black transition motion-safe:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+            style={{ background: C.document.dark, color: C.white }}
           >
             {status === "submitting" ? "Submitting..." : "Submit Testimonial"}
           </button>
@@ -293,7 +294,7 @@ function TextField({ id, label, type = "text", autoComplete, maxLength, value, e
   const errorId = `${id}-error`;
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-black" style={{ color: C.inkSoft }}>{label}</label>
+      <label htmlFor={id} className="mb-2 block text-sm font-black" style={{ color: C.document.inkSoft }}>{label}</label>
       <input
         id={id}
         type={type}
@@ -304,7 +305,7 @@ function TextField({ id, label, type = "text", autoComplete, maxLength, value, e
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : id === "email" ? "email-helper" : undefined}
         className={INPUT_CLASS}
-        style={{ ...FIELD_RING, color: C.ink, background: C.white, border: `1px solid ${error ? C.danger : C.proBorder}` }}
+        style={{ ...FIELD_RING, color: C.ink, background: C.white, border: `1px solid ${error ? C.danger : C.document.border}` }}
       />
       <FieldError id={errorId} message={error} />
     </div>

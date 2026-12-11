@@ -1,13 +1,12 @@
 import { selectDistinctImageUrl } from "@/lib/photoMetadata";
 import type { PortfolioImage } from "@/lib/professionalData";
-import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 
 type Settings = Record<string, string | null>;
 type Photo = Pick<PortfolioImage, "category_slug" | "image_url" | "title" | "alt">;
 
 export const PRICING_PHOTO_SIZES = {
-  card: "(max-width: 700px) 86px, (max-width: 857px) 120px, (max-width: 1321px) 14vw, 185px",
-  hero: PUBLIC_PHOTO_SIZES.splitHero,
+  card: "(max-width: 700px) calc(100vw - 36px), (max-width: 1228px) 47vw, 578px",
+  hero: "(max-width: 760px) calc(100vw - 40px), (max-width: 1360px) calc(44.34vw - 38px), 565px",
   package: "(max-width: 620px) 90vw, (max-width: 940px) 560px, (max-width: 1228px) 42vw, 516px",
   secondary: "(max-width: 620px) 90vw, (max-width: 940px) 560px, (max-width: 1228px) 42vw, 516px",
 } as const;

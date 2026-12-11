@@ -120,5 +120,5 @@ const sections = [
 ];
 
 export default function TermsPage() {
-  return <PolicyDocument title="Terms of Service" updated="May 15, 2025" sections={sections} />;
+  return <PolicyDocument title={<>Terms of <em>Service</em></>} updated="May 15, 2025" sections={sections} />;
 }

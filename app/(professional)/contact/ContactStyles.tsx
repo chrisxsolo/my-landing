@@ -12,6 +12,15 @@ const CSS = `
   }
   .contact-intro { padding: clamp(32px, 4vw, 60px) 0 24px; }
   .contact-intro .contact-copy { max-width: 54ch; }
+  @media (min-width: 880px) {
+    .contact-intro > div { display: grid; grid-template-columns: 1.35fr 1fr; align-items: end; gap: 7%; }
+    .contact-intro .contact-copy { margin: 0; }
+  }
+  .contact-hero-media figcaption {
+    position: absolute; bottom: 14px; left: 14px; border-radius: 6px;
+    padding: 8px 12px; background: ${C.white_82}; backdrop-filter: blur(12px);
+    color: var(--draft-ink); font-size: 11px; font-weight: 600; letter-spacing: .08em;
+  }
   .contact-kicker,
   .contact-label,
   .contact-input,

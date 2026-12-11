@@ -12,7 +12,7 @@ export type GuidePhoto = { image_url: string; alt: string };
 export function GuideHero({ photo }: { photo?: GuidePhoto }) {
   return (
     <GuideHubHeader
-      title={<>The Ultimate Bay Area <span className="fg-h1-accent">Couples Photography</span> Guide</>}
+      title={<>The Ultimate Bay Area <em>Couples Photography</em> Guide</>}
       intro={<>Everything you need to plan relaxed, natural couples photos in San Francisco and across the Bay Area — where to
           go, what to wear, when the light is best, how posing actually works, and what it costs. Whether it&rsquo;s an
           anniversary, an engagement, or just because, this is how I&rsquo;d plan it with you.</>}

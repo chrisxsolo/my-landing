@@ -94,5 +94,5 @@ const sections = [
 ];
 
 export default function PrivacyPage() {
-  return <PolicyDocument title="Privacy Policy" updated="May 15, 2025" sections={sections} />;
+  return <PolicyDocument title={<>Privacy <em>Policy</em></>} updated="May 15, 2025" sections={sections} />;
 }

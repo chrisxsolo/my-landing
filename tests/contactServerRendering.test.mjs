@@ -11,14 +11,15 @@ test("contact page keeps static booking content in the server component", async 
     readFile(clientPath, "utf8"),
   ]);
 
-  assert.match(pageSource, /Plan your session\./);
+  const heading = pageSource.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+  assert.match(heading.replace(/<[^>]+>/g, ""), /Plan your session\./);
   assert.match(pageSource, /within 24 hours/);
   assert.match(pageSource, /What to expect/);
   assert.match(pageSource, /href="\/faq"/);
   assert.match(pageSource, /<OptimizedPhoto/);
   assert.match(pageSource, /<Suspense fallback=\{<ContactFormFallback \/>}/);
 
-  assert.doesNotMatch(clientSource, /Plan your session\./);
+  assert.doesNotMatch(clientSource.replace(/<\/?em>/g, ""), /Plan your session\./);
   assert.doesNotMatch(clientSource, /<OptimizedPhoto/);
   assert.doesNotMatch(clientSource, /<aside/);
   assert.match(clientSource, /useSearchParams\(\)/);

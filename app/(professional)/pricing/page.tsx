@@ -94,7 +94,7 @@ export default async function RatesPage() {
       {/* ── PAGE HEADER ───────────────────────────────────────────────────────── */}
       <section className={styles.ratesShell}>
         <header className={catalog.header}>
-          <h1>Session pricing</h1>
+          <h1>Session <em>pricing</em></h1>
           <p>Compare Bay Area photography sessions. Choose a session to see packages, coverage, and booking details.</p>
         </header>
       </section>

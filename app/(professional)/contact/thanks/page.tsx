@@ -45,6 +45,9 @@ const CSS = `
     box-shadow: 0 14px 34px rgba(18, 24, 22, 0.07);
     animation: thanksFadeUp 0.5s ease both;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .thanks-page *, .thanks-page *::after { animation: none !important; transition: none !important; }
+  }
   .thanks-inner {
     padding: 38px;
   }
@@ -92,8 +95,8 @@ const CSS = `
     padding: 0 18px;
     border: 1px solid rgba(112, 139, 133, 0.22);
     border-radius: 8px;
-    background: rgba(246, 250, 248, 0.94);
-    color: #4f6d67;
+    background: var(--draft-white);
+    color: var(--draft-ink);
     box-shadow: 0 10px 24px rgba(112, 139, 133, 0.05);
     font-size: 14px;
     font-weight: 820;
@@ -126,13 +129,13 @@ const CSS = `
     padding: 18px;
     border: 1px solid rgba(18, 24, 22, 0.1);
     border-radius: 8px;
-    background: rgba(247, 250, 248, 0.82);
+    background: var(--draft-white);
   }
   .thanks-portal-card {
     padding: 20px;
     border: 1px solid rgba(18, 24, 22, 0.1);
     border-radius: 8px;
-    background: rgba(247, 250, 248, 0.82);
+    background: var(--draft-white);
     display: flex;
     align-items: flex-start;
     gap: 14px;
@@ -141,7 +144,7 @@ const CSS = `
     flex-shrink: 0;
     width: 36px; height: 36px;
     border-radius: 8px;
-    background: rgba(112, 139, 133, 0.16);
+    background: var(--draft-line);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -155,7 +158,7 @@ const CSS = `
   }
   .thanks-portal-body p {
     margin: 0 0 12px;
-    color: #55635e;
+    color: var(--draft-copy);
     font-size: 14px;
     line-height: 1.6;
   }
@@ -167,8 +170,8 @@ const CSS = `
     padding: 0 14px;
     border-radius: 6px;
     border: 1px solid rgba(112, 139, 133, 0.22);
-    background: rgba(246, 250, 248, 0.94);
-    color: #4f6d67;
+    background: var(--draft-white);
+    color: var(--draft-ink);
     font-size: 13px;
     font-weight: 820;
     text-decoration: none;
@@ -191,7 +194,7 @@ const CSS = `
   }
   .thanks-card p {
     margin: 0;
-    color: #55635e;
+    color: var(--draft-copy);
     font-size: 15px;
     line-height: 1.62;
   }
@@ -251,8 +254,7 @@ const CSS = `
 `;
 
 export default function ThanksPage() {
-  // Render nothing until we're on the client, so the first paint matches the
-  // server (avoids a hydration mismatch) before reading the client-only store.
+  // The server renders the generic confirmation before the browser personalizes it.
   const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   const data = useMemo<Submission | null>(() => {
@@ -288,8 +290,6 @@ export default function ThanksPage() {
       ].filter(Boolean) as { label: string; value: string }[]
     : [];
 
-  if (!isClient) return null;
-
   const guideLink = guideLinkForSessionType(data?.sessionType ?? "") ?? DEFAULT_GUIDE_LINK;
 
   return (
@@ -301,7 +301,7 @@ export default function ThanksPage() {
           <div className="thanks-inner">
             <p className="thanks-kicker">Inquiry received</p>
             <h1 className="thanks-title">
-              {data?.name ? `Thank you, ${data.name.split(" ")[0]}.` : "Thank you."}
+              Thank <em>{data?.name ? `you, ${data.name.split(" ")[0]}.` : "you."}</em>
             </h1>
             <p className="thanks-copy">
               Your note is in. Most inquiries receive a response within 24 hours, and a copy of your responses is on the way to your inbox.
@@ -335,8 +335,8 @@ export default function ThanksPage() {
             <div className="thanks-portal-card" style={{ marginTop: 12 }}>
               <div className="thanks-portal-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-                  <path d="M2.25 5.25A1.5 1.5 0 013.75 3.75h10.5A1.5 1.5 0 0115.75 5.25v7.5a1.5 1.5 0 01-1.5 1.5H3.75a1.5 1.5 0 01-1.5-1.5v-7.5z" stroke="#4f6d67" strokeWidth="1.25"/>
-                  <path d="M2.25 5.25l6.75 5.25 6.75-5.25" stroke="#4f6d67" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M2.25 5.25A1.5 1.5 0 013.75 3.75h10.5A1.5 1.5 0 0115.75 5.25v7.5a1.5 1.5 0 01-1.5 1.5H3.75a1.5 1.5 0 01-1.5-1.5v-7.5z" stroke="var(--draft-ink)" strokeWidth="1.25"/>
+                  <path d="M2.25 5.25l6.75 5.25 6.75-5.25" stroke="var(--draft-ink)" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </div>
               <div className="thanks-portal-body">

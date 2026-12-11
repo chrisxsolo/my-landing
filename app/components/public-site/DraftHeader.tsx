@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { DEFAULT_NAV_CONFIG, type NavConfig, type NavGroup } from "@/lib/navConfig";
 import { useEffect, useRef, useState } from "react";
+import chrome from "./public-chrome.module.css";
 import styles from "./draft.module.css";
 
 const links = [
@@ -58,7 +59,7 @@ export default function PublicHeader({ config = designNav }: { config?: NavConfi
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   return (
-    <header className={styles.header} onKeyDown={(event) => {
+    <header className={`${styles.header} ${chrome.header}`} onKeyDown={(event) => {
       if (event.key === "Escape" && open) { setOpen(false); toggle.current?.focus(); }
     }}>
       <Link prefetch={false} className={styles.brand} href="/" aria-label="SoloXSnaps home">SoloXSnaps</Link>

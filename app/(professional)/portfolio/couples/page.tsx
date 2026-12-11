@@ -7,7 +7,6 @@
 // journal → proof → CTA.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -158,11 +157,11 @@ export default async function CouplesPortfolioPage() {
       <header className={cover.feature} data-has-photo={Boolean(hero)}>
         <div className={cover.title}>
           <Link href="/portfolio" className={cover.back}>All portfolios</Link>
-          <h1>Bay Area Couples Photography</h1>
+          <h1>Bay Area <em>Couples Photography</em></h1>
         </div>
         {hero && (
           <div className={cover.photo}>
-            <OptimizedPhoto src={hero.image_url} alt={hero.alt} sizes={PUBLIC_PHOTO_SIZES.splitHero} priority quality={90} />
+            <OptimizedPhoto src={hero.image_url} alt={hero.alt} sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1360px) calc(49.65vw - 42px), 634px" priority quality={90} />
           </div>
         )}
         <div className={cover.caption}>

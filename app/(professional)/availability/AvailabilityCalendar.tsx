@@ -85,6 +85,10 @@ const CSS = `
     font-size: 17px; line-height: 1.7; max-width: 460px;
     animation: fadeUp 0.65s 0.16s cubic-bezier(0.22,1,0.36,1) both;
   }
+  @media (min-width: 900px) {
+    .avail-hero .avail-shell { display: grid; grid-template-columns: 1.35fr 1fr; gap: 7%; align-items: end; }
+    .avail-hero .avail-hero-sub { margin: 0; }
+  }
   /* ── BODY ────────────────────────────────────────────────────────────────── */
   .avail-body { padding: 32px 0 110px; }
   .avail-layout {
@@ -476,7 +480,7 @@ export default function AvailabilityCalendar({ initialDates }: { initialDates: A
       {/* ── HERO ── */}
       <section className="avail-hero">
         <div className="avail-shell">
-          <h1 className="avail-hero-title">Session availability</h1>
+          <h1 className="avail-hero-title">Session <em>availability</em></h1>
           <p className="avail-hero-sub">
             Select a date to request a session. I’ll reply within 24 hours to discuss timing.
             Your date is reserved once the contract and retainer are complete.

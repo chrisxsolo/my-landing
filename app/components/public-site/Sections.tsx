@@ -7,8 +7,10 @@ import { PRICING_CATALOG } from "@/lib/pricingCatalog";
 import defaults from "./photos.json";
 import type { FeaturedSession } from "@/lib/homepageData";
 import HeroActions from "./HeroActions";
+import shell from "./draft.module.css";
+import styles from "./landing.module.css";
+
 export type SitePhotos = typeof defaults;
-import styles from "./draft.module.css";
 
 function Arrow() {
   return <svg aria-hidden="true" width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h19M15 2l6 6-6 6" stroke="currentColor" strokeWidth="1.2" /></svg>;
@@ -23,12 +25,16 @@ function Actions({ explore = false }: { explore?: boolean }) {
 
 export function Hero({ photos = defaults }: { photos?: SitePhotos }) {
   return <section className={styles.hero} aria-labelledby="hero-title">
-    <div className={styles.heroPhoto}><OptimizedPhoto {...photos.hero} sizes={PUBLIC_PHOTO_SIZES.homeHero} objectPosition="center 28%" priority /></div>
     <div className={styles.heroContent}>
-      <p className={styles.eyebrow}>San Francisco Bay Area photographer</p>
-      <h1 id="hero-title">Graduation, couples, and lifestyle photography</h1>
-      <p className={styles.heroCopy}>Bright, natural photographs. I’ll guide you through posing so you can relax and enjoy your session.</p>
+      <div><h1 id="hero-title">Portraits in <em>natural light.</em></h1>
+        <p className={styles.heroCopy}>San Francisco Bay Area graduation, couples and family photographer.</p></div>
       <HeroActions />
+    </div>
+    <div className={styles.spread}>
+      <figure><OptimizedPhoto {...photos.hero} sizes={PUBLIC_PHOTO_SIZES.homeHero} objectPosition="center 44%" priority />
+        <figcaption>{photos.hero.src === defaults.hero.src ? "Couples · San Francisco" : "Featured portrait"}</figcaption></figure>
+      <figure><OptimizedPhoto {...photos.graduation} sizes={PUBLIC_PHOTO_SIZES.homeHeroSecondary} objectPosition="center 36%" loading="eager" />
+        <figcaption>{photos.graduation.src === defaults.graduation.src ? "Graduation · Berkeley" : "Graduation"}</figcaption></figure>
     </div>
   </section>;
 }
@@ -70,9 +76,9 @@ export function RecentWork({ photos = defaults, featured = [] }: { photos?: Site
       <h2 id="work-title">Selected work</h2>
       <Link prefetch={false} className={styles.textLink} href="/portfolio">View portfolio <Arrow /></Link>
     </div>
-    <div className={styles.workGrid}>{cards.map(({ photo, label, kind, href, position }) =>
+    <div className={styles.workGrid}>{cards.map(({ photo, label, kind, href, position }, index) =>
       <Link prefetch={false} key={label} href={href} className={styles.workCard}>
-        <div className={styles.workPhoto}><OptimizedPhoto {...photo} sizes={PUBLIC_PHOTO_SIZES.homeWork} objectPosition={position} /></div>
+        <div className={styles.workPhoto}><OptimizedPhoto {...photo} sizes={index % 2 === 0 ? PUBLIC_PHOTO_SIZES.homeWork : PUBLIC_PHOTO_SIZES.homeWorkSmall} objectPosition={position} /></div>
         <div className={styles.workCaption}><span>{label}</span><small>{kind}</small></div>
       </Link>)}
     </div>
@@ -83,7 +89,6 @@ export function About({ portrait = ABOUT_PORTRAIT_SRC }: { portrait?: string }) 
   return <section id="about" className={`${styles.section} ${styles.about}`} aria-labelledby="about-title">
     <div className={styles.aboutPhoto}><OptimizedPhoto src={portrait} alt={ABOUT_PORTRAIT_ALT} unoptimized sizes="(max-width: 700px) 100vw, 45vw" objectPosition="center 39%" /></div>
     <div className={styles.aboutCopy}>
-      <p className={styles.eyebrow}>About the photographer</p>
       <h2 id="about-title">Hi, I’m Chris.</h2>
       <p>I’m the photographer behind SoloXSnaps. I photograph graduations, couples, and families across the Bay Area, with a focus on bright, natural images and a relaxed, personalized experience.</p>
       <p>You don’t need to know how to pose. Just show up as yourself — I’ll guide you from there.</p>
@@ -101,7 +106,7 @@ const steps = [
 
 export function Process() {
   return <section className={`${styles.section} ${styles.process}`} aria-labelledby="process-title">
-    <div className={styles.processIntro}><p className={styles.eyebrow}>The process</p><h2 id="process-title">A Simple,{" "}<br />Stress-Free{" "}<br />Experience</h2></div>
+    <div className={styles.processIntro}><h2 id="process-title">Your session, step by step.</h2></div>
     <ol className={styles.steps}>{steps.map(({ name, copy, path }, index) => <li key={name}>
       <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none"><path d={path} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       <h3><span>0{index + 1}.</span> {name}</h3><p>{copy}</p>
@@ -111,15 +116,15 @@ export function Process() {
 
 export function Closing({ photos = defaults, image }: { photos?: SitePhotos; image?: string }) {
   return <section className={styles.closing} aria-labelledby="closing-title">
-    <div className={styles.closingPhoto}><OptimizedPhoto {...photos.recentCouples} src={image || photos.recentCouples.src} alt="" sizes="100vw" objectPosition="center 18%" /></div>
-    <div className={styles.closingContent}><p className={styles.eyebrow}>Let’s make something meaningful</p><h2 id="closing-title">Ready to Plan Your Session?</h2><Actions /></div>
+    <div className={styles.closingPhoto}><OptimizedPhoto {...photos.recentCouples} src={image || photos.recentCouples.src} alt="" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1714px) 54vw, 925px" objectPosition="center 46%" /></div>
+    <div className={styles.closingContent}><h2 id="closing-title">Ready to plan <em>your session?</em></h2><Actions /></div>
   </section>;
 }
 
 export function Footer() {
-  return <footer className={styles.footer}>
-    <Link prefetch={false} className={styles.brand} href="/">SoloXSnaps</Link>
+  return <footer className={shell.footer}>
+    <Link prefetch={false} className={shell.brand} href="/">SoloXSnaps</Link>
     <nav aria-label="Footer navigation"><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/pricing">Sessions</Link><Link prefetch={false} href="/bay-area-locations">Locations</Link><Link prefetch={false} href="/blog">Blog</Link><Link prefetch={false} href="/portfolio">Portfolio</Link><Link prefetch={false} href="/faq">FAQ</Link><Link prefetch={false} href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram ↗</Link></nav>
-    <div className={styles.footerFine}><span>© {new Date().getFullYear()} SoloXSnaps</span><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link></div>
+    <div className={shell.footerFine}><span>© {new Date().getFullYear()} SoloXSnaps</span><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link></div>
   </footer>;
 }

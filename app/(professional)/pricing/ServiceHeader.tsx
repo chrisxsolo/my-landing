@@ -21,28 +21,29 @@ export function ServiceHeader({
   title, image, imageAlt, description, price, priceLabel = "From", priceDetail,
   bookingHref, bookingLabel, options,
 }: Props) {
+  const [service, ...detail] = title.split(" ");
   return (
     <header className={styles.feature} data-has-photo={Boolean(image)}>
       <div className={styles.copy}>
         <Link href="/pricing" className={styles.back}>All session rates</Link>
-        <h1>{title}</h1>
+        <h1>{service} <em>{detail.join(" ")}</em></h1>
         <p className={styles.description}>{description}</p>
-        <div className={styles.terms}>
-          <p className={styles.rate}>
-            <span>{priceLabel}</span> <strong>{formatCurrency(price)}</strong>
-            <span>{priceDetail}</span>
-          </p>
-          <nav className={styles.options} aria-label="Session options">
-            {options.map((option) => (
-              <a key={option.href} href={option.href}>
-                <span><strong>{option.label}</strong><small>{option.detail}</small></span>
-                <span aria-hidden="true">→</span>
-              </a>
-            ))}
-          </nav>
-          <div className={styles.actions}>
-            <Link href={bookingHref} className={styles.book}>{bookingLabel}</Link>
-          </div>
+      </div>
+      <div className={styles.terms}>
+        <p className={styles.rate}>
+          <span>{priceLabel}</span> <strong>{formatCurrency(price)}</strong>
+          <span>{priceDetail}</span>
+        </p>
+        <nav className={styles.options} aria-label="Session options">
+          {options.map((option) => (
+            <a key={option.href} href={option.href}>
+              <span><strong>{option.label}</strong><small>{option.detail}</small></span>
+              <span aria-hidden="true">→</span>
+            </a>
+          ))}
+        </nav>
+        <div className={styles.actions}>
+          <Link href={bookingHref} className={styles.book}>{bookingLabel}</Link>
         </div>
       </div>
       {image && (

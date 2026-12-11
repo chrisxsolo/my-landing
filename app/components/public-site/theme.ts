@@ -10,7 +10,8 @@ export const draftPalette = {
   "--draft-copy": C.document.inkSoft,
   "--draft-muted": C.document.inkFaint,
   "--draft-line": C.document.border,
-  "--draft-soft": C.white,
+  "--draft-soft": C.document.inset,
+  "--public-anchor-offset": "100px",
   "--draft-radius": "12px",
   "--draft-control-radius": "8px",
 } as CSSProperties;

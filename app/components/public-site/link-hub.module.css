@@ -3,11 +3,15 @@
   --ink: var(--draft-ink) !important; --body: var(--draft-copy) !important;
   --muted: var(--draft-muted) !important; --clay: var(--draft-ink) !important;
   --clay-deep: var(--draft-copy) !important; --edge: var(--draft-line) !important;
+  --clay-soft: var(--draft-paper) !important; --clay-border: var(--draft-line) !important;
   --font-links-display: var(--font-editorial);
 }
 .hub [class*="glow"] { display: none; }
 .hub [class*="column"] { max-width: 600px; padding-top: 45px; }
-.hub [class*="handle"] { font-size: 32px !important; }
-.hub [class*="label"] { font-family: var(--font-editorial), Georgia, serif; font-size: 25px; font-weight: 400; }
+.hub.hub [class*="handle"] { font-size: clamp(26px, 4vw, 36px) !important; }
+.hub [class*="label"] { font-family: var(--font-dm-sans), sans-serif; font-size: clamp(18px, 3.5vw, 24px); font-weight: 500; letter-spacing: -.03em; }
 .hub [class*="primary"]::after { display: none; }
 @media(max-width:700px) { .hub [class*="column"] { padding-top: 20px; } }
+
+.hub [class*="card"] { border-radius: 12px; }
+.hub [class*="tile"] { box-shadow: none; }

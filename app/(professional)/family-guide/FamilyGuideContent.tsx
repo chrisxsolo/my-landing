@@ -66,7 +66,7 @@ export default function FamilyGuideContent({
       <style>{FAMILY_GUIDE_CSS}</style>
 
       <GuideHubHeader
-        title={<>San Francisco <span className="fg-h1-accent">Family Photography</span> Guide</>}
+        title={<>San Francisco <em>Family Photography</em> Guide</>}
         intro={<>Everything you need to plan a relaxed, natural family photo session in San Francisco and
             across the Bay Area — location ideas, what to wear, how to prepare, the best light, and
             how a guided session actually flows. I direct posing and pacing throughout, so the day
