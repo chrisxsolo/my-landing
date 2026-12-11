@@ -103,7 +103,8 @@
   .related span { display: block; margin-top: 6px; }
 }
 @media (max-width: 620px) {
-  .galleryRow { display: grid; gap: 12px; }
+  .galleryRow { display: block; }
+  .galleryRow figure + figure { margin-top: 12px; }
   .galleryRow + .galleryRow { margin-top: 12px; }
   .galleryRow figure { width: 100%; }
 }
