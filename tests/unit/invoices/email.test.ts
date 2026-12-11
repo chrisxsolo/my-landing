@@ -10,7 +10,7 @@ import { previewInvoiceEmail, sendInvoiceEmail, type EmailContext, type SendEmai
 import { InvoiceError } from "@/lib/invoices/errors";
 import { rawMimeMessage } from "@/lib/invoices/mime";
 import type { InvoiceRecord } from "@/lib/invoices/types";
-import { fakeSupabase, type FakeSupabase } from "../support/fakeSupabase";
+import { fakeSupabase, type FakeOptions, type FakeSupabase } from "../support/fakeSupabase";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const KEY = "22222222-2222-4222-8222-222222222222";
@@ -103,7 +103,7 @@ function invoiceRow(over: Record<string, unknown> = {}) {
 
 interface Harness { fake: FakeSupabase; context: EmailContext; record: InvoiceRecord; sent: { to: string; raw: string }[]; issued: string[] }
 
-function harness(options: { invoice?: Record<string, unknown>; settings?: Record<string, unknown>; emails?: Record<string, unknown>[]; gmailFails?: boolean; tokens?: boolean } = {}): Harness {
+function harness(options: { invoice?: Record<string, unknown>; settings?: Record<string, unknown>; emails?: Record<string, unknown>[]; gmailFails?: boolean; tokens?: boolean } = {}, dbOptions: FakeOptions = {}): Harness {
   const invoice = invoiceRow(options.invoice);
   const items = [{ id: "i1", invoice_id: ID, position: 1, kind: "package", catalog_key: "engagement", name: "Engagement Session", description: "", quantity: 1, unit_cents: 65000 }];
   const schedule = [
@@ -115,7 +115,10 @@ function harness(options: { invoice?: Record<string, unknown>; settings?: Record
   const fake = fakeSupabase({
     [INVOICES_TABLE]: [invoice], [INVOICE_ITEMS_TABLE]: items, [INVOICE_SCHEDULE_TABLE]: schedule, [LEDGER_TABLE]: [],
     [INVOICE_SETTINGS_TABLE]: [{ ...SETTINGS, ...options.settings }], [INVOICE_EMAILS_TABLE]: options.emails ?? [], [INVOICE_EVENTS_TABLE]: [],
-  }, { rpc: { issue_invoice: (args) => { issued.push(String(args.p_id)); invoice.status = "sent"; return { already_issued: false }; } } });
+  }, {
+    get failWrite() { return dbOptions.failWrite; },
+    rpc: { issue_invoice: (args) => { issued.push(String(args.p_id)); invoice.status = "sent"; return { already_issued: false }; } },
+  });
   const gmailFetch = (async (_url: unknown, init?: RequestInit) => {
     if (options.gmailFails) return new Response(JSON.stringify({ error: { message: "quota exceeded" } }), { status: 429 });
     const raw = (JSON.parse(String(init?.body)) as { raw: string }).raw;
@@ -154,6 +157,37 @@ describe("sending", () => {
     const h = harness();
     await sendInvoiceEmail(h.context, h.record, input());
     expect(await sendInvoiceEmail(h.context, h.record, input())).toMatchObject({ outcome: "already_sent" });
+    expect(h.sent).toHaveLength(1);
+  });
+
+  it("holds an uncertain Gmail delivery so retrying cannot send a duplicate", async () => {
+    const dbOptions: FakeOptions = {};
+    const h = harness({}, dbOptions);
+    const gmail = h.context.gmail!;
+    const accepted = gmail.fetch;
+    gmail.fetch = (async (...args: Parameters<typeof fetch>) => {
+      await accepted(...args);
+      throw new TypeError("Connection closed before the response arrived");
+    }) as typeof fetch;
+
+    expect(await failure(sendInvoiceEmail(h.context, h.record, input()))).toBe("invoice_email_delivery_unknown");
+    expect(emailRows(h)).toMatchObject([{ status: "sending", error: expect.stringContaining("Check Gmail Sent") }]);
+    expect(h.fake.tables[INVOICE_EVENTS_TABLE]).toMatchObject([{ kind: "email_delivery_unknown" }]);
+    // The production table uniquely constrains idempotency_key; the generic fake does not.
+    dbOptions.failWrite = { table: INVOICE_EMAILS_TABLE, kind: "insert", code: "23505" };
+    expect(await failure(sendInvoiceEmail(h.context, h.record, input()))).toBe("invoice_email_in_progress");
+    expect(h.sent).toHaveLength(1);
+  });
+
+  it("allows retrying when Gmail explicitly rejected the first request", async () => {
+    const h = harness();
+    const gmail = h.context.gmail!;
+    const accepted = gmail.fetch;
+    gmail.fetch = (async () => new Response(JSON.stringify({ error: { message: "quota exceeded" } }), { status: 429 })) as typeof fetch;
+
+    expect(await failure(sendInvoiceEmail(h.context, h.record, input()))).toBe("invoice_email_failed");
+    gmail.fetch = accepted;
+    expect(await sendInvoiceEmail(h.context, h.record, input())).toMatchObject({ outcome: "sent" });
     expect(h.sent).toHaveLength(1);
   });
 

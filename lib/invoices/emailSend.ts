@@ -143,6 +143,15 @@ async function finishSend(db: SupabaseClient, record: InvoiceRecord, rowId: stri
   await logInvoiceEvent(db, record.invoice.id, sent ? "email_sent" : "email_failed", { kind, to });
 }
 
+/** Gmail has no send idempotency key: an unanswered request must stay claimed. */
+async function holdUnknownDelivery(db: SupabaseClient, record: InvoiceRecord, rowId: string, kind: InvoiceEmailKind, to: string): Promise<never> {
+  const message = "Delivery outcome unknown. Check Gmail Sent before retrying.";
+  const { error } = await db.from(INVOICE_EMAILS_TABLE).update({ error: message }).eq("id", rowId);
+  if (error) console.error("[invoices] could not record uncertain delivery:", error.message);
+  await logInvoiceEvent(db, record.invoice.id, "email_delivery_unknown", { kind, to });
+  throw new InvoiceError("invoice_email_delivery_unknown", 502, message);
+}
+
 /**
  * The photographer's Gmail tokens, refused when Gmail is not connected or
  * when this is not the live site and `to` is not their own address. A
@@ -179,15 +188,23 @@ export async function sendInvoiceEmail(context: EmailContext, record: InvoiceRec
   const claim = await claimSend(db, record, input, to);
   if (claim.state === "already_sent") return { outcome: "already_sent", to };
 
+  let deliveryStarted = false;
+  let delivered = false;
   try {
     if (record.invoice.status === "draft") await issueInvoice(db, record.invoice.id);
     const current = (await loadInvoiceRecord(db, record.invoice.id)) ?? record;
     const email = composed(current, settings, context, input.kind, { subject: input.subject, message: input.message });
+    deliveryStarted = true;
     const messageId = await deliverThroughGmail(context, tokens, email, settings.business_name, practice);
+    delivered = true;
     await finishSend(db, record, claim.rowId, input.kind, to, { messageId });
     return { outcome: "sent", to };
   } catch (error) {
     const reason = error instanceof Error ? error.message : "unknown error";
+    if (delivered) throw error;
+    if (deliveryStarted && !(error instanceof GmailSendRejectedError)) {
+      return holdUnknownDelivery(db, record, claim.rowId, input.kind, to);
+    }
     await finishSend(db, record, claim.rowId, input.kind, to, { error: reason });
     if (error instanceof InvoiceError) throw error;
     throw new InvoiceError("invoice_email_failed", 502, `The email was not sent: ${reason}`);
