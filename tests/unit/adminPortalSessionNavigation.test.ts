@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAdminPortalSessionHref,
+  countPortalLogins,
   filterAdminPortalSessions,
   resolveAdminPortalSessionFocus,
 } from "@/lib/adminPortalSessionNavigation";
@@ -105,6 +106,7 @@ describe("admin portal session navigation", () => {
     expect(filterAdminPortalSessions(sessions, {
       query: "Anna",
       statusFilter: "all",
+      loginFilter: "all",
       focusedSessionId: null,
     })).toEqual([sessions[3]]);
   });
@@ -123,7 +125,39 @@ describe("admin portal session navigation", () => {
     expect(filterAdminPortalSessions(sessions, {
       query: "anna@example.com",
       statusFilter: "all",
+      loginFilter: "all",
       focusedSessionId: "session-2",
     })).toEqual([sessions[1]]);
+  });
+
+  describe("portal login filter", () => {
+    const sessions = [
+      { ...BASE_SESSION, id: "logged-in", clientUserId: "user-1" },
+      { ...BASE_SESSION, id: "waiting-1" },
+      { ...BASE_SESSION, id: "waiting-2", currentStatus: "delivered" as const },
+    ];
+    const filters = { query: "", statusFilter: "all" as const, focusedSessionId: null };
+
+    it("lists only the clients who have logged in", () => {
+      expect(filterAdminPortalSessions(sessions, { ...filters, loginFilter: "logged_in" }))
+        .toEqual([sessions[0]]);
+    });
+
+    it("lists only the clients who have not logged in yet", () => {
+      expect(filterAdminPortalSessions(sessions, { ...filters, loginFilter: "not_logged_in" }))
+        .toEqual([sessions[1], sessions[2]]);
+    });
+
+    it("combines with the stage filter", () => {
+      expect(filterAdminPortalSessions(sessions, {
+        ...filters,
+        statusFilter: "delivered",
+        loginFilter: "not_logged_in",
+      })).toEqual([sessions[2]]);
+    });
+
+    it("counts both groups across every session", () => {
+      expect(countPortalLogins(sessions)).toEqual({ loggedIn: 1, notLoggedIn: 2 });
+    });
   });
 });

@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { T } from "@/app/admin/adminTheme";
 import AdminSessionStatusStrip from "@/app/components/admin-session-status-strip";
+import { hasClientLoggedIn } from "@/lib/adminPortalSessionNavigation";
 import {
   CLIENT_SESSION_STATUS_LABELS,
   type AdminClientSessionDTO,
@@ -73,7 +74,7 @@ function formatDateTime(value: string | null) {
 }
 
 function getLinkStatus(session: AdminClientSessionDTO) {
-  return session.clientUserId ? "Google linked" : "Waiting for first login";
+  return hasClientLoggedIn(session) ? "Logged in" : "Hasn't logged in yet";
 }
 
 export default function AdminSessionTable({

@@ -8,19 +8,21 @@ import AdminSessionForm, {
   type AdminSessionFormPayload,
 } from "@/app/components/admin-session-form";
 import AdminSessionTable from "@/app/components/admin-session-table";
+import AdminSessionToolbar from "@/app/components/admin-session-toolbar";
 import ClientPortalPreview from "@/app/admin/ClientPortalPreview";
 import { T } from "@/app/admin/adminTheme";
 import {
   CLIENT_SESSION_STATUS_LABELS,
-  CLIENT_SESSION_STATUS_VALUES,
   type AdminClientSessionDTO,
   type ClientSessionStatus,
 } from "@/lib/clientSessions";
 import type { ClientSessionContactOption } from "@/lib/clientSessionContacts";
 import { checkAuth } from "@/lib/adminAuth";
 import {
+  countPortalLogins,
   filterAdminPortalSessions,
   resolveAdminPortalSessionFocus,
+  type PortalLoginFilter,
 } from "@/lib/adminPortalSessionNavigation";
 import { supabase } from "@/lib/supabase";
 import { describeSyncResponse, syncChangedSessions, type SyncResponseBody } from "@/lib/timelineSync/report";
@@ -40,8 +42,6 @@ type AdminSessionContactsResponse = {
 const FONTS_URL =
   "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap";
 
-const DARK_INPUT = { background: T.inset, borderColor: T.border, color: T.ink } as const;
-
 export default function AdminSessionsDashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -53,6 +53,7 @@ export default function AdminSessionsDashboard() {
   const [query, setQuery] = useState("");
   const [focusedSessionId, setFocusedSessionId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<ClientSessionStatus | "all">("all");
+  const [loginFilter, setLoginFilter] = useState<PortalLoginFilter>("all");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusSaving, setStatusSaving] = useState<{
@@ -137,15 +138,19 @@ export default function AdminSessionsDashboard() {
     setQuery(focus.clientQuery);
     setFocusedSessionId(focus.sessionId);
     setStatusFilter("all");
+    setLoginFilter("all");
   }, [loading, searchParams, sessions]);
 
   const filteredSessions = useMemo(() => {
     return filterAdminPortalSessions(sessions, {
       query,
       statusFilter,
+      loginFilter,
       focusedSessionId,
     });
-  }, [focusedSessionId, query, sessions, statusFilter]);
+  }, [focusedSessionId, loginFilter, query, sessions, statusFilter]);
+
+  const loginCounts = useMemo(() => countPortalLogins(sessions), [sessions]);
 
   async function getAuthHeaders(): Promise<HeadersInit> {
     const { data } = await supabase.auth.getSession();
@@ -475,38 +480,26 @@ export default function AdminSessionsDashboard() {
           </div>
         )}
 
-        {/* Toolbar */}
-        <div className="mb-4 rounded-xl border p-4" style={{ background: T.panel, borderColor: T.border }}>
-          <div className="grid gap-3 md:grid-cols-[1fr_220px]">
-            <input
-              value={query}
-              onChange={(event) => {
-                setFocusedSessionId(null);
-                setQuery(event.target.value);
-              }}
-              placeholder="Search name, email, type, location, date..."
-              className="min-h-11 w-full min-w-0 rounded-lg border px-3 text-sm font-semibold outline-none"
-              style={DARK_INPUT}
-            />
-            <select
-              value={statusFilter}
-              onChange={(event) => {
-                setFocusedSessionId(null);
-                setStatusFilter(event.target.value as ClientSessionStatus | "all");
-              }}
-              className="min-h-11 w-full min-w-0 rounded-lg border px-3 text-sm font-semibold outline-none"
-              style={DARK_INPUT}
-            >
-              <option value="all">All statuses</option>
-              {CLIENT_SESSION_STATUS_VALUES.map((status) => (
-                <option key={status} value={status}>{CLIENT_SESSION_STATUS_LABELS[status]}</option>
-              ))}
-            </select>
-          </div>
-          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: T.inkFaint, fontFamily: T.mono }}>
-            {filteredSessions.length} of {sessions.length} sessions
-          </p>
-        </div>
+        <AdminSessionToolbar
+          query={query}
+          onQueryChange={(value) => {
+            setFocusedSessionId(null);
+            setQuery(value);
+          }}
+          statusFilter={statusFilter}
+          onStatusFilterChange={(status) => {
+            setFocusedSessionId(null);
+            setStatusFilter(status);
+          }}
+          loginFilter={loginFilter}
+          onLoginFilterChange={(filter) => {
+            setFocusedSessionId(null);
+            setLoginFilter(filter);
+          }}
+          loginCounts={loginCounts}
+          shownCount={filteredSessions.length}
+          totalCount={sessions.length}
+        />
 
         <AdminSessionTable
           sessions={filteredSessions}

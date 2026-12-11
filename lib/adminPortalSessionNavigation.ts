@@ -43,9 +43,29 @@ export function resolveAdminPortalSessionFocus(
   };
 }
 
+export const PORTAL_LOGIN_FILTER_VALUES = ["all", "logged_in", "not_logged_in"] as const;
+
+export type PortalLoginFilter = (typeof PORTAL_LOGIN_FILTER_VALUES)[number];
+
+/** A session is tied to a portal account the first time its client signs in. */
+export function hasClientLoggedIn(session: Pick<AdminClientSessionDTO, "clientUserId">) {
+  return Boolean(session.clientUserId);
+}
+
+export function countPortalLogins(sessions: Pick<AdminClientSessionDTO, "clientUserId">[]) {
+  const loggedIn = sessions.filter(hasClientLoggedIn).length;
+  return { loggedIn, notLoggedIn: sessions.length - loggedIn };
+}
+
+function matchesLoginFilter(session: AdminClientSessionDTO, filter: PortalLoginFilter) {
+  if (filter === "all") return true;
+  return hasClientLoggedIn(session) === (filter === "logged_in");
+}
+
 type AdminPortalSessionFilterInput = {
   query: string;
   statusFilter: ClientSessionStatus | "all";
+  loginFilter: PortalLoginFilter;
   focusedSessionId: string | null;
 };
 
@@ -57,7 +77,7 @@ export function filterAdminPortalSessions(
   const candidates = sessions.filter((session) => {
     if (filters.focusedSessionId && session.id !== filters.focusedSessionId) return false;
     if (filters.statusFilter !== "all" && session.currentStatus !== filters.statusFilter) return false;
-    return true;
+    return matchesLoginFilter(session, filters.loginFilter);
   });
   if (!query) return candidates;
 
