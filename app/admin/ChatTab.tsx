@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
 import { C } from "@/lib/colors";
-
-type Message = { role: "user" | "assistant"; content: string };
+import {
+  ADMIN_CHAT_API,
+  chatTitleFrom,
+  DEFAULT_CHAT_TITLE,
+  messageText,
+  toUIMessages,
+  type StoredChatMessage,
+} from "@/lib/adminChat/messages";
 
 type Conversation = {
   id: string;
@@ -12,6 +20,8 @@ type Conversation = {
   created_at: string;
 };
 
+type PendingTitle = { conversationId: string; title: string };
+
 const STARTERS = [
   "How should I price a 2-hour family session?",
   "Write 3 Instagram caption ideas for grad season",
@@ -19,22 +29,41 @@ const STARTERS = [
   "Give me 5 blog post ideas for SJSU grads",
 ];
 
+const SEND_ERROR_MESSAGE = "Sorry, something went wrong. Try again.";
+
+const chatTransport = new DefaultChatTransport({ api: ADMIN_CHAT_API });
+
 export default function ChatTab() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [showHistory, setShowHistory] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // The title the server gives a conversation on its first message; applied
+  // here once that reply finishes, so the list matches without a refetch.
+  const pendingTitleRef = useRef<PendingTitle | null>(null);
+
+  const { messages, sendMessage, setMessages, status, error, clearError, stop } = useChat({
+    transport: chatTransport,
+    onError: err => console.error("[ChatTab] send error", err),
+    onFinish: ({ isError }) => {
+      const pending = pendingTitleRef.current;
+      pendingTitleRef.current = null;
+      if (isError || !pending) return;
+      setConversations(prev =>
+        prev.map(c => c.id === pending.conversationId ? { ...c, title: pending.title } : c)
+      );
+    },
+  });
+  const loading = status === "submitted" || status === "streaming";
 
   useEffect(() => { loadConversations(); }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+  }, [messages, loading, error]);
 
   async function loadConversations() {
     setLoadingConvs(true);
@@ -57,8 +86,8 @@ export default function ChatTab() {
   async function loadMessages(convId: string) {
     try {
       const res = await fetch(`/api/admin/chat/conversations/${convId}`);
-      const data: { role: "user" | "assistant"; content: string }[] = await res.json();
-      setMessages(data.map(m => ({ role: m.role, content: m.content })));
+      const data: StoredChatMessage[] = await res.json();
+      setMessages(toUIMessages(data));
     } catch (err) {
       console.error("[ChatTab] loadMessages", err);
     }
@@ -66,6 +95,10 @@ export default function ChatTab() {
 
   async function switchConversation(conv: Conversation) {
     if (conv.id === activeId) { setShowHistory(false); return; }
+    // A reply still streaming belongs to the chat being left; the server
+    // finishes and saves it there.
+    if (loading) await stop();
+    clearError();
     setActiveId(conv.id);
     setMessages([]);
     setShowHistory(false);
@@ -87,11 +120,12 @@ export default function ChatTab() {
     const res = await fetch("/api/admin/chat/conversations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "New Chat" }),
+      body: JSON.stringify({ title: DEFAULT_CHAT_TITLE }),
     });
     const newConv: Conversation = await res.json();
     setConversations(prev => [newConv, ...prev]);
     setActiveId(newConv.id);
+    clearError();
     setMessages([]);
     setShowHistory(false);
     setTimeout(() => inputRef.current?.focus(), 50);
@@ -102,7 +136,7 @@ export default function ChatTab() {
     const res = await fetch("/api/admin/chat/conversations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "New Chat" }),
+      body: JSON.stringify({ title: DEFAULT_CHAT_TITLE }),
     });
     const newConv: Conversation = await res.json();
     setConversations(prev => [newConv, ...prev]);
@@ -114,79 +148,13 @@ export default function ChatTab() {
     const content = (text ?? input).trim();
     if (!content || loading) return;
 
-    const convId = await ensureConversation();
-    const userMsg: Message = { role: "user", content };
-    const next = [...messages, userMsg];
-    setMessages(next);
-    setInput("");
-    setLoading(true);
-    setMessages(p => [...p, { role: "assistant", content: "" }]);
-
-    try {
-      const res = await fetch("/api/admin/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: convId, messages: next }),
-      });
-      if (!res.body) throw new Error("No response body");
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let sseBuffer = "";
-      let streamText = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        sseBuffer += decoder.decode(value, { stream: true });
-        const lines = sseBuffer.split("\n");
-        sseBuffer = lines.pop() ?? "";
-
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          try {
-            const event = JSON.parse(line.slice(6)) as {
-              type: "text" | "done" | "error";
-              text?: string;
-              message?: string;
-            };
-            if (event.type === "text" && event.text) {
-              streamText += event.text;
-              const captured = streamText;
-              setMessages(p => {
-                const updated = [...p];
-                updated[updated.length - 1] = { role: "assistant", content: captured };
-                return updated;
-              });
-            } else if (event.type === "error") {
-              setMessages(p => {
-                const updated = [...p];
-                updated[updated.length - 1] = { role: "assistant", content: event.message ?? "Something went wrong." };
-                return updated;
-              });
-            } else if (event.type === "done") {
-              // Auto-title the conversation from the first message
-              if (next.filter(m => m.role === "user").length === 1) {
-                const newTitle = content.slice(0, 60);
-                setConversations(prev =>
-                  prev.map(c => c.id === convId ? { ...c, title: newTitle } : c)
-                );
-              }
-            }
-          } catch { /* ignore malformed lines */ }
-        }
-      }
-    } catch (err) {
-      console.error("[ChatTab] send error", err);
-      setMessages(p => {
-        const updated = [...p];
-        updated[updated.length - 1] = { role: "assistant", content: "Sorry, something went wrong. Try again." };
-        return updated;
-      });
-    } finally {
-      setLoading(false);
-      setTimeout(() => inputRef.current?.focus(), 50);
+    const conversationId = await ensureConversation();
+    if (!messages.some(m => m.role === "user")) {
+      pendingTitleRef.current = { conversationId, title: chatTitleFrom(content) };
     }
+    setInput("");
+    await sendMessage({ text: content }, { body: { conversationId } });
+    setTimeout(() => inputRef.current?.focus(), 50);
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -195,6 +163,16 @@ export default function ChatTab() {
 
   const card = "bg-white rounded-2xl border border-slate-100 overflow-hidden";
   const isEmpty = messages.length === 0;
+  const lastMessage = messages[messages.length - 1];
+  const awaitingReply = loading && (lastMessage?.role !== "assistant" || !messageText(lastMessage));
+  const visibleMessages = messages
+    .map(m => ({ id: m.id, role: m.role, text: messageText(m) }))
+    .filter(m => m.text);
+  const assistantBubble = {
+    background: "rgba(99,102,241,0.07)",
+    color: C.admin.ink,
+    border: "1px solid rgba(99,102,241,0.12)",
+  };
   const archivedConvs = conversations.filter(c => c.archived);
   const activeConv = conversations.find(c => c.id === activeId);
   const isViewingArchived = activeConv?.archived ?? false;
@@ -290,17 +268,30 @@ export default function ChatTab() {
               </div>
             )
           ) : (
-            messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div
-                  className="max-w-[82%] px-3 py-2.5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap"
-                  style={m.role === "user"
-                    ? { background: C.grad12, color: C.admin.actionText }
-                    : { background: "rgba(99,102,241,0.07)", color: C.admin.ink, border: "1px solid rgba(99,102,241,0.12)" }}>
-                  {m.content || <span className="opacity-50 animate-pulse">Thinking…</span>}
+            <>
+              {visibleMessages.map(m => (
+                <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className="max-w-[82%] px-3 py-2.5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap"
+                    style={m.role === "user"
+                      ? { background: C.grad12, color: C.admin.actionText }
+                      : assistantBubble}>
+                    {m.text}
+                  </div>
                 </div>
-              </div>
-            ))
+              ))}
+              {(awaitingReply || error) && (
+                <div className="flex justify-start">
+                  <div
+                    className="max-w-[82%] px-3 py-2.5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap"
+                    style={assistantBubble}>
+                    {awaitingReply
+                      ? <span className="opacity-50 animate-pulse">Thinking…</span>
+                      : SEND_ERROR_MESSAGE}
+                  </div>
+                </div>
+              )}
+            </>
           )}
           <div ref={bottomRef} />
         </div>

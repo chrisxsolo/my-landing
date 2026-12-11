@@ -1,18 +1,36 @@
 // POST /api/admin/chat
 //
-// Admin-only general-purpose Claude chat with streaming.
-// Body: { conversationId: string, messages: {role:"user"|"assistant", content:string}[] }
-// Response: SSE stream of:
-//   { type:"text", text: string }
-//   { type:"done" }
-//   { type:"error", message: string }
+// Admin-only general-purpose Claude chat, streamed with the Vercel AI SDK.
+// Body (sent by useChat): { conversationId?: string, messages: UIMessage[] }
+// Response: an AI SDK UI message stream, read by useChat in ChatTab.
+// Failures before the stream starts are JSON: { error: string } + HTTP status.
 
-import { NextRequest } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { NextRequest, NextResponse } from "next/server";
+import { anthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
+import {
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  safeValidateUIMessages,
+  streamText,
+  toUIMessageStream,
+  type UIMessage,
+} from "ai";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import {
+  chatTitleFrom,
+  DEFAULT_CHAT_TITLE,
+  isFirstUserMessage,
+  messageText,
+} from "@/lib/adminChat/messages";
 
 export const dynamic = "force-dynamic";
+
+const CHAT_MODEL = "claude-opus-4-7";
+const CHAT_MAX_OUTPUT_TOKENS = 64000;
+const MESSAGES_TABLE = "chat_messages";
+const CONVERSATIONS_TABLE = "chat_conversations";
+const STREAM_ERROR_MESSAGE = "Something went wrong. Try again.";
 
 const SYSTEM_PROMPT = `You are a helpful assistant for Chris Solorzano's photography business, Soloxsnaps (soloxsnaps.com). You help with:
 
@@ -27,116 +45,99 @@ Chris runs a Bay Area portrait photography business specializing in graduation p
 
 Be direct, practical, and conversational. You already know Chris's business context — no need for lengthy disclaimers.`;
 
+type SupabaseServerClient = ReturnType<typeof createSupabaseServerClient>;
+
+type ChatRequest = { conversationId?: string; messages: UIMessage[] };
+
+function jsonError(message: string, status: number) {
+  return NextResponse.json({ error: message }, { status });
+}
+
+async function parseChatRequest(req: NextRequest): Promise<ChatRequest | string> {
+  const body = await req.json().catch(() => null) as
+    | { conversationId?: unknown; messages?: unknown }
+    | null;
+  if (!body) return "Invalid JSON body";
+  if (!Array.isArray(body.messages) || body.messages.length === 0) return "messages required";
+  if (body.conversationId !== undefined && typeof body.conversationId !== "string") {
+    return "conversationId must be a string";
+  }
+
+  const validated = await safeValidateUIMessages({ messages: body.messages });
+  if (!validated.success) return "messages are not valid chat messages";
+
+  return { conversationId: body.conversationId, messages: validated.data };
+}
+
+async function saveMessage(
+  sb: SupabaseServerClient,
+  conversationId: string,
+  role: "user" | "assistant",
+  content: string,
+) {
+  const { error } = await sb
+    .from(MESSAGES_TABLE)
+    .insert({ conversation_id: conversationId, role, content });
+  if (error) console.error(`[admin/chat] ${role} message insert failed:`, error);
+}
+
+/** Saves the newest user message; the first one also names the conversation. */
+async function saveUserTurn(sb: SupabaseServerClient, conversationId: string, messages: UIMessage[]) {
+  const lastUserMessage = messages.findLast(m => m.role === "user");
+  if (!lastUserMessage) return;
+
+  const content = messageText(lastUserMessage);
+  await saveMessage(sb, conversationId, "user", content);
+
+  if (!isFirstUserMessage(messages)) return;
+  const { error } = await sb
+    .from(CONVERSATIONS_TABLE)
+    .update({ title: chatTitleFrom(content) })
+    .eq("id", conversationId)
+    .eq("title", DEFAULT_CHAT_TITLE);
+  if (error) console.error("[admin/chat] conversation title update failed:", error);
+}
+
 export async function POST(req: NextRequest) {
   const deny = requireAdmin(req);
   if (deny) return deny;
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  const encoder = new TextEncoder();
+  if (!process.env.ANTHROPIC_API_KEY) return jsonError("No API key configured", 500);
 
-  function errorStream(message: string) {
-    return new Response(
-      new ReadableStream({
-        start(c) {
-          c.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "error", message })}\n\n`));
-          c.close();
-        },
-      }),
-      { headers: { "Content-Type": "text/event-stream" } }
-    );
-  }
-
-  if (!apiKey) return errorStream("No API key configured");
-
-  let body: {
-    conversationId?: string;
-    messages: { role: "user" | "assistant"; content: string }[];
-  } | null;
-  try { body = await req.json(); }
-  catch { return errorStream("Invalid JSON body"); }
-  const { conversationId, messages } = body ?? {};
-
-  if (!Array.isArray(messages) || messages.length === 0) {
-    return errorStream("messages required");
-  }
+  const parsed = await parseChatRequest(req);
+  if (typeof parsed === "string") return jsonError(parsed, 400);
+  const { conversationId, messages } = parsed;
 
   const sb = createSupabaseServerClient();
+  if (conversationId) await saveUserTurn(sb, conversationId, messages);
 
-  // Persist the latest user message
-  const lastUserMsg = [...messages].reverse().find(m => m.role === "user");
-  if (conversationId && lastUserMsg) {
-    const { error: insertError } = await sb.from("chat_messages").insert({
-      conversation_id: conversationId,
-      role: "user",
-      content: lastUserMsg.content,
-    });
-    if (insertError) console.error("[admin/chat] user message insert failed:", insertError);
-
-    // Set conversation title from first user message if still default
-    if (messages.filter(m => m.role === "user").length === 1) {
-      const title = lastUserMsg.content.slice(0, 60);
-      await sb
-        .from("chat_conversations")
-        .update({ title })
-        .eq("id", conversationId)
-        .eq("title", "New Chat");
-    }
-  }
-
-  const client = new Anthropic({ apiKey });
-
-  const stream = new ReadableStream({
-    async start(controller) {
-      function emit(data: unknown) {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
-      }
-
-      let fullResponse = "";
-
-      try {
-        const claudeStream = client.messages.stream({
-          model: "claude-opus-4-7",
-          max_tokens: 64000,
-          thinking: { type: "adaptive" },
-          system: SYSTEM_PROMPT,
-          messages,
-        });
-
-        for await (const event of claudeStream) {
-          if (
-            event.type === "content_block_delta" &&
-            event.delta.type === "text_delta"
-          ) {
-            fullResponse += event.delta.text;
-            emit({ type: "text", text: event.delta.text });
-          }
-        }
-
-        // Persist the assistant response
-        if (conversationId && fullResponse) {
-          const { error: insertError } = await sb.from("chat_messages").insert({
-            conversation_id: conversationId,
-            role: "assistant",
-            content: fullResponse,
-          });
-          if (insertError) console.error("[admin/chat] assistant message insert failed:", insertError);
-        }
-
-        emit({ type: "done" });
-      } catch (err) {
-        console.error("[admin/chat] stream error", err);
-        emit({ type: "error", message: "Something went wrong. Try again." });
-      } finally {
-        controller.close();
-      }
+  const result = streamText({
+    model: anthropic(CHAT_MODEL),
+    instructions: SYSTEM_PROMPT,
+    messages: await convertToModelMessages(messages),
+    maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
+    providerOptions: {
+      anthropic: {
+        thinking: { type: "adaptive" },
+      } satisfies AnthropicLanguageModelOptions,
+    },
+    onEnd: async ({ text }) => {
+      if (conversationId && text) await saveMessage(sb, conversationId, "assistant", text);
     },
   });
 
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      "Connection": "keep-alive",
-    },
+  // Keep generating when the browser goes away, so onEnd still saves the answer.
+  result.consumeStream();
+
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({
+      stream: result.stream,
+      originalMessages: messages,
+      sendReasoning: false,
+      onError: error => {
+        console.error("[admin/chat] stream error", error);
+        return STREAM_ERROR_MESSAGE;
+      },
+    }),
   });
 }

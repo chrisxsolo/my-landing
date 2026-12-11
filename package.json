@@ -18,12 +18,15 @@
     "test:galleries:browser": "playwright test --config playwright.gallery.config.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
+    "@ai-sdk/react": "^4.0.200",
     "@anthropic-ai/sdk": "^0.89.0",
     "@aws-sdk/client-s3": "3.1189.0",
     "@aws-sdk/lib-storage": "3.1189.0",
     "@aws-sdk/s3-request-presigner": "3.1189.0",
     "@supabase/supabase-js": "^2.101.1",
     "@vercel/analytics": "^2.0.1",
+    "ai": "^7.1.4",
     "archiver": "8.0.0",
     "exif-reader": "2.0.3",
     "heic-to": "^1.5.2",
