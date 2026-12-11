@@ -3,6 +3,7 @@
 // draft; share, email, sign, replace or void one that is out. Anything that
 // cannot be taken back asks first and says what it does.
 
+import { ActionMenu } from "../ActionMenu";
 import { useState } from "react";
 import { T } from "@/app/admin/adminTheme";
 import { rehearsalQuery, type ContractEmailKind } from "@/lib/contracts/constants";
@@ -61,9 +62,9 @@ function MoreMenu({ detail, dirty, busy, on, ask }: BarProps) {
   const draft = contract.status === "draft";
   const item = "text-left";
   return (
-    <details className="sm:relative">
-      <summary className={`${linkButtonClass} cursor-pointer list-none`} style={linkButtonStyle}>More</summary>
-      <div className="absolute left-0 z-20 sm:left-auto sm:right-0 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
+    <ActionMenu className="sm:relative">
+      <summary className={`${linkButtonClass} cursor-pointer list-none pointer-coarse:min-h-11 active:opacity-80`} style={linkButtonStyle}>More</summary>
+      <div className="absolute left-0 z-20 sm:left-auto sm:right-0 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2 pointer-coarse:[&>*]:min-h-11 [&>*]:active:opacity-80" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
         {draft && contract.inquiry_id !== null && <Button small kind="quiet" className={item} disabled={busy || dirty} onClick={() => ask("refresh")}>Refresh from booking</Button>}
         {!draft && !contract.superseded_by_id && <Button small kind="quiet" className={item} disabled={busy} onClick={() => ask("replace")}>Replace with a new version</Button>}
         {contract.status === "sent" && <Button small kind="quiet" className={item} disabled={busy} onClick={on.rotateLink}>Replace client link</Button>}
@@ -71,7 +72,7 @@ function MoreMenu({ detail, dirty, busy, on, ask }: BarProps) {
         {!draft && contract.status !== "void" && <Button small kind="quiet" className={item} style={{ color: T.red }} disabled={busy} onClick={() => ask("void")}>Void this contract</Button>}
         {(draft || contract.status === "void") && <Button small kind="quiet" className={item} style={{ color: T.red }} disabled={busy} onClick={on.remove}>{contract.status === "void" ? "Delete voided contract" : "Delete draft"}</Button>}
       </div>
-    </details>
+    </ActionMenu>
   );
 }
 

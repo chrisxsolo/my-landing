@@ -205,14 +205,13 @@ function AdminDashboard() {
   const authed=useAdminAuthed();
   const [pw,setPw]=useState("");
   const [pwErr,setPwErr]=useState(false);
-  const tabParam = useSearchParams().get("tab");
-  const requestedTab = isTab(tabParam) ? tabParam : "home";
-  const [previousTabParam, setPreviousTabParam] = useState(tabParam);
-  const [tab,setTab]=useState<Tab>(requestedTab);
-  // Keep URL navigation (including Back/Forward) in sync with the local sidebar tabs.
-  if (previousTabParam !== tabParam) {
-    setPreviousTabParam(tabParam);
-    setTab(requestedTab);
+  const params = useSearchParams();
+  const tabParam = params.get("tab");
+  const tab: Tab = params.get("review") === "payments" ? "payments"
+    : params.get("client") ? "clients" : isTab(tabParam) ? tabParam : "home";
+  function setTab(next: Tab) {
+    // The old history entry keeps its document or client deep link for Back.
+    if (next !== tab) window.history.pushState(null, "", `/admin?tab=${next}`);
   }
   const [quickReminder,setQuickReminder]=useState<{id:number;type?:QuickReminderType}|null>(null);
   const [toast,setToast]=useState<{msg:string;ok:boolean}|null>(null);
@@ -364,8 +363,8 @@ function AdminDashboard() {
   useEffect(() => {
     const searchParams=new URLSearchParams(window.location.search);
     const clientParam=searchParams.get("client");
-    if(clientParam){setTab("clients");setClientSearch(clientParam);}
-    if(searchParams.get("review")==="payments"){setTab("payments");setPaymentReviewFocus(1);}
+    if(clientParam) setClientSearch(clientParam);
+    if(searchParams.get("review")==="payments") setPaymentReviewFocus(1);
   }, []);
 
   // ── Inquiries ─────────────────────────────────────────────────────────
@@ -1938,7 +1937,7 @@ function AdminDashboard() {
                   </details>
                 </div>
               </div>
-              <StudioWorkspaces onTab={setTab} />
+              <StudioWorkspaces />
 
               <SessionReminderActions sessions={inquiries} onOpen={(id,type)=>setQuickReminder({id,type})} showToast={showToast} />
               {quickReminder&&(()=>{

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { ActionMenu } from "./ActionMenu";
 import { T } from "./adminTheme";
 import { BUSINESS_TABS, TOOL_TABS, navItem, type Tab } from "./adminTabs";
 import { WEBSITE_NAV_GROUPS } from "./AdminWebsiteNavigation";
@@ -14,16 +15,8 @@ const groups = [
 export function MobileStudioNavigation({ tab, onNavigate, onSearch, onSignOut, followUps }: {
   tab: Tab; onNavigate: (tab: Tab) => void; onSearch: () => void; onSignOut: () => void; followUps: ReactNode;
 }) {
-  const menu = useRef<HTMLDetailsElement>(null);
-  function close() {
-    if (menu.current) {
-      menu.current.open = false;
-      menu.current.querySelector("summary")?.focus();
-    }
-  }
   return <nav aria-label="Admin navigation" className={s.mobile} style={{ background: T.page, color: T.ink, borderColor: T.border }}>
-    <details ref={menu} onKeyDown={event => { if (event.key === "Escape") close(); }}
-      onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
+    <ActionMenu>
       <summary><span>Workspace</span> {navItem(tab).label} <span aria-hidden="true">⌄</span></summary>
       <div className={s.menu} style={{ background: T.panelSolid, borderColor: T.controlBorder }}>
         {groups.map(group => <section key={group.label}>
@@ -31,13 +24,13 @@ export function MobileStudioNavigation({ tab, onNavigate, onSearch, onSignOut, f
           <div className={s.menuLinks}>{group.items.map(item => <button key={item.t} type="button"
             aria-current={item.t === tab ? "page" : undefined}
             style={{ color: item.t === tab ? T.action : T.ink }}
-            onClick={() => { close(); onNavigate(item.t); }}>{item.label}</button>)}</div>
+            onClick={() => onNavigate(item.t)}>{item.label}</button>)}</div>
         </section>)}
         <div className={s.menuLinks}>{followUps}<Link href="/admin/content-engine">Content Engine</Link>
-          <button type="button" onClick={() => { close(); onSignOut(); }}>Sign out</button>
+          <button type="button" onClick={onSignOut}>Sign out</button>
         </div>
       </div>
-    </details>
+    </ActionMenu>
     <button type="button" aria-label="Search tabs, actions and clients" onClick={onSearch}>Search</button>
   </nav>;
 }
@@ -49,10 +42,10 @@ const workspaces = [
   { label: "Invoices", tab: "invoices", icon: "M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z M8 8h8m-8 4h8" },
 ] as const;
 
-export function StudioWorkspaces({ onTab }: { onTab: (tab: Tab) => void }) {
+export function StudioWorkspaces() {
   return <nav className={s.workspaces} aria-label="Manage client work" style={{ borderColor: T.border }}>
     {workspaces.map(item => <Link key={item.label} href={"tab" in item ? `/admin?tab=${item.tab}` : item.href}
-      onNavigate={"tab" in item ? () => onTab(item.tab) : undefined} style={{ color: T.ink }}>
+      style={{ color: T.ink }}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={T.action} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
         <path d={item.icon} />
       </svg>

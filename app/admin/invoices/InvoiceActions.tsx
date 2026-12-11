@@ -2,6 +2,7 @@
 // Everything that can be done to an invoice, in one bar: save, send, share
 // the link, download, and the rarely used things behind "More".
 
+import { ActionMenu } from "../ActionMenu";
 import { useState } from "react";
 import { T } from "./editorTheme";
 import type { InvoiceDetailResponse, EmailKind } from "./invoicesApi";
@@ -53,9 +54,9 @@ function MoreMenu({ detail, busy, dirty, ready, remindersEnabled, pdfUrl, on, on
   const { invoice } = detail.record;
   const draft = invoice.status === "draft";
   return (
-    <details className="relative">
-      <summary className="cursor-pointer list-none py-2 text-sm sm:px-2 sm:text-base" style={{ color: T.inkSoft }}>Actions ▾</summary>
-      <div className="absolute left-0 md:left-auto md:right-0 z-20 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
+    <ActionMenu className="relative">
+      <summary className="cursor-pointer list-none pointer-coarse:min-h-11 active:opacity-80 py-2 text-sm sm:px-2 sm:text-base" style={{ color: T.inkSoft }}>Actions ▾</summary>
+      <div className="absolute left-0 md:left-auto md:right-0 z-20 mt-2 flex w-64 flex-col gap-1 rounded-xl p-2 pointer-coarse:[&>*]:min-h-11 [&>*]:active:opacity-80" style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>
         {dirty && <Button small kind="quiet" className="text-left" onClick={on.discard} disabled={busy}>Discard changes</Button>}
         {draft && <Button small kind="quiet" className="text-left" disabled={dirty || busy || !ready} onClick={() => on.email("invoice")}>Review &amp; send…</Button>}
         {draft && <Button small kind="quiet" className="text-left" disabled={dirty || busy || !ready} onClick={on.issue}>Issue without emailing</Button>}
@@ -72,7 +73,7 @@ function MoreMenu({ detail, busy, dirty, ready, remindersEnabled, pdfUrl, on, on
         {invoice.status === "sent" && <Button small kind="quiet" className="text-left" style={{ color: T.red }} disabled={busy} onClick={onVoid}>Void this invoice</Button>}
         {((draft && !invoice.sent_at) || invoice.status === "void") && <Button small kind="quiet" className="text-left" style={{ color: T.red }} disabled={busy} onClick={on.remove}>{invoice.status === "void" ? "Delete voided invoice" : "Delete this draft"}</Button>}
       </div>
-    </details>
+    </ActionMenu>
   );
 }
 
