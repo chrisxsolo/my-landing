@@ -17,7 +17,7 @@ export function GET(req: NextRequest, { params }: { params: Promise<{ id: string
     const { id } = await params;
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new InvoiceError("bundle_not_found", 404, "Preparation draft not found.");
     const row = checked(await db.from(PREPARATION_TABLE).select("invoice_id,client_email,prep_subject,prep_message").eq("id", id).maybeSingle());
-    if (!row) throw new InvoiceError("bundle_not_found", 404, "Preparation draft not found.");
+    if (!row?.invoice_id) throw new InvoiceError("bundle_not_found", 404, "Preparation draft is unavailable because its invoice was removed.");
     const [record, settings] = await Promise.all([loadInvoiceRecord(db, row.invoice_id), loadInvoiceSettings(db)]);
     if (!record || record.invoice.is_practice || record.invoice.status === "void") throw new InvoiceError("bundle_not_found", 404, "Preparation draft is unavailable.");
     const invoice = record.invoice;

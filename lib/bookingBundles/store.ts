@@ -7,6 +7,8 @@ import { validateReview } from "./review";
 export function checked<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) {
     console.error("[booking-bundles] database operation failed:", result.error.message);
+    if (result.error.message.includes("bundle_records_removed")) throw new InvoiceError("bundle_records_removed", 409, "Some records in this prepared booking were removed. Open the remaining records below; create any replacement documents in the invoice and contract editors.");
+    if (result.error.message.includes("bundle_booking_missing")) throw new InvoiceError("bundle_booking_missing", 404, "This booking was removed. Choose a current booking.");
     if (result.error.message.includes("bundle_existing_documents")) throw new InvoiceError("bundle_existing_documents", 409, "This booking already has documents. Open its existing invoice and contract to continue; no drafts were replaced.");
     if (result.error.message.includes("bundle_session_mismatch")) throw new InvoiceError("bundle_session_mismatch", 400, "Choose a client session addressed to this booking's client.");
     if (result.error.message.includes("bundle_conflict")) throw new InvoiceError("bundle_conflict", 409, "This record changed. Reload it before saving again.");

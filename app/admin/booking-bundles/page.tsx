@@ -4,14 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { checkAuth } from "@/lib/adminAuth";
 import { C } from "@/lib/colors";
-import type { BundleInput, BundleRow, BundleReview as Review, BookingPreparation } from "@/lib/bookingBundles/schema";
+import type { BundleInput, BundleRow, BundleReview as Review } from "@/lib/bookingBundles/schema";
 import type { BundlePackage } from "@/lib/bookingBundles/catalog";
 import type { GalleryPreset } from "@/lib/galleries/presetCatalog";
 import { useInvoiceToast } from "../invoices/useInvoiceToast";
 import { BundleFields, inputClass, inputStyle } from "./BundleFields";
 import { BundleReview } from "./BundleReview";
 
-type Preparation = BookingPreparation & { id: string; invoice_id: string; contract_id: string; gallery_id: string; client_name: string; client_email: string; prep_subject: string };
+import { PreparedBooking, type Preparation } from "./PreparedBooking";
 interface Options { bundles: BundleRow[]; packages: BundlePackage[]; templates: { id: string; name: string }[]; galleries: GalleryPreset[]; inquiries: { id: number; name: string; email: string; session_date: string | null }[]; preparations: Preparation[]; sessions: { id: string; client_name: string; client_email: string; session_date: string | null; session_type: string | null }[] }
 const ignoreParentToast = () => undefined;
 async function api<T>(path: string, body?: unknown): Promise<T> {
@@ -72,12 +72,4 @@ export default function BookingBundlesPage() {
       </section>
     </>}{notice}
   </div></main>;
-}
-
-function PreparedBooking({ preparation: p }: { preparation: Preparation }) {
-  return <article className="rounded-xl border p-5" style={{ background: C.white, borderColor: C.warmEdge }}>
-    <h3 className="font-semibold">{p.client_name}</h3><p className="text-sm" style={{ color: C.muted }}>{p.client_email}</p>
-    <nav className="mt-3 flex flex-wrap gap-4 text-sm underline"><Link href={`/admin?tab=invoices&invoice=${p.invoice_id}`}>Invoice</Link><Link href={`/admin?tab=contracts&contract=${p.contract_id}`}>Contract</Link><Link href={`/admin/galleries/${p.gallery_id}`}>Gallery</Link><a href={`/api/admin/booking-bundles/${p.id}/email-draft`}>Download preparation email draft</a></nav>
-    <details className="mt-4"><summary className="cursor-pointer text-sm">Preparation email and questionnaire {p.submitted_at ? "· answers received" : "· awaiting answers"}</summary><h4 className="mt-4 text-sm font-semibold">{p.prep_subject}</h4><p className="mt-2 whitespace-pre-wrap text-sm">{p.prep_message}</p><dl className="mt-4 space-y-3 text-sm">{p.questions.map((q) => <div key={q.id}><dt className="font-semibold">{q.label}</dt><dd className="mt-1 whitespace-pre-wrap">{p.answers[q.id] || "No answer yet"}</dd></div>)}</dl></details>
-  </article>;
 }

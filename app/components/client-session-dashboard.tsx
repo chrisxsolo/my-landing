@@ -84,6 +84,7 @@ export default function ClientSessionDashboard({ sessionId }: { sessionId?: stri
       }
 
       setSessions(json.sessions ?? []);
+      setError(null);
       setLoading(false);
     }
 

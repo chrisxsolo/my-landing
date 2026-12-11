@@ -13,7 +13,7 @@ import { bookingState } from "./state";
 
 export async function linkedBookingContract(db: SupabaseClient, record: InvoiceRecord) {
   const { data, error } = await db.from(CONTRACTS_TABLE).select("*").eq("invoice_id", record.invoice.id)
-    .eq("is_practice", false).eq("status", "sent").ilike("client_email", escapeIlikePattern(record.invoice.client_email))
+    .eq("is_practice", false).neq("status", "draft").ilike("client_email", escapeIlikePattern(record.invoice.client_email))
     .order("contract_number", { ascending: false }).limit(1).maybeSingle<ContractRow>();
   if (error) throw new Error("The linked agreement could not be checked.");
   return data;

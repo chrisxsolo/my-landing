@@ -1,9 +1,9 @@
 -- Synthetic, rollback-only behavior verification. No email or storage operations.
--- Run after 20261211014050_booking_bundles.sql with a privileged test connection.
+-- Run after 20261211015916_booking_preparation_lifecycle.sql with a privileged test connection.
 begin;
 do $$
 declare
-  inquiry bigint; inquiry_two bigint; template uuid; request_key uuid := gen_random_uuid();
+  inquiry bigint; inquiry_two bigint; template uuid; request_key uuid := gen_random_uuid(); second_request uuid := gen_random_uuid();
   review jsonb; result jsonb; repeated jsonb; second_result jsonb; fields jsonb; gallery jsonb;
   v_invoice_id uuid; v_contract_id uuid; v_gallery_id uuid; v_session_id uuid; second_session uuid;
   current_version integer; count_before integer;
@@ -91,8 +91,25 @@ begin
   exception when others then if sqlerrm <> 'bundle_conflict' then raise; end if; end;
   if (select count(*) from public.invoices) <> count_before then raise exception 'ASSERT: rejected bundle left partial invoice'; end if;
   update public.inquiries set email='bundle-verification@example.invalid' where id=inquiry_two;
-  second_result := public.prepare_booking_bundle(gen_random_uuid(),review,gallery);
+  second_result := public.prepare_booking_bundle(second_request,review,gallery);
   select i.client_session_id into second_session from public.invoices i where i.id=(second_result->>'invoice_id')::uuid;
   if second_session is distinct from v_session_id then raise exception 'ASSERT: explicit session was not reused'; end if;
+  -- Deleting an existing draft or purging its gallery must preserve preparation history.
+  update public.booking_preparations set answers='{"q1":"Keep this answer"}',submitted_at=now()
+    where id=(second_result->>'id')::uuid;
+  delete from public.invoices where id=(second_result->>'invoice_id')::uuid;
+  begin
+    perform public.prepare_booking_bundle(second_request,review,gallery);
+    raise exception 'ASSERT: removed records presented as complete preparation';
+  exception when others then if sqlerrm <> 'bundle_records_removed' then raise; end if; end;
+  delete from public.contracts where id=(second_result->>'contract_id')::uuid;
+  update public.client_galleries set status='deleted',purging_at=now()-interval '20 minutes'
+    where id=(second_result->>'gallery_id')::uuid;
+  if not public.gallery_finish_browser_purge((second_result->>'gallery_id')::uuid) then raise exception 'ASSERT: gallery purge did not finish'; end if;
+  delete from public.inquiries where id=inquiry_two;
+  if not exists(select 1 from public.booking_preparations where id=(second_result->>'id')::uuid
+    and invoice_id is null and contract_id is null and gallery_id is null and inquiry_id is null
+    and answers='{"q1":"Keep this answer"}'::jsonb)
+  then raise exception 'ASSERT: removed records left invalid links or lost answers'; end if;
 end $$;
 rollback;

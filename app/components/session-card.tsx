@@ -10,6 +10,7 @@ import type { PortalDocumentTile } from "@/lib/portalDocuments/types";
 import { G } from "@/lib/portalTheme";
 import PortalStyleTag from "@/app/components/portal-style-tag";
 import SessionProgressTracker from "@/app/components/session-progress-tracker";
+import { LIVE_ORIGIN } from "@/lib/invoices/origin";
 
 type SessionCardProps = {
   session: ClientSessionDTO;
@@ -54,6 +55,18 @@ function getSessionIntro(session: ClientSessionDTO) {
   return "This page updates live as your gallery moves through backup, culling, editing, and delivery.";
 }
 
+function sessionGalleryLink(session: ClientSessionDTO): string | null {
+  if (session.documents?.galleryHref) return session.documents.galleryHref;
+  if (!session.documents || !session.galleryUrl) return session.galleryUrl;
+  try {
+    const url = new URL(session.galleryUrl);
+    const siteHost = new URL(LIVE_ORIGIN).hostname.replace(/^www\./, "");
+    const host = url.hostname.replace(/^www\./, "");
+    if (!["http:", "https:"].includes(url.protocol) || host === siteHost || host.endsWith(".vercel.app") || host === "localhost") return null;
+    return session.galleryUrl;
+  } catch { return null; }
+}
+
 export default function SessionCard({ session }: SessionCardProps) {
   const statusLabel = CLIENT_SESSION_STATUS_LABELS[session.currentStatus];
   const steps = getClientSessionProgress(session.currentStatus);
@@ -61,7 +74,7 @@ export default function SessionCard({ session }: SessionCardProps) {
   const nextStep = steps[currentIndex + 1]?.label ?? "Gallery delivered";
   const delivered = session.currentStatus === "delivered";
 
-  const galleryUrl = session.documents ? session.documents.galleryHref : session.galleryUrl;
+  const galleryUrl = sessionGalleryLink(session);
 
   const details: DetailTile[] = [
     { label: "Date", value: formatClientSessionDateTime(session.sessionDate) },
