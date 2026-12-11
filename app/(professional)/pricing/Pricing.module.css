@@ -303,25 +303,30 @@
 
 /* ── ADD-ONS SECTION ───────────────────────────────────────────────────────── */
 .pricingAddons {
-  margin-top: 30px;
-  padding-top: 22px;
-  border-top: 1px solid rgba(18, 24, 22, 0.1);
+  display: grid;
+  gap: 10px;
+  margin-top: 36px;
 }
+.pricingAddons .pricingKicker { margin: 0 0 6px; }
+.pricingAddons::before { content: ""; height: 1px; background: var(--draft-line); margin-bottom: 14px; }
 
 /* ── ROW (label + price) ───────────────────────────────────────────────────── */
 .pricingRow {
   display: flex;
   justify-content: space-between;
-  gap: 18px;
-  padding: 12px 0;
-  border-bottom: 1px solid rgba(18, 24, 22, 0.08);
-  color: #33403b;
+  align-items: center;
+  gap: 16px;
+  padding: 16px clamp(16px, 2vw, 24px);
+  color: var(--draft-copy);
   font-size: 15px;
-  font-weight: 720;
+  font-weight: 500;
 }
 .pricingRow span:last-child {
-  color: #101412;
-  white-space: nowrap;
+  color: var(--draft-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  max-width: 100%;
 }
 
 /* ── INVESTMENT BLOCK ──────────────────────────────────────────────────────── */
@@ -609,16 +614,15 @@
   .pricingPackageContent { padding: 20px 8px 12px; }
   .pricingPackage h2 { font-size: 32px; line-height: 1.02; }
   .pricingPackageMedia { min-height: var(--pricing-media-h-mobile, 420px); aspect-ratio: 4 / 5; }
-  .pricingRow { align-items: flex-start; flex-direction: column; gap: 4px; }
-  .pricingGroupTable .pricingRow { flex-direction: row; align-items: center; }
   .pricingCta { padding-bottom: 78px; }
   .pricingCtaPanel { align-items: flex-start; flex-direction: column; padding: 22px; }
+}
+@media (max-width: 440px) {
+  .pricingAddons .pricingRow, .couplesAddonsGrid .pricingRow { align-items: flex-start; flex-direction: column; gap: 6px; }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
    COUPLES PAGE — page-specific styles (only used by /pricing/couples)
-   Kept in source order after the factory rules so .couplesAddonsGrid .pricingRow
-   and the featured-card cascade behave exactly as before.
    ───────────────────────────────────────────────────────────────────────────── */
 .pricingHeroFineprint { margin: 14px 0 0; color: rgba(255,255,255,0.78); font-size: 13.5px; line-height: 1.5; font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif; }
 
@@ -705,12 +709,7 @@
 
 .couplesAddonsSection { padding-bottom: 56px; }
 .couplesAddonsHeading { margin: 0 0 20px; color: #101412; font-size: 28px; font-weight: 860; line-height: 1.1; letter-spacing: 0; }
-.couplesAddonsGrid {
-  max-width: 640px; border: 1px solid rgba(18,24,22,0.1); border-radius: 8px;
-  background: rgba(255,255,255,0.76); box-shadow: 0 14px 34px rgba(18,24,22,0.07); overflow: hidden;
-}
-.couplesAddonsGrid .pricingRow { padding: 14px 20px; }
-.couplesAddonsGrid .pricingRow:last-child { border-bottom: none; }
+.couplesAddonsGrid { display: grid; gap: 10px; max-width: 640px; }
 
 @media (max-width: 1060px) { .couplesGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 660px) {
