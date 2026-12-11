@@ -202,26 +202,6 @@ export default async function PortfolioPage({
         </div>
       </section>
 
-      {/* ── INTRO BAND ────────────────────────────────────────────────────────
-           Honest, generic "what to expect" framing for the current category. */}
-      <section className={styles.portIntro} aria-label="What to expect">
-        <div className={styles.portIntroInner}>
-          <div className={styles.portIntroLead}>
-            <p className={styles.portIntroEyebrow}>{content.eyebrow}</p>
-            <h2 className={styles.portIntroHeading}>{content.heading}</h2>
-            <p className={styles.portIntroBody}>{content.body}</p>
-          </div>
-          <dl className={styles.portIntroDetails}>
-            {content.details.map((detail) => (
-              <div key={detail.label} className={styles.portIntroDetail}>
-                <dt className={styles.portIntroDetailLabel}>{detail.label}</dt>
-                <dd className={styles.portIntroDetailValue}>{detail.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
       {/* ── GRAD SCHOOL FILTER ────────────────────────────────────────────────
            Filters the wall by campus. Renders nothing until photos are tagged. */}
       {isGrads && (
@@ -249,6 +229,26 @@ export default async function PortfolioPage({
         ) : (
           <div className={styles.portEmpty}>No photos in this category yet.</div>
         )}
+      </section>
+
+      {/* ── INTRO BAND ────────────────────────────────────────────────────────
+           Honest, generic "what to expect" framing for the current category. */}
+      <section className={styles.portIntro} aria-label="What to expect">
+        <div className={styles.portIntroInner}>
+          <div className={styles.portIntroLead}>
+            <p className={styles.portIntroEyebrow}>{content.eyebrow}</p>
+            <h2 className={styles.portIntroHeading}>{content.heading}</h2>
+            <p className={styles.portIntroBody}>{content.body}</p>
+          </div>
+          <dl className={styles.portIntroDetails}>
+            {content.details.map((detail) => (
+              <div key={detail.label} className={styles.portIntroDetail}>
+                <dt className={styles.portIntroDetailLabel}>{detail.label}</dt>
+                <dd className={styles.portIntroDetailValue}>{detail.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
 
       {/* ── CASE STUDIES (renders nothing when none are active) ────────────── */}

@@ -31,7 +31,7 @@
 }
 .theme main:not(:global(.editorial-home)) a:is([class*="btn" i], [class*="button" i], [class*="pricingLink"]),
 .theme main:not(:global(.editorial-home)) button[type="submit"] {
-  font-size: 10px !important; text-transform: uppercase; letter-spacing: 0.12em !important;
+  font-size: 14px !important; text-transform: none; letter-spacing: normal !important;
   padding: 14px 24px; min-height: 46px; text-align: center;
 }
 .theme main:not(:global(.editorial-home)) :is(a, button):focus-visible { outline: 2px solid var(--draft-ink); outline-offset: 4px; }
@@ -70,7 +70,7 @@
 .theme main:not(:global(.editorial-home)) p + p { margin-top: 14px; }
 .theme main:not(:global(.editorial-home)) :is(h1, h2, h3) + p { margin-top: 15px; }
 .theme main:not(:global(.editorial-home)) :is(a, button, [class*="frame" i], [class*="photo" i], [class*="pose"], [class*="tip"], [class*="badge"], [class*="accordion" i]) { border-radius: var(--draft-radius) !important; box-shadow: none !important; }
-.theme main:not(:global(.editorial-home)) a:is([class*="--primary"], [class*="--ghost"]) { font-size: 10px !important; letter-spacing: .12em; text-transform: uppercase; padding: 14px 24px; }
+.theme main:not(:global(.editorial-home)) a:is([class*="--primary"], [class*="--ghost"]) { font-size: 14px !important; letter-spacing: normal; text-transform: none; padding: 14px 24px; }
 .theme main:not(:global(.editorial-home)) :is(:global(.gg-dot), :global(.fg-dot)) { display: none; }
 .theme main:not(:global(.editorial-home)) :is(:global(.gg-kicker), :global(.fg-kicker)) { background: transparent; border: 0; padding: 0; border-radius: var(--draft-radius); }
 .theme main:not(:global(.editorial-home)) :is(:global(.gg-pose), :global(.gg-tip), :global(.fg-tip), :global(.sp-foot)) { background: var(--draft-paper); border-color: var(--draft-line); }

@@ -6,10 +6,9 @@
 .details :global(.loc-stat) { background: transparent; border: 0; border-bottom: 1px solid var(--draft-line); padding: 24px 0; }
 .details main:not(:global(.editorial-home)) :is(:global(.avail-hero-sub), :global(.avail-month-meta), :global(.avail-day-label), :global(.avail-mini-label), :global(.avail-legend-item), :global(.avail-sidebar-panel) p) { color: var(--draft-copy) !important; }
 .details :global(.avail-hero-title) { background: none; color: var(--draft-ink); -webkit-text-fill-color: currentColor; }
-.details :global(.avail-hero-kicker) { color: var(--draft-muted); }
-.details :global(.avail-hero-kicker)::before { display: none; }
 .details :global(.avail-calendar) { border: 1px solid var(--draft-line); }
-.details :global(.avail-link) { background: var(--draft-ink); color: var(--draft-white); padding: 14px 24px; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+.details :global(.avail-link) { background: var(--draft-ink); color: var(--draft-white); padding: 14px 24px; font-size: 14px; text-transform: none; letter-spacing: normal; }
+.details :global(.avail-date-btn)[aria-disabled="true"] { color: var(--draft-muted); font-weight: 400; }
 .details :global(.avail-date-btn)[data-clickable="true"] { color: var(--draft-copy); }
 .details :global(.avail-date-btn)[data-selected="true"] { background: var(--draft-ink); color: var(--draft-white); border-color: var(--draft-ink); }
 .details :global(.avail-sidebar-panel) h2 { font-size: 34px !important; }
@@ -20,8 +19,6 @@
 .details :global(.faq-item-q) { font-weight: 500; }
 .details main:not(:global(.editorial-home)) :is([class*="portIntro"], [class*="portGridWrap"], [class*="portProof"], [class*="portCases"]) { background: var(--draft-paper); }
 .details main:not(:global(.editorial-home)) :is([class*="portIntroKicker"], [class*="portIntroLabel"], [class*="portSchoolLabel"], [class*="portSectionKicker"]) { color: var(--draft-muted); }
-.details main:not(:global(.editorial-home)) :is([class*="rateCardTop"]) { flex: initial; }
-.details main:not(:global(.editorial-home)) :is([class*="rateCardBottom"]) { justify-content: flex-start; }
 .details main:not(:global(.editorial-home)) :is([class*="pricingPackage"], [class*="pricingInfoCard"]) p { color: var(--draft-copy); }
 .details :global(.school-body), .details :global(.school-spots) { background: var(--draft-paper); }
 .details main:not(:global(.editorial-home)) :is([class*="bread" i]) { color: var(--draft-muted); }
@@ -30,7 +27,7 @@
 .details :global(.slug-body-grid) article h2 { margin-top: 36px; }
 .details :global(.slug-body-grid) article p { margin-bottom: 20px; }
 @media (max-width: 700px) {
-  .details :global(.avail-layout) { padding-top: 24px; }
+  .details :global(.avail-layout) { padding-top: 0; }
   .details :global(.avail-month) { font-size: 30px !important; }
   .details :global(.loc-stats) { gap: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .details :global(.loc-stat) { padding-right: 12px; }

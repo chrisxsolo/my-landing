@@ -46,10 +46,10 @@
 .templates :global(.contact-chip) { background: transparent; font-size: 11px; font-weight: 400; border-color: var(--draft-line); }
 .templates :global(.contact-label) { font-weight: 500; }
 .templates :global(.contact-check) { color: var(--draft-ink); }
-.templates :global(.avail-layout) { padding-top: 45px; }
+.templates :global(.avail-layout) { padding-top: 0; }
 .templates :global(.avail-calendar), .templates :global(.avail-sidebar-panel) { border: 1px solid var(--draft-line); }
-.templates :global(.avail-hero-chips) { margin-top: 25px; }
-.templates :global(.avail-chip) { background: transparent; border-color: var(--draft-line); color: var(--draft-muted); }
+.templates :global(.avail-nav) { min-width: 44px; min-height: 44px; }
+.templates :global(.avail-date-btn) { aspect-ratio: auto; min-height: clamp(40px, 4vw, 64px); }
 .templates :global(.avail-cal-title) { font-family: var(--font-editorial), Georgia, serif; font-size: 32px; font-weight: 400; }
 .templates :global(.avail-date-btn) { border-radius: var(--draft-radius); }
 .templates :global(.avail-date-btn)[aria-pressed="true"] { outline: 2px solid var(--draft-ink); outline-offset: 2px; }
@@ -87,19 +87,10 @@
   .templates main:not(:global(.editorial-home)) section > :is([class*="pricingHeroPhoto"], [class*="portHeroPhoto"]) img { max-height: min(640px, 75svh); }
 }
 .templates main:not(:global(.editorial-home)) [class*="pricingHeroDarkFooter"] { max-width: 620px; }
-.templates main:not(:global(.editorial-home)) [class*="portFilterRow"] { background: var(--draft-paper); border: 1px solid var(--draft-line); border-radius: var(--draft-radius); backdrop-filter: none; }
-.templates main:not(:global(.editorial-home)) [class*="portFilterLink"] { color: var(--draft-ink); border-radius: var(--draft-radius); }
+.templates main:not(:global(.editorial-home)) [class*="portFilterRow"] { display: flex; flex-wrap: wrap; max-width: 100%; background: var(--draft-paper); border: 1px solid var(--draft-line); border-radius: var(--draft-radius); backdrop-filter: none; }
+.templates main:not(:global(.editorial-home)) [class*="portFilterLink"] { min-height: 44px; font-size: 14px; padding-inline: 12px; text-transform: none; letter-spacing: normal; color: var(--draft-ink); border-radius: var(--draft-radius); }
 .templates main:not(:global(.editorial-home)) [class*="portFilterActive"] { background: var(--draft-ink); color: var(--draft-white); }
 .templates main:not(:global(.editorial-home)) [class*="portCountBadge"], .templates main:not(:global(.editorial-home)) [class*="pricingChip"] { border-color: var(--draft-line); background: var(--draft-paper); color: var(--draft-copy); border-radius: var(--draft-radius); }
-.templates main:not(:global(.editorial-home)) [class*="ratesHeader"] { padding-top: 60px; }
-.templates main:not(:global(.editorial-home)) [class*="ratesGrid"] { gap: 28px; }
-.templates main:not(:global(.editorial-home)) [class*="rateCard"] { border-radius: var(--draft-radius); box-shadow: none; }
-.templates main:not(:global(.editorial-home)) [class*="rateCard"]:not([class*="rateCardBg"], [class*="rateCardBody"], [class*="rateCardTop"], [class*="rateCardBottom"], [class*="rateCardChips"], [class*="rateCardOverlay"], [class*="rateCardHeading"], [class*="rateCardCopy"], [class*="rateCardKicker"], [class*="rateCardCta"]) { min-height: auto; background: transparent; border: 0; transform: none; }
-.templates main:not(:global(.editorial-home)) [class*="rateCardBg"] { position: relative; inset: auto; width: 100%; aspect-ratio: 1; }
-.templates main:not(:global(.editorial-home)) [class*="rateCardOverlay"] { display: none; }
-.templates main:not(:global(.editorial-home)) [class*="rateCardBody"] { padding: 24px 0 15px; }
-.templates main:not(:global(.editorial-home)) :is([class*="rateCardHeading"], [class*="rateCardKicker"], [class*="rateCardCopy"], [class*="rateCardCta"], [class*="rateChip"]) { color: var(--draft-ink) !important; }
-.templates main:not(:global(.editorial-home)) :is([class*="rateChip"], [class*="rateCardCta"]) { background: transparent; border-color: var(--draft-line); }
 .templates main:not(:global(.editorial-home)) :is([class*="pricingInfoCard"], [class*="pricingHeroPanel"], [class*="pricingPackage"], [class*="couplesCard"]) { background: var(--draft-paper); border-color: var(--draft-line); }
 .templates main:not(:global(.editorial-home)) [class*="pricingInfoCard"] { border-width: 1px 0 0; padding: 26px 0; }
 .templates main:not(:global(.editorial-home)) [class*="pricingInfoGrid"] { gap: 36px; padding-top: 45px; }
@@ -121,8 +112,6 @@
 .templates main:not(:global(.editorial-home)) :is([class*="portIntro"], [class*="portSection"], [class*="portProof"], [class*="portCta"], [class*="portSchool"], [class*="portCases"]) { background-color: var(--draft-paper); }
 .templates main:not(:global(.editorial-home)) section[class*="portIntro"] { max-width: 1320px; margin-left: auto; margin-right: auto; }
 .templates main:not(:global(.editorial-home)) [class*="portFilterLinkActive"], .templates main:not(:global(.editorial-home)) [class*="portFilterLink"][aria-current="page"] { color: var(--draft-white) !important; background: var(--draft-ink) !important; }
-.templates main:not(:global(.editorial-home)) [class*="rateCardBody"] { justify-content: flex-start; }
-.templates main:not(:global(.editorial-home)) [class*="rateCardBottom"] { margin-top: auto; }
 .templates :global(.school-hero-actions) { margin-top: 28px; }
 .templates :global(.about-bio-text) p { color: var(--draft-copy); }
 .templates :global(.about-byline) { font-weight: 400; color: var(--draft-muted); margin-top: 14px; }

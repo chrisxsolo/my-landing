@@ -66,20 +66,6 @@ const CSS = `
       radial-gradient(ellipse 40% 40% at 60% 20%,  rgba(220,195,155,0.1)  0%, transparent 50%),
       #f6f1e9;
   }
-  .avail-hero-kicker {
-    margin: 0 0 18px;
-    display: inline-flex; align-items: center; gap: 8px;
-    color: rgba(88,138,118,0.85);
-    font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
-    animation: fadeUp 0.5s cubic-bezier(0.22,1,0.36,1) both;
-  }
-  .avail-hero-kicker::before {
-    content: '';
-    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
-    background: rgba(88,148,122,0.75);
-    box-shadow: 0 0 7px rgba(88,148,122,0.45);
-    animation: pulse 2.4s ease-in-out infinite;
-  }
   .avail-hero-title {
     margin: 0;
     font-size: clamp(3.4rem, 9vw, 8rem);
@@ -99,21 +85,6 @@ const CSS = `
     font-size: 17px; line-height: 1.7; max-width: 460px;
     animation: fadeUp 0.65s 0.16s cubic-bezier(0.22,1,0.36,1) both;
   }
-  .avail-hero-chips {
-    display: flex; flex-wrap: wrap; gap: 8px;
-    margin-top: 28px;
-    animation: fadeUp 0.65s 0.24s cubic-bezier(0.22,1,0.36,1) both;
-  }
-  .avail-chip {
-    min-height: 32px;
-    display: inline-flex; align-items: center; padding: 0 13px;
-    border: 1px solid rgba(160,130,90,0.18);
-    border-radius: 99px;
-    background: rgba(255,255,255,0.78);
-    color: rgba(70,52,32,0.68);
-    font-size: 12px; font-weight: 700; letter-spacing: 0.01em;
-  }
-
   /* ── BODY ────────────────────────────────────────────────────────────────── */
   .avail-body { padding: 32px 0 110px; }
   .avail-layout {
@@ -505,15 +476,11 @@ export default function AvailabilityCalendar({ initialDates }: { initialDates: A
       {/* ── HERO ── */}
       <section className="avail-hero">
         <div className="avail-shell">
-          <p className="avail-hero-kicker">Availability calendar</p>
-          <h1 className="avail-hero-title">Dates.</h1>
+          <h1 className="avail-hero-title">Session availability</h1>
           <p className="avail-hero-sub">
-            {"Availability is updated regularly. Request a date and I'll confirm the best open window. A date is reserved once the contract and retainer are complete."}
+            Select a date to request a session. I’ll reply within 24 hours to discuss timing.
+            Your date is reserved once the contract and retainer are complete.
           </p>
-          <div className="avail-hero-chips">
-            <span className="avail-chip">Bay Area campuses</span>
-            <span className="avail-chip">Replies within 24 hours</span>
-          </div>
         </div>
       </section>
 

@@ -6,7 +6,7 @@ type Settings = Record<string, string | null>;
 type Photo = Pick<PortfolioImage, "category_slug" | "image_url" | "title" | "alt">;
 
 export const PRICING_PHOTO_SIZES = {
-  card: "(max-width: 660px) calc(100vw - 40px), (max-width: 1060px) 47vw, (max-width: 1228px) 32vw, 375px",
+  card: "(max-width: 700px) 86px, (max-width: 857px) 120px, (max-width: 1321px) 14vw, 185px",
   hero: PUBLIC_PHOTO_SIZES.splitHero,
   package: "(max-width: 620px) 90vw, (max-width: 940px) 560px, (max-width: 1228px) 42vw, 516px",
   secondary: "(max-width: 620px) 90vw, (max-width: 940px) 560px, (max-width: 1228px) 42vw, 516px",
