@@ -109,6 +109,24 @@ it("invoice selection does not open the editor and search clears it", () => {
   expect(screen.queryByText("1 selected")).toBeNull();
 });
 
+it("runs only the selected contract tool once, after an internal press loses focus", () => {
+  const onSettings = vi.fn(), onTemplates = vi.fn(), onPractice = vi.fn();
+  render(<ContractDashboard {...callbacks} onSettings={onSettings} onTemplates={onTemplates} onPractice={onPractice}
+    contracts={[]} metrics={{ drafts: 0, awaiting: 0, needsCountersignature: 0, signed: 0 }} />);
+  const trigger = screen.getByLabelText("Contracts tools");
+  const menu = trigger.closest("details")!;
+  for (const label of ["Contract settings", "Templates", "Practice contract"]) {
+    fireEvent.click(trigger);
+    const item = within(menu).getByRole("button", { name: label });
+    fireEvent.pointerDown(item);
+    fireEvent.blur(trigger, { relatedTarget: null });
+    expect(menu.open).toBe(true);
+    fireEvent.click(item);
+    expect(menu.open).toBe(false);
+  }
+  for (const handler of [onSettings, onTemplates, onPractice]) expect(handler).toHaveBeenCalledOnce();
+});
+
 it("signed contracts cannot be selected for bulk deletion or voiding", () => {
   const contract = { id: "a", contract_number: 15, status: "signed", client_name: "Alice", created_at: "2026-12-10", signed_at: "2026-12-10", invoice_number: null, inquiry_id: null } as ContractSummary;
   render(<ContractDashboard {...callbacks} onTemplates={vi.fn()} contracts={[contract]} metrics={{ drafts: 0, awaiting: 0, needsCountersignature: 0, signed: 1 }} />);
