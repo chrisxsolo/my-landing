@@ -22,7 +22,7 @@ export async function prepareCrmDrafts(db: SupabaseClient, requestId: string, in
   if (previous) {
     if (previous.request_hash !== hash) throw new InvoiceError("crm_request_conflict", 409, SAVE_ERRORS.crm_request_conflict);
     if (!previous.invoice_id || !previous.contract_id) throw new InvoiceError("crm_records_removed", 409, SAVE_ERRORS.crm_records_removed);
-    return { ...await savedDraftDetails(db, previous.invoice_id, previous.contract_id), reused: true };
+    return { ...await savedDraftDetails(db, previous.invoice_id, previous.contract_id, today), reused: true };
   }
   const [inquiry, template, settings] = await Promise.all([loadBooking(db, input.inquiry_id), loadTemplate(db, input.template_id), loadContractSettings(db)]);
   if (inquiry.email.trim().toLowerCase() !== input.client_email || !inquiry.name?.trim())
@@ -37,5 +37,5 @@ export async function prepareCrmDrafts(db: SupabaseClient, requestId: string, in
     console.error("[dot-crm] prepare failed", code ?? result.error.code);
     throw new InvoiceError(code ?? "crm_prepare_failed", code ? 409 : 500, code ? SAVE_ERRORS[code] : "Draft preparation could not be confirmed. Retry with the same request ID; do not create a duplicate.");
   }
-  return { ...await savedDraftDetails(db, result.data.invoice_id, result.data.contract_id), reused: result.data.reused, missing_contract_fields: content.missing_contract_fields };
+  return { ...await savedDraftDetails(db, result.data.invoice_id, result.data.contract_id, today), reused: result.data.reused };
 }

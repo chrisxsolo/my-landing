@@ -8,6 +8,8 @@ import { loadInvoiceRecord } from "@/lib/invoices/store";
 import { loadInvoiceSettings } from "@/lib/invoices/settings";
 import { loadContractSettings } from "@/lib/contracts/settings";
 import { BUNDLE_PACKAGES } from "@/lib/bookingBundles/catalog";
+import { contractValues, CONTRACT_FIELD_KEYS } from "@/lib/contracts/variables";
+import { renderContractText } from "@/lib/contracts/template";
 
 export const BOOKING_COLUMNS = "id,name,email,phone,session_type,session_date,date_in_mind,location,school,status";
 export const PAGE_SIZE = 20;
@@ -53,15 +55,20 @@ export async function draftOptions(db: SupabaseClient) {
     note: "Catalog prices and studio defaults are not client-confirmed facts. Custom agreed line items are supported. No automatic sending.",
   };
 }
-export async function savedDraftDetails(db: SupabaseClient, invoiceId: string, contractId: string) {
-  const [invoice, result] = await Promise.all([
+export async function savedDraftDetails(db: SupabaseClient, invoiceId: string, contractId: string, today: string) {
+  const [invoice, result, settings] = await Promise.all([
     loadInvoiceRecord(db, invoiceId),
-    db.from(CONTRACTS_TABLE).select("id,status,revision,invoice_id,variables,review_reasons").eq("id", contractId).maybeSingle(),
+    db.from(CONTRACTS_TABLE).select("id,status,revision,invoice_id,variables,review_reasons,body,contract_number,client_name,client_email").eq("id", contractId).maybeSingle(),
+    loadContractSettings(db),
   ]);
-  const contract = checked(result);
-  if (!invoice || !contract) throw new InvoiceError("crm_records_removed", 409, "A previously prepared document was removed. Open the booking in admin; no replacement was created.");
+  const savedContract = checked(result);
+  if (!invoice || !savedContract) throw new InvoiceError("crm_records_removed", 409, "A previously prepared document was removed. Open the booking in admin; no replacement was created.");
+  const rendered = renderContractText(savedContract.body, contractValues(savedContract, settings, today), CONTRACT_FIELD_KEYS);
+  const { id, status, revision, invoice_id, variables, review_reasons } = savedContract;
+  const contract = { id, status, revision, invoice_id, variables, review_reasons };
   return { invoice: { id: invoiceId, status: invoice.invoice.status, total_cents: invoice.invoice.total_cents, session_date: invoice.invoice.session_date,
     session_time: invoice.invoice.session_time, location: invoice.invoice.location, items: invoice.items.map(({ name, description, kind, quantity, unit_cents }) => ({ name, description, kind, quantity, unit_cents })),
     schedule: invoice.schedule.map(({ kind, label, amount_cents, due_date }) => ({ kind, label, amount_cents, due_date })) },
-    contract, review_links: reviewLinks(invoiceId, contractId), sent_by_this_operation: false, review_required: true };
+    contract, missing_contract_fields: [...rendered.missing, ...rendered.unknown],
+    review_links: reviewLinks(invoiceId, contractId), sent_by_this_operation: false, review_required: true };
 }

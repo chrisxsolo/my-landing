@@ -23,7 +23,7 @@ it("uses a single atomic operation then reads the saved records back", async () 
   await prepareCrmDrafts(client, "request", booking, "2027-04-25");
   expect(rpc).toHaveBeenCalledTimes(1);
   expect(rpc.mock.calls[0][0]).toBe("prepare_dot_booking_drafts");
-  expect(mocks.saved).toHaveBeenCalledWith(client, "invoice", "contract");
+  expect(mocks.saved).toHaveBeenCalledWith(client, "invoice", "contract", "2027-04-25");
 });
 it("replays the same request without creating documents or reloading a changed template", async () => {
   const { client, rpc } = database({ request_hash: createHash("sha256").update(JSON.stringify(booking)).digest("hex"), invoice_id: "invoice", contract_id: "contract" });

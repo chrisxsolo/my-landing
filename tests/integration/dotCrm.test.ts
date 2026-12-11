@@ -42,6 +42,15 @@ it("concurrent retries return the same pair of drafts", async () => {
   expect(a.contract.id).toBe(b.contract.id);
   expect(a.invoice.status).toBe("draft");
   expect(a.contract.status).toBe("draft");
+  const retry = await prepareCrmDrafts(service, key, details, "2027-04-25");
+  expect(retry).toMatchObject({ missing_contract_fields: expect.arrayContaining(["CLIENT_ADDRESS", "DELIVERY_TIMELINE"]) });
+  expect(a.missing_contract_fields).toEqual(retry.missing_contract_fields);
+  expect(b.missing_contract_fields).toEqual(retry.missing_contract_fields);
+  const edited = await service.from("contracts").update({ variables: { ...retry.contract.variables, CLIENT_ADDRESS: "Synthetic address", DELIVERY_TIMELINE: "14 days" } }).eq("id", retry.contract.id);
+  if (edited.error) throw edited.error;
+  const afterReview = await prepareCrmDrafts(service, key, details, "2027-04-25");
+  expect(afterReview.missing_contract_fields).toEqual([]);
+  expect(afterReview.contract.variables.DELIVERY_TIMELINE).toBe("14 days");
 });
 it("concurrent distinct requests for one booking cannot create duplicate documents", async () => {
   const details = await input();
