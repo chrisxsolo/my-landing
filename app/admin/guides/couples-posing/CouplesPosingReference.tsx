@@ -1,19 +1,29 @@
 "use client";
 
-// Private, phone-first couples posing reference for use during shoots: search,
-// category jump chips, tap-to-open directions, favorites (shared with the
-// public guide's photographer view via the same localStorage key), next-pose
-// navigation, back-to-top, and an optional keep-screen-awake toggle.
+// Private, phone-first couples posing guide for use during shoots. Poses:
+// search, category jump chips, tap-to-open directions, favorites, next-pose
+// navigation, back-to-top, and an optional keep-screen-awake toggle. Photos:
+// the reference gallery (ReferencePhotos).
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COUPLES_GUIDE_FAVORITES_KEY } from "@/lib/couplesPosingGuide";
 import PoseCard, { type ReferencePrompt } from "./PoseCard";
+import ReferencePhotos, { type ReferencePhoto } from "./ReferencePhotos";
 import styles from "./couplesPosingReference.module.css";
 
 export type { ReferencePrompt };
 
-type Props = { prompts: ReferencePrompt[]; categories: string[]; loadError: boolean };
+type Props = {
+  prompts: ReferencePrompt[];
+  categories: string[];
+  loadError: boolean;
+  photos: ReferencePhoto[];
+  photoCategories: string[];
+  photosError: boolean;
+};
+
+type View = "poses" | "photos";
 
 const ALL = "All";
 const FAVORITES = "Favorites";
@@ -61,7 +71,8 @@ function useWakeLock(enabled: boolean) {
   }, [enabled]);
 }
 
-export default function CouplesPosingReference({ prompts, categories, loadError }: Props) {
+export default function CouplesPosingReference({ prompts, categories, loadError, photos, photoCategories, photosError }: Props) {
+  const [view, setView] = useState<View>("poses");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState(ALL);
   const [favorites, setFavorites] = useState<number[]>([]);
@@ -129,9 +140,18 @@ export default function CouplesPosingReference({ prompts, categories, loadError 
     <main className={styles.page}>
       <header className={styles.bar}>
         <div className={styles.barRow}>
-          <h1 className={styles.title}>Couples poses</h1>
+          <h1 className={styles.title}>Couples posing guide</h1>
           <Link href="/admin?tab=couplesGuide" className={styles.manage}>Manage</Link>
         </div>
+        <div className={styles.views}>
+          <button type="button" className={`${styles.view} ${view === "poses" ? styles.viewActive : ""}`} onClick={() => setView("poses")} aria-pressed={view === "poses"}>
+            Poses {prompts.length}
+          </button>
+          <button type="button" className={`${styles.view} ${view === "photos" ? styles.viewActive : ""}`} onClick={() => setView("photos")} aria-pressed={view === "photos"}>
+            Photos {photos.length}
+          </button>
+        </div>
+        {view === "poses" && <>
         <input
           type="search"
           className={styles.search}
@@ -162,16 +182,19 @@ export default function CouplesPosingReference({ prompts, categories, loadError 
             <input type="checkbox" checked={awake} onChange={(event) => setAwake(event.target.checked)} /> Keep screen on
           </label>
         </div>
+        </>}
       </header>
 
-      {loadError && <p className={styles.empty}>Couldn&rsquo;t load poses. Check your connection and refresh.</p>}
-      {!loadError && groups.length === 0 && (
+      {view === "photos" && <ReferencePhotos photos={photos} categories={photoCategories} loadError={photosError} />}
+
+      {view === "poses" && loadError && <p className={styles.empty}>Couldn&rsquo;t load poses. Check your connection and refresh.</p>}
+      {view === "poses" && !loadError && groups.length === 0 && (
         <p className={styles.empty}>
           {filter === FAVORITES ? "No favorites yet — tap ☆ on any pose to save it here." : "No poses match that search."}
         </p>
       )}
 
-      {groups.map((group) => (
+      {view === "poses" && groups.map((group) => (
         <section key={group.name} className={styles.group} aria-labelledby={groupId(group.name)}>
           <h2 id={groupId(group.name)} className={styles.groupTitle}>{group.name}</h2>
           {group.prompts.map((prompt) => (

@@ -1,0 +1,195 @@
+/* Reference photos in the private posing guide. Same phone-first rules as the
+   poses (44px+ tap targets); colors come from the page's --pr-* properties. */
+
+.section {
+  padding: 16px 14px 0;
+}
+
+.filter {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: var(--pr-muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.filter select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--pr-border);
+  border-radius: 14px;
+  background: var(--pr-surface);
+  color: var(--pr-ink);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.grid {
+  columns: 3 180px;
+  column-gap: 10px;
+}
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--pr-surface);
+  text-align: left;
+  break-inside: avoid;
+  cursor: pointer;
+}
+.tile img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tile span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 34px 10px 9px;
+  background: linear-gradient(transparent, var(--pr-overlay));
+  color: var(--pr-surface);
+  font-size: 13px;
+  font-weight: 800;
+}
+.tile:focus-visible,
+.closeButton:focus-visible,
+.viewerNav button:focus-visible {
+  outline: 3px solid var(--pr-accent);
+  outline-offset: 2px;
+}
+
+.empty {
+  padding: 32px 18px;
+  color: var(--pr-muted);
+  text-align: center;
+}
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: var(--pr-overlay);
+}
+.viewerPanel {
+  position: relative;
+  display: grid;
+  width: min(1080px, 100%);
+  max-height: 94vh;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.7fr);
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--pr-surface);
+  color: var(--pr-ink);
+}
+.viewerMedia {
+  display: grid;
+  min-height: 320px;
+  place-items: center;
+  background: var(--pr-ink);
+}
+.viewerMedia img {
+  width: 100%;
+  max-height: 82vh;
+  object-fit: contain;
+}
+.viewerCopy {
+  padding: 30px 24px 18px;
+}
+.viewerCopy h2 {
+  margin: 6px 0 14px;
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+.viewerCopy p {
+  margin: 0 0 10px;
+  color: var(--pr-ink-soft);
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.viewerCopy .eyebrow {
+  margin: 0;
+  color: var(--pr-accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.closeButton {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: 10px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pr-surface);
+  color: var(--pr-ink);
+  font-size: 28px;
+}
+.viewerNav {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 24px 22px;
+  color: var(--pr-muted);
+  font-weight: 700;
+}
+.viewerNav button {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--pr-accent-border);
+  border-radius: 12px;
+  background: var(--pr-surface);
+  color: var(--pr-accent-dark);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .grid {
+    columns: 2 140px;
+    column-gap: 8px;
+  }
+  .tile {
+    margin-bottom: 8px;
+  }
+  .viewer {
+    padding: 0;
+  }
+  .viewerPanel {
+    width: 100%;
+    min-height: 100vh;
+    max-height: 100vh;
+    grid-template-columns: 1fr;
+    align-content: start;
+    border-radius: 0;
+  }
+  .viewerMedia {
+    min-height: 48vh;
+  }
+  .viewerCopy {
+    padding: 20px 18px 10px;
+  }
+  .viewerNav {
+    grid-column: 1;
+    padding: 0 18px calc(18px + env(safe-area-inset-bottom));
+  }
+}

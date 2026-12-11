@@ -38,7 +38,10 @@ test("the posing guide has no public page; only the admin-gated reference loads 
   ]);
   const gate = reference.indexOf('if (!isAdmin) redirect("/admin")');
   assert.ok(gate > 0, "reference page redirects signed-out visitors");
-  assert.ok(gate < reference.indexOf("listCouplesPosingPrompts("), "gate runs before prompts load");
+  const load = reference.indexOf("await Promise.all([loadPrompts(), loadPhotos()])");
+  assert.ok(load > gate, "gate runs before prompts and reference photos load");
+  assert.match(reference, /listCouplesPosingPrompts\("photographer"/);
+  assert.match(reference, /listCouplesInspirationImages\("photographer"\)/);
   assert.doesNotMatch(sitemap, /couples-posing-guide/);
   assert.match(nextConfig, /source: "\/couples-posing-guide", destination: "\/couples-guide", permanent: true/);
 });

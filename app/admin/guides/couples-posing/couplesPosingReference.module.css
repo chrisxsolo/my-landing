@@ -41,6 +41,29 @@
   font-size: 15px;
   font-weight: 750;
 }
+.views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 4px;
+  border: 1px solid var(--pr-border);
+  border-radius: 14px;
+  background: var(--pr-surface);
+}
+.view {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--pr-ink-soft);
+  font-size: 16px;
+  font-weight: 800;
+}
+.viewActive {
+  background: var(--pr-accent);
+  color: var(--pr-surface);
+}
 .search {
   width: 100%;
   min-height: 48px;
@@ -168,6 +191,7 @@
 .cardToggle:focus-visible,
 .star:focus-visible,
 .chip:focus-visible,
+.view:focus-visible,
 .nextButton:focus-visible,
 .topButton:focus-visible {
   outline: 3px solid var(--pr-accent);
