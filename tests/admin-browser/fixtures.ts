@@ -18,7 +18,7 @@ const record: InvoiceRecord = {
   schedule: [],
 };
 const invoice = { id: INVOICE_ID, number: 2001, status: "draft", practice: false, clientName: "Ana Synthetic", clientEmail: "ana@example.com", serviceLabel: "Graduation Session", sessionDate: "2027-05-16", issueDate: today, dueDate: "2027-05-16", totalCents: 42500, paidCents: 0, outstandingCents: 42500, overdueCents: 0, inquiryId: null, unpaid: false, blocked: false, scheduleProblem: false, pendingReports: 0, sentAt: null, lastViewedAt: null, createdAt: today };
-const contract = contractDetail({contract:contractRow(),signatures:[]}, SETTINGS, today, null);
+const contract = contractDetail({contract:contractRow({inquiry_id:501}),signatures:[]}, SETTINGS, today, null);
 const empty = {data:[],sessions:[],payments:[],items:[],warnings:[],rules:[],entries:[],inquiries:[],photos:[],images:[],total:0,posts:[],testimonials:[],sources:[],folders:[],rows:[],drafts:[],galleries:[],recent:[]};
 const inquiry = {...Object.fromEntries(INQUIRY_SELECT.split(",").map(key=>[key,null])),id:501,name:"Ana Synthetic",email:"ana@example.com",message:"Portrait session inquiry",status:"new",session_type:"graduation",created_at:"2026-12-10T12:00:00Z"};
 const fixtures: Record<string, unknown> = {
