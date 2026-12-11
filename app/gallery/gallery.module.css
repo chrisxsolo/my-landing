@@ -115,7 +115,8 @@
 .toolbar {
   position: sticky;
   top: 0;
-  background: var(--g-panel);
+  background: color-mix(in srgb, var(--g-panel) 94%, transparent);
+  backdrop-filter: blur(12px);
   z-index: 15;
   display: flex;
   align-items: center;
@@ -140,7 +141,8 @@
   text-transform: uppercase;
   letter-spacing: 1px;
   border-bottom: 1px solid transparent;
-  padding: 6px 0;
+  padding: 10px 4px;
+  min-height: 40px;
 }
 .sets button[aria-pressed="true"] {
   border-color: var(--g-ink);
@@ -155,7 +157,8 @@
   font-size: 11px;
   letter-spacing: 1px;
   text-transform: uppercase;
-  padding: 6px 0;
+  padding: 10px 4px;
+  min-height: 40px;
 }
 .masonry {
   columns: 4;
@@ -358,5 +361,20 @@
   .page * {
     scroll-behavior: auto !important;
     transition: none !important;
+    animation: none !important;
   }
+}
+
+@keyframes galleryReveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo { animation: galleryReveal 380ms ease-out both; animation-delay: var(--photo-delay, 0ms); }
+  .photo img { transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .textButton, .sets button, .button { transition: opacity 180ms ease, background 180ms ease, border-color 180ms ease; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .photoOpen:hover img { transform: scale(1.015); }
+  .textButton:hover { opacity: 0.65; }
 }

@@ -9,6 +9,7 @@ import {
   sealPassword,
 } from "./sharePassword";
 import type { Gallery } from "./types";
+const SHARE_SECRETS_TABLE = "gallery_share_secrets";
 export const EMAIL_SHARES_TABLE = "gallery_email_shares";
 export const shareEmailFields = z
   .object({
@@ -37,6 +38,20 @@ export interface GalleryEmailShare extends z.infer<typeof shareEmailFields> {
 }
 export async function sharePassword(db: SupabaseClient, gallery: Gallery) {
   if (gallery.privacy === "password" && gallery.password_hash) {
+    const current = checked(
+      await db
+        .from(SHARE_SECRETS_TABLE)
+        .select("password_ciphertext")
+        .eq("gallery_id", gallery.id)
+        .eq("password_hash", gallery.password_hash)
+        .maybeSingle(),
+    );
+    if (current)
+      return {
+        password: openPassword(gallery.id, current.password_ciphertext),
+        hash: gallery.password_hash,
+        replaces: false,
+      };
     const saved = checked(
       await db
         .from(EMAIL_SHARES_TABLE)

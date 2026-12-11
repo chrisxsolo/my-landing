@@ -36,6 +36,7 @@ export default function PhotoGrid({
           key={photo.id}
           style={
             {
+              "--photo-delay": `${Math.min(i, 8) * 20}ms`,
               "--photo-ratio": Math.max(
                 0.1,
                 photo.width / Math.max(1, photo.height),

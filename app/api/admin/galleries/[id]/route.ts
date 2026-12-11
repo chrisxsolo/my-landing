@@ -12,7 +12,7 @@ import {
   galleryAction,
   duplicateGallery,
 } from "@/lib/galleries/manage";
-import { createInvite } from "@/lib/galleries/access";
+import { shareGalleryLink } from "@/lib/galleries/shareLink";
 import { schedulePurge } from "@/lib/galleries/purge";
 import { GALLERY_TABLES as T } from "@/lib/galleries/constants";
 type Context = { params: Promise<{ id: string }> };
@@ -59,6 +59,7 @@ const actionInput = z
       "purge",
     ]),
     confirmation: z.string().max(200).optional(),
+    replace_password: z.boolean().optional(),
     slug: z
       .string()
       .min(3)
@@ -72,7 +73,9 @@ export function POST(req: NextRequest, ctx: Context) {
     const gallery = await requireGallery(db, (await ctx.params).id);
     const input = await body(req, actionInput);
     if (input.action === "share")
-      return galleryJson(await createInvite(db, gallery));
+      return galleryJson(
+        await shareGalleryLink(db, gallery, input.replace_password),
+      );
     if (input.action === "purge")
       return galleryJson(
         await schedulePurge(db, gallery, input.confirmation),

@@ -24,8 +24,8 @@ export default function FavoriteButton({
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
-        width="21"
-        height="21"
+        width="16"
+        height="16"
         fill={selected ? "currentColor" : "none"}
         stroke="currentColor"
         strokeWidth="1.5"

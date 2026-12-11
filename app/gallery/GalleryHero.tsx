@@ -21,7 +21,8 @@ export default function GalleryHero({ gallery }: { gallery: PublicGallery }) {
         ? C.white
         : C.document.ink,
     "--cover-shade": design.text_tone === "dark" ? C.white : C.document.ink,
-    "--cover-background": design.text_tone === "dark" ? C.document.panel : C.document.heroFallback,
+    "--cover-background":
+      design.text_tone === "dark" ? C.document.panel : C.document.heroFallback,
   } as CSSProperties;
   return (
     <section
@@ -50,7 +51,21 @@ export default function GalleryHero({ gallery }: { gallery: PublicGallery }) {
             )}
           </p>
         )}
-        <a className={s.button} href="#photographs">
+        <a
+          className={s.button}
+          href="#photographs"
+          onClick={(event) => {
+            const photographs = document.getElementById("photographs");
+            if (!photographs) return;
+            event.preventDefault();
+            photographs.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "instant"
+                : "smooth",
+            });
+          }}
+        >
           View gallery
         </a>
       </div>

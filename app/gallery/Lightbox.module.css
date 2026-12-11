@@ -72,3 +72,11 @@
     right: 15px;
   }
 }
+
+@keyframes lightboxReveal { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lightbox { animation: lightboxReveal 200ms ease-out; }
+  .lightboxImage { animation: lightboxReveal 240ms ease-out; }
+  .lightbox button { transition: opacity 180ms ease; }
+  .lightbox button:hover { opacity: 0.75; }
+}

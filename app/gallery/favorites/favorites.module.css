@@ -25,21 +25,40 @@
   margin: 0 0 16px;
 }
 .controls {
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 15px;
+  align-items: flex-end;
+  gap: 12px;
 }
 .controls label {
+  min-width: 0;
+  max-width: min(100%, 280px);
   display: flex;
   gap: 6px;
   flex-direction: column;
   font-size: 10px;
   color: var(--g-muted);
 }
+.selectWrap {
+  position: relative;
+  display: block;
+  max-width: 100%;
+}
+.chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
 .controls select {
+  appearance: none;
+  text-overflow: ellipsis;
+  width: 100%;
+  border-radius: 6px;
   min-height: 42px;
-  padding: 9px 28px 9px 12px;
+  padding: 11px 44px 11px 14px;
   border: 1px solid var(--g-border);
   color: var(--g-ink);
   background: var(--g-panel);
@@ -94,12 +113,26 @@
 }
 .heartOverlay {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  background: var(--g-panel);
+  top: 2px;
+  left: 2px;
+  background: transparent;
   color: var(--g-ink);
+}
+.heartOverlay::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  background: color-mix(in srgb, var(--g-panel) 90%, transparent);
   border-radius: 50%;
   box-shadow: var(--g-shadow);
+  transition: transform 180ms ease, background 180ms ease;
+}
+.heartOverlay svg { position: relative; }
+.heartOverlay:hover::before { transform: scale(1.08); }
+.heartOverlay[aria-pressed="true"]::before { background: var(--g-panel); }
+.heartOverlay[aria-pressed="true"] svg { animation: favoritePulse 240ms ease-out; }
+@keyframes favoritePulse {
+  50% { transform: scale(1.18); }
 }
 .heart {
   color: inherit;
@@ -163,8 +196,10 @@
   .controls {
     gap: 10px;
   }
-  .heartOverlay {
-    width: 38px;
-    height: 38px;
-  }
+  .controls label { max-width: 100%; min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heartOverlay::before { transition: none; }
+  .heartOverlay[aria-pressed="true"] svg { animation: none; }
 }

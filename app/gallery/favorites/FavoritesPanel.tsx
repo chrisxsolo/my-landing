@@ -54,17 +54,31 @@ export default function FavoritesPanel({
           {!!f.lists.length && (
             <label>
               Favorites list
-              <select
-                value={f.activeId}
-                disabled={f.busy}
-                onChange={(e) => f.setActiveId(e.target.value)}
-              >
-                {f.lists.map((list) => (
-                  <option key={list.id} value={list.id}>
-                    {list.name} ({list.items.length})
-                  </option>
-                ))}
-              </select>
+              <span className={s.selectWrap}>
+                <select
+                  value={f.activeId}
+                  disabled={f.busy}
+                  onChange={(e) => f.setActiveId(e.target.value)}
+                >
+                  {f.lists.map((list) => (
+                    <option key={list.id} value={list.id}>
+                      {list.name} ({list.items.length})
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  aria-hidden="true"
+                  className={s.chevron}
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
             </label>
           )}
           <button

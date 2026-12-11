@@ -134,3 +134,14 @@
     letter-spacing: 2px;
   }
 }
+
+@keyframes coverReveal {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .title { animation: coverReveal 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .brand, .credit { animation: coverReveal 650ms ease-out both; }
+  .button { transition: background 200ms ease, transform 200ms ease; }
+  .button:hover { background: color-mix(in srgb, currentColor 12%, transparent); transform: translateY(-2px); }
+}

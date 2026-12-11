@@ -24,7 +24,10 @@ export default function GalleryEditor({ id }: { id: string }) {
   const [more, setMore] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [share, setShare] = useState("");
+  const [share, setShare] = useState<{
+    link: string;
+    password: string | null;
+  }>();
   const showToast = useCallback((message: string, success = true) => {
     if (success) setToast(message);
     else setError(message);
@@ -45,6 +48,7 @@ export default function GalleryEditor({ id }: { id: string }) {
       const result = await galleryApi<{
         gallery?: AdminGallery;
         path?: string;
+        password?: string | null;
         job_id?: string;
       }>(`/api/admin/galleries/${id}`, {
         action: name,
@@ -54,8 +58,13 @@ export default function GalleryEditor({ id }: { id: string }) {
         router.push(`/admin/galleries/${result.gallery.id}`);
         return;
       }
-      if (result.path) setShare(`${window.location.origin}${result.path}`);
-      else {
+      if (result.path) {
+        await load();
+        setShare({
+          link: `${window.location.origin}${result.path}`,
+          password: result.password ?? null,
+        });
+      } else {
         await load();
         setToast(
           name === "purge"
@@ -312,8 +321,9 @@ export default function GalleryEditor({ id }: { id: string }) {
       {share && (
         <GalleryShareDialog
           gallery={gallery}
-          link={share}
-          close={() => setShare("")}
+          link={share.link}
+          password={share.password}
+          close={() => setShare(undefined)}
           showToast={showToast}
           reload={load}
         />
