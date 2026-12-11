@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect, type KeyboardEvent } from "react";
 import { C } from "@/lib/colors";
 
 type Channel = "email" | "imessage" | "instagram" | "general";
@@ -15,6 +15,83 @@ type Props = {
   clients?: { name: string; email: string }[];
 };
 
+function useClientSuggestions() {
+  const root = useRef<HTMLDivElement>(null);
+  const [showClients, setShowClients] = useState(false);
+
+  useEffect(() => {
+    function dismiss(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) setShowClients(false);
+    }
+    document.addEventListener("pointerdown", dismiss, true);
+    return () => document.removeEventListener("pointerdown", dismiss, true);
+  }, []);
+
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    const input = root.current?.querySelector("input");
+    if (event.key === "Escape") {
+      input?.focus();
+      setShowClients(false);
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("input, button"));
+    if (items.length < 2) return;
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const next = (items.indexOf(event.target as HTMLElement) + step + items.length) % items.length;
+    items[next].focus();
+  }
+
+  return { root, showClients, setShowClients, navigate };
+}
+
+function ClientPicker({ clients, clientName, setClientName }: Required<Props> & {
+  clientName: string; setClientName: (name: string) => void;
+}) {
+  const { root, showClients, setShowClients, navigate } = useClientSuggestions();
+  const filteredClients = clients.filter(c =>
+    clientName.trim().length > 0 &&
+    c.name.toLowerCase().includes(clientName.toLowerCase())
+  ).slice(0, 6);
+
+  return (
+    <div ref={root} className="relative" onKeyDown={navigate} onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setShowClients(false);
+    }}>
+      <input
+        className="w-full px-3 py-2 rounded-lg text-sm outline-none border border-slate-200 bg-slate-50 text-slate-700"
+        placeholder="Client name (optional — helps personalize the message)"
+        value={clientName}
+        onChange={e => { setClientName(e.target.value); setShowClients(true); }}
+        onFocus={() => setShowClients(true)}
+        aria-label="Client name"
+        style={{ fontFamily: "inherit" }}
+      />
+      {showClients && filteredClients.length > 0 && (
+        <div className="absolute z-10 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+          {filteredClients.map(c => (
+            <button
+              key={c.email}
+              type="button"
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => {
+                setClientName(c.name);
+                root.current?.querySelector("input")?.focus({ preventScroll: true });
+                setShowClients(false);
+              }}
+              className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 active:bg-slate-100 pointer-coarse:min-h-11 flex items-center gap-2"
+            >
+              <span className="font-semibold text-slate-800">{c.name}</span>
+              <span className="text-xs text-slate-400">{c.email}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function QuickFormatTool({ clients = [] }: Props) {
   const [channel, setChannel]         = useState<Channel>("email");
   const [clientName, setClientName]   = useState("");
@@ -23,13 +100,6 @@ export default function QuickFormatTool({ clients = [] }: Props) {
   const [loading, setLoading]         = useState(false);
   const [copied, setCopied]           = useState(false);
   const [error, setError]             = useState("");
-  const [showClients, setShowClients] = useState(false);
-
-  const filteredClients = clients.filter(c =>
-    clientName.trim().length > 0 &&
-    c.name.toLowerCase().includes(clientName.toLowerCase())
-  ).slice(0, 6);
-
   const polish = useCallback(async () => {
     if (!rawText.trim()) return;
     setLoading(true);
@@ -120,31 +190,7 @@ export default function QuickFormatTool({ clients = [] }: Props) {
         </div>
 
         {/* Client name (optional) */}
-        <div className="relative">
-          <input
-            className="w-full px-3 py-2 rounded-lg text-sm outline-none border border-slate-200 bg-slate-50 text-slate-700"
-            placeholder="Client name (optional — helps personalize the message)"
-            value={clientName}
-            onChange={e => { setClientName(e.target.value); setShowClients(true); }}
-            onFocus={() => setShowClients(true)}
-            onBlur={() => setTimeout(() => setShowClients(false), 150)}
-            style={{ fontFamily: "inherit" }}
-          />
-          {showClients && filteredClients.length > 0 && (
-            <div className="absolute z-10 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden">
-              {filteredClients.map(c => (
-                <button
-                  key={c.email}
-                  onMouseDown={() => { setClientName(c.name); setShowClients(false); }}
-                  className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex items-center gap-2"
-                >
-                  <span className="font-semibold text-slate-800">{c.name}</span>
-                  <span className="text-xs text-slate-400">{c.email}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <ClientPicker clients={clients} clientName={clientName} setClientName={setClientName} />
 
         {/* Raw input */}
         <textarea
