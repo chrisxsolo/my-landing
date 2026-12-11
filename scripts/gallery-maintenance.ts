@@ -20,7 +20,7 @@ async function main() {
       JSON.stringify(await auditGalleryObjects(db, storage), null, 2),
     );
 }
-main().catch((error) => {
-  console.error("[gallery maintenance] failed", error);
+main().catch(() => {
+  console.error("[gallery maintenance] Inventory or cleanup failed. Check database and storage access.");
   process.exitCode = 1;
 });
