@@ -98,7 +98,7 @@ function Row({ entry, onChanged }: { entry: ScheduleQueueEntry; onChanged: () =>
       </div>
       {open && (
         <div style={{ marginTop: 10, borderTop: `1px solid ${T.border}`, paddingTop: 10 }}>
-          <ScheduleControl value={draft} onChange={setDraft} theme="dark" />
+          <ScheduleControl value={draft} onChange={setDraft} />
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button style={btn(true)} disabled={busy || !summary.ok} onClick={() => void run(() => publishingApi.reschedule(s.id, s.schedule_version, toScheduleWhen(draft)))}>Confirm new time</button>
             <button style={btn(false)} disabled={busy} onClick={() => setOpen(false)}>Back</button>

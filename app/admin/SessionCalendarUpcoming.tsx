@@ -33,7 +33,7 @@ export default function SessionCalendarUpcoming({ sessions, today, onClientClick
           {onReschedule && <button title="Reschedule session" aria-label={`Reschedule ${session.name}`} onClick={() => { setEditing(editing === session.id ? null : session.id); setDate(session.session_date); }}>📅</button>}
         </div>
         {editing === session.id && <div className="mt-2 flex gap-2">
-          <input type="date" aria-label="New session date" value={date} onChange={event => setDate(event.target.value)} className="min-w-0 flex-1 rounded-lg p-1 text-sm" style={{ background: C.admin.panelSolid, color: C.admin.ink, colorScheme: "dark" }} />
+          <input type="date" aria-label="New session date" value={date} onChange={event => setDate(event.target.value)} className="min-w-0 flex-1 rounded-lg p-1 text-sm" style={{ background: C.admin.panelSolid, color: C.admin.ink, colorScheme: "light" }} />
           <button disabled={busy || !date} onClick={() => save(session.id)} style={{ color: C.admin.amber }}>{busy ? "Saving…" : "Save"}</button>
         </div>}
       </div>;

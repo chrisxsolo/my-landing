@@ -92,7 +92,7 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, checkbox, sh
   const summary = open ? describeScheduleDraft(when) : { ok: false };
 
   return (
-    <li className="bg-white rounded-2xl border border-slate-100 p-4" style={editing ? { outline: `2px solid ${C.p1}` } : {}}>
+    <li className="bg-white rounded-2xl border border-slate-100 p-4" style={editing ? { outline: `2px solid ${C.admin.action}` } : {}}>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0 flex gap-3 items-center">
           {checkbox}
@@ -136,7 +136,7 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, checkbox, sh
       </div>
       {open && !editing && (
         <div className="mt-3 pt-3 border-t border-slate-100">
-          <ScheduleControl value={when} onChange={setWhen} theme="dark" />
+          <ScheduleControl value={when} onChange={setWhen} />
           <div className="flex gap-2 mt-3">
             <button className={pill} style={{ background: T.action, color: T.actionText, opacity: summary.ok ? 1 : 0.5 }} disabled={busy || !summary.ok}
               onClick={() => void run(s ? "Rescheduled" : "Scheduled", () => s

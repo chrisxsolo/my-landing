@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { REV, METHOD_META } from "@/app/admin/payments/palette";
 import { C } from "@/lib/colors";
 
 const T = C.admin;
@@ -23,6 +24,18 @@ const panel=over(T.panel,rgb(T.page));
 const surfaces=[rgb(T.page),rgb(T.panelSolid),panel,over(T.inset,panel),over(T.insetStrong,panel),over(T.panelHover,panel)];
 
 describe('Darkroom semantic contrast',()=>{
+  it('keeps the studio and revenue surfaces light with dark primary copy',()=>{
+    for (const surface of [...surfaces, rgb(REV.overlay), over(REV.panel, rgb(T.page))]) {
+      expect(luminance(surface)).toBeGreaterThan(0.8);
+      expect(contrast(T.ink, surface)).toBeGreaterThanOrEqual(12);
+    }
+    expect(luminance(rgb(T.ink))).toBeLessThan(0.03);
+  });
+  it('keeps payment methods readable on their badges',()=>{
+    for (const method of Object.values(METHOD_META)) {
+      expect(contrast(method.color, over(method.bg, panel))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
   for(const key of ['ink','inkSoft','inkFaint','placeholder','link','disabled'] as const) {
     it(`${key} is normal-text readable on page, panels, selected and hovered surfaces`,()=>{
       for(const surface of surfaces) expect(contrast(T[key],surface),key).toBeGreaterThanOrEqual(4.5);
@@ -40,6 +53,6 @@ describe('Darkroom semantic contrast',()=>{
     }
   });
   it('primary and hovered actions keep readable text',()=>{
-    for(const fill of [T.action,T.actionHover,T.green]) expect(contrast(T.actionText,rgb(fill))).toBeGreaterThanOrEqual(4.5);
+    for(const fill of [T.action,T.actionHover,T.green,T.amber,T.blue,T.red,T.violet,T.pink]) expect(contrast(T.actionText,rgb(fill))).toBeGreaterThanOrEqual(4.5);
   });
 });

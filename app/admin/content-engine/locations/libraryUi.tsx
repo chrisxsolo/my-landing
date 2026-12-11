@@ -64,5 +64,5 @@ export function formatWhen(iso: string | null): string {
 
 export const selectStyle: CSSProperties = {
   border: `1px solid ${T.border}`, borderRadius: 10, padding: "7px 10px", background: T.inset,
-  color: T.ink, fontSize: 13, colorScheme: "dark", minWidth: 0,
+  color: T.ink, fontSize: 13, colorScheme: "light", minWidth: 0,
 };

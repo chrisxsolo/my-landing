@@ -71,7 +71,7 @@ export default function ItemScheduleControls({ item, schedule, marketingPermissi
   const summary = describeScheduleDraft(draft);
   const picker = open && (
     <div style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: 12, marginBottom: 8 }}>
-      <ScheduleControl value={draft} onChange={setDraft} theme="dark" />
+      <ScheduleControl value={draft} onChange={setDraft} />
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
         <button style={btn(true)} disabled={busy || !summary.ok}
           onClick={() => void run(open === "schedule" ? "Scheduled" : "Rescheduled", () => open === "schedule"

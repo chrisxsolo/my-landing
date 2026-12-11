@@ -131,7 +131,7 @@ export default function AdminSessionTable({
     }
     return (
       <button type="button"
-        className="block min-h-8 cursor-pointer text-left rounded font-semibold transition-colors hover:bg-white/5"
+        className="block min-h-8 cursor-pointer text-left rounded font-semibold transition-colors hover:bg-black/5"
         style={{ color: currentValue ? T.inkSoft : T.inkFaint }}
         onClick={() => setInlineEdit({ sessionId: session.id, field, value: currentValue ?? "" })}
         aria-label={`Edit ${field} for ${session.clientName || session.clientEmail}`}
@@ -253,7 +253,6 @@ export default function AdminSessionTable({
               </p>
               <div className="mt-3">
                 <AdminSessionStatusStrip
-                  appearance="dark"
                   currentStatus={session.currentStatus}
                   savingStatus={statusSaving?.id === session.id ? statusSaving.status : null}
                   onSelect={(status) => onUpdateStatus(session, status)}

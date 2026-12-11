@@ -3,9 +3,8 @@
 // live confirmation line ("Scheduled for November 12, 2026 at 9:00 AM —
 // America/Los_Angeles"). Resolution runs the same pure code the server uses,
 // so a nonexistent or repeated time is explained before the request is sent.
-// Labelled controls, visible focus, text status (never colour alone). `theme`
-// picks a palette: every admin surface is dark today (the Blog tab renders
-// inside the Darkroom shell); "light" is kept for a future light surface.
+// Labelled controls, visible focus, text status (never colour alone).
+import { T } from "../adminTheme";
 import { useId, useMemo } from "react";
 import { COMMON_SCHEDULE_TIME_ZONES, DEFAULT_SCHEDULE_TIME_ZONE } from "@/lib/contentPublishing/constants";
 import {
@@ -50,33 +49,26 @@ export function describeScheduleDraft(d: ScheduleDraft, now = new Date()): { tex
 interface Props {
   value: ScheduleDraft;
   onChange: (next: ScheduleDraft) => void;
-  theme: "light" | "dark";
   /** Shown under the confirmation: the honest latency statement. */
   note?: string;
 }
 
-const PALETTE = {
-  light: { ink: "#1e293b", soft: "#64748b", border: "#cbd5e1", bg: "#ffffff", focus: "#7c3aed", warn: "#b45309" },
-  dark: { ink: "#f2efe9", soft: "#b8b2a8", border: "rgba(255,255,255,0.18)", bg: "rgba(255,255,255,0.05)", focus: "#e8a04c", warn: "#e8a04c" },
-};
-
-export default function ScheduleControl({ value, onChange, theme, note }: Props) {
+export default function ScheduleControl({ value, onChange, note }: Props) {
   const id = useId();
-  const p = PALETTE[theme];
   const summary = useMemo(() => describeScheduleDraft(value), [value]);
   const zones = useMemo(() => {
     const list = [...COMMON_SCHEDULE_TIME_ZONES] as string[];
     return list.includes(value.timeZone) ? list : [value.timeZone, ...list];
   }, [value.timeZone]);
   const field: React.CSSProperties = {
-    border: `1px solid ${p.border}`, borderRadius: 10, padding: "8px 10px", fontSize: 14, color: p.ink,
-    background: p.bg, minHeight: 44, outlineOffset: 2, colorScheme: theme,
+    border: `1px solid ${T.controlBorder}`, borderRadius: 10, padding: "8px 10px", fontSize: 14, color: T.ink,
+    background: T.panelSolid, minHeight: 44, outlineOffset: 2, colorScheme: "light",
   };
-  const label: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: p.soft, marginBottom: 4 };
+  const label: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, marginBottom: 4 };
 
   return (
     <div style={{ display: "grid", gap: 10 }}>
-      <style>{`.sched-field:focus-visible { outline: 2px solid ${p.focus}; }`}</style>
+      <style>{`.sched-field:focus-visible { outline: 2px solid ${T.action}; }`}</style>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
         <div>
           <label htmlFor={`${id}-date`} style={label}>Date</label>
@@ -97,10 +89,10 @@ export default function ScheduleControl({ value, onChange, theme, note }: Props)
         </div>
       </div>
       {summary.ambiguous && (
-        <fieldset style={{ border: `1px solid ${p.border}`, borderRadius: 10, padding: "8px 12px", margin: 0 }}>
-          <legend style={{ fontSize: 12, color: p.soft, padding: "0 4px" }}>This time happens twice — which one?</legend>
+        <fieldset style={{ border: `1px solid ${T.controlBorder}`, borderRadius: 10, padding: "8px 12px", margin: 0 }}>
+          <legend style={{ fontSize: 12, color: T.inkSoft, padding: "0 4px" }}>This time happens twice — which one?</legend>
           {(["earlier", "later"] as Disambiguation[]).map((opt) => (
-            <label key={opt} style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 16, fontSize: 13, color: p.ink, minHeight: 32 }}>
+            <label key={opt} style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 16, fontSize: 13, color: T.ink, minHeight: 32 }}>
               <input type="radio" name={`${id}-dst`} value={opt} checked={value.disambiguation === opt}
                 onChange={() => onChange({ ...value, disambiguation: opt })} />
               {opt === "earlier" ? "The earlier one (daylight time)" : "The later one (standard time)"}
@@ -108,10 +100,10 @@ export default function ScheduleControl({ value, onChange, theme, note }: Props)
           ))}
         </fieldset>
       )}
-      <p role="status" aria-live="polite" style={{ margin: 0, fontSize: 13, color: summary.ok ? p.ink : p.warn, fontWeight: summary.ok ? 600 : 500 }}>
+      <p role="status" aria-live="polite" style={{ margin: 0, fontSize: 13, color: summary.ok ? T.ink : T.amber, fontWeight: summary.ok ? 600 : 500 }}>
         {summary.text}
       </p>
-      <p style={{ margin: 0, fontSize: 12, color: p.soft }}>
+      <p style={{ margin: 0, fontSize: 12, color: T.inkSoft }}>
         {note ?? "Publishes automatically within about a minute of this time — no browser needs to stay open."}
       </p>
     </div>

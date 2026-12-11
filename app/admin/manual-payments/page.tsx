@@ -226,7 +226,7 @@ export default function ManualPaymentsPage() {
 
   if (!authed && !loading) {
     return (
-      <main data-admin-theme="dark" className="min-h-screen px-4 py-10" style={{ background: REV.canvas }}>
+      <main data-admin-theme="studio" className="min-h-screen px-4 py-10" style={{ background: REV.canvas }}>
         <GlassPanel className="mx-auto max-w-md p-6">
           <p className="text-sm font-black" style={{ color: REV.text }}>Admin session required</p>
           <p className="mt-2 text-sm" style={{ color: REV.textSoft }}>Sign in from the admin page, then reopen manual payments.</p>
@@ -246,9 +246,7 @@ export default function ManualPaymentsPage() {
   const pill = "rounded-xl px-3 py-2 text-xs font-black transition-opacity hover:opacity-80 disabled:opacity-45";
 
   return (
-    <main data-admin-theme="dark" className="relative min-h-screen px-3 py-4 sm:px-5 overflow-x-hidden" style={{ background: REV.canvas }}>
-      <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ backgroundImage: REV.grid, backgroundSize: "44px 44px" }} />
-      <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: REV.glowA }} />
+    <main data-admin-theme="studio" className="relative min-h-screen px-3 py-4 sm:px-5 overflow-x-hidden" style={{ background: REV.canvas }}>
       <div className="relative mx-auto max-w-[1500px] space-y-4">
 
         <GlassPanel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">

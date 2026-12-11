@@ -18,7 +18,7 @@ function BookingRow({ booking, busy, onPick }: { booking: BookingOption; busy: b
   return (
     <li>
       <button type="button" disabled={busy} onClick={() => onPick(booking)}
-        className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-white/[0.05] disabled:opacity-50">
+        className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-black/[0.05] disabled:opacity-50">
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold" style={{ color: T.ink }}>{booking.name || booking.email}</span>
           <span className="block truncate text-xs" style={{ color: T.inkSoft }}>{[booking.sessionType, booking.dateInMind, booking.email].filter(Boolean).join(" · ")}</span>

@@ -1,9 +1,4 @@
-// Visual tokens for the admin "Darkroom" theme — a photography-native dark
-// interface: warm near-black canvas (like a darkroom), one amber *safelight*
-// accent as the primary action color, film-grain texture, paper-white ink.
-// Single source for these surfaces so no hex values live inline in the tabs.
-// (Same pattern as app/admin/payments/palette.ts, which themes Revenue.)
-
+// The studio palette is shared across the dashboard and standalone admin routes.
 import { C } from "@/lib/colors";
 
 import type { InquiryConversationStatus } from "@/lib/adminInquiries";

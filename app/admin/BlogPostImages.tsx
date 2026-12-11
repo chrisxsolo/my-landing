@@ -44,7 +44,7 @@ function CoverPickerRow({ gallery, mode, busy, onPick, onCancel }: {
         <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
           {gallery.map((p) => (
             <button key={p.url} type="button" onClick={() => setSelected(p.url)} title={p.filename ?? p.url}
-              className="aspect-square rounded-lg overflow-hidden border-2" style={{ borderColor: selected === p.url ? C.p1 : "transparent" }}>
+              className="aspect-square rounded-lg overflow-hidden border-2" style={{ borderColor: selected === p.url ? C.admin.action : "transparent" }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
               <img src={p.url} alt={p.alt || "gallery photo"} className="w-full h-full object-cover" />
             </button>
@@ -53,7 +53,7 @@ function CoverPickerRow({ gallery, mode, busy, onPick, onCancel }: {
       )}
       <div className="flex gap-2">
         <button type="button" disabled={busy || !selected} onClick={() => selected && onPick(selected)}
-          className={`${smallBtn} text-white`} style={{ background: C.p1 }}>{busy ? "Updating…" : "Use as cover"}</button>
+          className={`${smallBtn} text-white`} style={{ background: C.admin.action }}>{busy ? "Updating…" : "Use as cover"}</button>
         <button type="button" disabled={busy} onClick={onCancel} className={`${smallBtn} bg-slate-100 text-slate-500`}>Cancel</button>
       </div>
     </div>

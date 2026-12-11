@@ -3,9 +3,9 @@ import { T } from "./adminTheme";
 // Compatibility for older Tailwind tabs, scoped away from paper workspaces.
 export const adminLegacyStyles = `
   .admx .bg-white:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.panelSolid} !important; }
-  .admx .bg-slate-50:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: rgba(255,255,255,0.04) !important; }
-  .admx .bg-slate-100:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: rgba(255,255,255,0.08) !important; }
-  .admx .bg-slate-200:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: rgba(255,255,255,0.12) !important; }
+  .admx .bg-slate-50:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.panelHover} !important; }
+  .admx .bg-slate-100:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.inset} !important; }
+  .admx .bg-slate-200:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.insetStrong} !important; }
   .admx .bg-emerald-50:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-emerald-100:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-green-50:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-green-100:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.greenBg} !important; }
   .admx .bg-amber-50:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-amber-100:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-yellow-50:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-orange-50:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.amberBg} !important; }
   .admx .bg-violet-50:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-violet-100:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-purple-50:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .bg-indigo-50:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.violetBg} !important; }
@@ -28,7 +28,7 @@ export const adminLegacyStyles = `
   .admx .border-slate-50:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .border-slate-100:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .border-slate-200:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .border-slate-300:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .border-white:not([data-admin-theme="light"], [data-admin-theme="light"] *) { border-color: ${T.border} !important; }
   .admx .border-emerald-400:not([data-admin-theme="light"], [data-admin-theme="light"] *) { border-color: ${T.greenBorder} !important; }
   .admx .border-red-200:not([data-admin-theme="light"], [data-admin-theme="light"] *) { border-color: ${T.redBorder} !important; }
-  .admx .hover\\:bg-slate-50:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .hover\\:bg-slate-100:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .hover\\:bg-slate-200:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: rgba(255,255,255,0.08) !important; }
+  .admx .hover\\:bg-slate-50:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .hover\\:bg-slate-100:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .hover\\:bg-slate-200:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.inset} !important; }
   .admx .hover\\:bg-red-50:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.redBg} !important; }
   .admx .hover\\:bg-indigo-50:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *) { background-color: ${T.violetBg} !important; }
   .admx .hover\\:text-slate-700:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *), .admx .hover\\:text-slate-600:hover:not([data-admin-theme="light"], [data-admin-theme="light"] *) { color: ${T.ink} !important; }

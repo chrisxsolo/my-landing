@@ -137,7 +137,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
         </div>
         <button onClick={onSave} disabled={saving}
           className="w-full py-2.5 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95"
-          style={{background: C.grad12, color: C.admin.actionText,opacity:saving?0.7:1}}>
+          style={{background: C.admin.action, color: C.admin.actionText,opacity:saving?0.7:1}}>
           {saving?"Saving description…":saveLabel}
         </button>
       </div>

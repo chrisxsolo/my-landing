@@ -46,7 +46,7 @@ export default function ThreadColumn({
           }}>
           <button
             onClick={() => onToggleMessage(msg.id)}
-            className="w-full flex items-start gap-3 p-4 text-left hover:bg-white/[0.03] transition-colors">
+            className="w-full flex items-start gap-3 p-4 text-left hover:bg-black/[0.03] transition-colors">
             <div className="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-black flex-shrink-0 mt-0.5"
               style={msg.isMe ? { background: CONV.gradMe, color: T.actionText } : { background: CONV.gradClient, color: T.actionText }}>
               {msg.fromName.charAt(0).toUpperCase()}
@@ -188,7 +188,7 @@ export default function ThreadColumn({
               onClick={() => onThreadExpanded(true)}
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-full border border-dashed text-xs font-bold transition-all hover:opacity-80"
               style={{ borderColor: T.amberBorder, color: T.action, background: T.amberBg }}>
-              <span style={{ background: "rgba(232,160,76,0.2)", borderRadius: "999px", padding: "1px 8px" }}>{hidden.length}</span>
+              <span style={{ background: T.amberBg, borderRadius: "999px", padding: "1px 8px" }}>{hidden.length}</span>
               more {hidden.length === 1 ? "message" : "messages"} — tap to expand
             </button>
           )}

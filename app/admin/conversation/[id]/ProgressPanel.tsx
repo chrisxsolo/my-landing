@@ -137,7 +137,6 @@ export default function ProgressPanel({ inquiry, onInquiryUpdate, showToast, ref
           ) : (
             <AdminSessionStatusStrip
               compact
-              appearance="dark"
               currentStatus={effectiveStatus}
               savingStatus={savingStatus}
               disabled={sessionsLoading}

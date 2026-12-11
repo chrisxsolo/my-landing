@@ -27,7 +27,7 @@ export default function TrainAiPanel({ trainMessages, trainInput, onTrainInput, 
         {trainMessages.length === 0 && (
           <p className="text-xs text-center py-4 leading-relaxed" style={{ color: T.inkFaint }}>
             Tell me how to handle this client or any rule you want remembered.<br />
-            <span style={{ opacity: 0.7 }}>e.g. &ldquo;Don&apos;t push pricing on warm leads&rdquo; · &ldquo;Always mention golden hour&rdquo;</span>
+            <span>e.g. &ldquo;Don&apos;t push pricing on warm leads&rdquo; · &ldquo;Always mention golden hour&rdquo;</span>
           </p>
         )}
         {trainMessages.map((m, i) => (

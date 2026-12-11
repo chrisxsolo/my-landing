@@ -94,7 +94,7 @@ export default function PosesTab({ showToast }: Props) {
   return (
     <div className="space-y-6">
       <div className={card}>
-        <div className="h-[3px]" style={{ background: C.grad90_12, color: C.admin.actionText }} />
+        <div className="h-[3px]" style={{ background: C.admin.action, color: C.admin.actionText }} />
         <div className="p-6">
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-base font-black text-slate-900">{editingPose ? `Editing: ${editingPose.title}` : "Add New Pose"}</h2>
@@ -124,7 +124,7 @@ export default function PosesTab({ showToast }: Props) {
             <div><label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-1.5">Pose Title</label><input className={inp} placeholder="e.g. Over the Shoulder" value={poseForm.title} onChange={e => setPoseForm(f => ({ ...f, title: e.target.value }))} /></div>
             <div><label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-1.5">Instructions</label><textarea className={ta} rows={4} placeholder="Describe how to do this pose..." value={poseForm.instructions} onChange={e => setPoseForm(f => ({ ...f, instructions: e.target.value }))} /></div>
             <div><label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-1.5">Order #</label><input className={inp} type="number" placeholder="e.g. 5" value={poseForm.order} onChange={e => setPoseForm(f => ({ ...f, order: e.target.value }))} /></div>
-            <button onClick={savePose} disabled={poseSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95 mt-2" style={{ background: C.grad12, color: C.admin.actionText, opacity: poseSaving ? 0.7 : 1 }}>
+            <button onClick={savePose} disabled={poseSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95 mt-2" style={{ background: C.admin.action, color: C.admin.actionText, opacity: poseSaving ? 0.7 : 1 }}>
               {poseSaving ? "Saving…" : editingPose ? "Update Pose ✓" : "Save Pose →"}
             </button>
           </div>
@@ -139,7 +139,7 @@ export default function PosesTab({ showToast }: Props) {
         {posesLoading ? [...Array(3)].map((_, i) => <div key={i} className="rounded-2xl animate-pulse h-20 mb-3" style={{ background: `linear-gradient(135deg,${C.p1_08},${C.p2_06})` }} />) : (
           <div className="space-y-3">
             {poses.map(pose => (
-              <div key={pose.id} className={card} style={editingPose?.id === pose.id ? { outline: `2px solid ${C.p1}` } : {}}>
+              <div key={pose.id} className={card} style={editingPose?.id === pose.id ? { outline: `2px solid ${C.admin.action}` } : {}}>
                 <div className="flex">
                   {pose.image_url ? <div className="w-20 h-20 flex-shrink-0 overflow-hidden"><img src={pose.image_url} className="w-full h-full object-cover" /></div> : <div className="w-20 h-20 flex-shrink-0 flex items-center justify-center text-2xl" style={{ background: C.p1_06 }}>📷</div>}
                   <div className="flex-1 p-4 min-w-0">

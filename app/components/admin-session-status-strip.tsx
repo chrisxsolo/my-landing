@@ -7,58 +7,32 @@ import {
   type ClientSessionStatus,
 } from "@/lib/clientSessions";
 
-type Appearance = "light" | "dark";
-
 type AdminSessionStatusStripProps = {
   currentStatus: ClientSessionStatus;
   savingStatus?: ClientSessionStatus | null;
   onSelect: (status: ClientSessionStatus) => void;
   disabled?: boolean;
   compact?: boolean;
-  appearance?: Appearance;
 };
 
-// Per-appearance palettes so the strip reads correctly on the Darkroom admin
-// (dark) and the light /admin/sessions page alike.
-const PALETTES = {
-  dark: {
-    track: T.inset,
-    fill: `linear-gradient(90deg, ${T.green}, ${T.amber})`,
-    fillGlow: `0 0 10px rgba(232,160,76,0.45)`,
-    doneBg: T.greenBg,
-    doneBorder: T.greenBorder,
-    doneText: T.green,
-    currentBg: T.action,
-    currentText: T.actionText,
-    currentGlow: T.glow,
-    nextBg: "transparent",
-    nextBorder: T.border,
-    nextText: T.inkFaint,
-    nextHoverBorder: T.borderStrong,
-    nextHoverText: T.inkSoft,
-    circleOnCurrent: "rgba(0,0,0,0.22)",
-    pctText: T.inkFaint,
-    mono: T.mono,
-  },
-  light: {
-    track: "rgba(28,28,32,0.08)",
-    fill: "linear-gradient(90deg, #1f7a5c, #b07c1e)",
-    fillGlow: "none",
-    doneBg: "rgba(31,122,92,0.10)",
-    doneBorder: "rgba(31,122,92,0.25)",
-    doneText: "#1f7a5c",
-    currentBg: "#1c1c20",
-    currentText: "#ffffff",
-    currentGlow: "0 4px 14px rgba(16,18,22,0.25)",
-    nextBg: "#ffffff",
-    nextBorder: "rgba(28,28,32,0.12)",
-    nextText: "#8e8e95",
-    nextHoverBorder: "rgba(28,28,32,0.28)",
-    nextHoverText: "#55555c",
-    circleOnCurrent: "rgba(255,255,255,0.2)",
-    pctText: "#8e8e95",
-    mono: "ui-monospace, monospace",
-  },
+const P = {
+  track: T.inset,
+  fill: `linear-gradient(90deg, ${T.green}, ${T.amber})`,
+  fillGlow: T.glow,
+  doneBg: T.greenBg,
+  doneBorder: T.greenBorder,
+  doneText: T.green,
+  currentBg: T.action,
+  currentText: T.actionText,
+  currentGlow: T.glow,
+  nextBg: "transparent",
+  nextBorder: T.border,
+  nextText: T.inkFaint,
+  nextHoverBorder: T.borderStrong,
+  nextHoverText: T.inkSoft,
+  circleOnCurrent: T.onAction,
+  pctText: T.inkFaint,
+  mono: T.mono,
 } as const;
 
 export default function AdminSessionStatusStrip({
@@ -67,10 +41,8 @@ export default function AdminSessionStatusStrip({
   onSelect,
   disabled = false,
   compact = false,
-  appearance = "light",
 }: AdminSessionStatusStripProps) {
   const progress = getClientSessionProgress(currentStatus);
-  const P = PALETTES[appearance];
 
   const currentIdx = Math.max(progress.findIndex(s => s.state === "current"), 0);
   const pct = progress.length > 1 ? (currentIdx / (progress.length - 1)) * 100 : 0;
@@ -142,7 +114,7 @@ export default function AdminSessionStatusStrip({
                 className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-black flex-shrink-0 transition-transform duration-200"
                 style={{
                   background: state === "current" ? P.circleOnCurrent : state === "completed" ? P.doneText : P.track,
-                  color: state === "current" ? P.currentText : state === "completed" ? (appearance === "dark" ? "#0d1f15" : "#ffffff") : P.nextText,
+                  color: state === "current" ? P.currentText : state === "completed" ? T.actionText : P.nextText,
                   fontFamily: P.mono,
                 }}
               >

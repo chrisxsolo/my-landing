@@ -41,7 +41,7 @@ function Documents({ kind, rows, onOpen }: { kind: PracticeKind; rows: readonly 
     <ul aria-label={`Practice ${kind}s`} className="max-h-56 overflow-y-auto">
       {rows.map((row) => (
         <li key={row.id}>
-          <button type="button" aria-label={`Open practice ${kind} #${row.number}`} onClick={() => onOpen(row.id)} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-white/[0.05]">
+          <button type="button" aria-label={`Open practice ${kind} #${row.number}`} onClick={() => onOpen(row.id)} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-black/[0.05]">
             <span className="text-sm" style={{ color: T.ink }}><span style={{ color: T.amber, fontFamily: T.mono }}>#{row.number}</span> · {STATUS_LABELS[row.status] ?? row.status}</span>
             <span className="text-xs" style={{ color: T.inkSoft }}>Started {shortDate(row.createdAt)}</span>
           </button>

@@ -39,7 +39,7 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }:
     <li><div className="flex items-center">
       <SelectionCheckbox label={`Select contract #${row.contract_number} for ${row.client_name || "No client"}`} checked={checked} disabled={disabled} onChange={onSelect} />
       <button type="button" disabled={disabled} onClick={() => onOpen(row.id)}
-        className={`grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 xl:gap-x-4 xl:px-4 py-3 text-left transition-colors hover:bg-white/[0.04] ${WIDE_COLUMNS}`}
+        className={`grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 xl:gap-x-4 xl:px-4 py-3 text-left transition-colors hover:bg-black/[0.04] ${WIDE_COLUMNS}`}
         style={{ borderTop: `1px solid ${T.rowBorder}` }}>
         <span className="col-start-1 row-start-2 text-xs xl:col-auto xl:row-auto xl:text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.contract_number}</span>
         <span className="col-start-1 row-start-1 min-w-0 xl:col-auto xl:row-auto">

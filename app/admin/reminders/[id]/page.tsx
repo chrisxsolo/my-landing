@@ -156,19 +156,11 @@ function RemindersContent() {
 
   if (!authed) return null;
 
-  const gradBar = (id: string) => {
-    if (id === "thank-you")        return `linear-gradient(135deg, ${C.p1}, ${C.p2}, #fbbf24)`;
-    if (id === "gallery-delivery") return `linear-gradient(135deg, #fbbf24, ${C.p2}, ${C.p1})`;
-    if (id === "morning-of")       return `linear-gradient(135deg, #fbbf24, ${C.p2})`;
-    if (id === "day-before")       return `linear-gradient(135deg, ${C.p2}, #fbbf24)`;
-    return C.grad12;
-  };
-
   return (
-    <div className="min-h-screen font-sans" style={{ background: "#f8f7ff" }}>
+    <div className="min-h-screen font-sans" style={{ background: C.admin.page }}>
       {toast && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-white text-sm font-bold shadow-xl pointer-events-none"
-          style={{ background: toast.ok ? C.grad12 : "#be123c" }}>
+          style={{ background: toast.ok ? C.admin.action : "#be123c" }}>
           {toast.msg}
         </div>
       )}
@@ -180,14 +172,14 @@ function RemindersContent() {
             <button
               onClick={() => router.back()}
               className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-80"
-              style={{ background: C.p1_08, color: C.p1 }}>
+              style={{ background: C.admin.inset, color: C.admin.action }}>
               ← Back
             </button>
             <div>
               <p className="text-sm font-black text-slate-900">
                 {clientName ? `Reminders for ${clientName}` : "Session Reminders"}
               </p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-600">
                 {loading ? "Generating…" : error ? "Error" : `${reminders.length} emails ready to send`}
               </p>
             </div>
@@ -196,7 +188,7 @@ function RemindersContent() {
             <button
               onClick={() => router.push(`/admin/reminder-templates`)}
               className="text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-80 flex-shrink-0"
-              style={{ background: C.p1_06, color: C.p1, border: `1px solid ${C.p1_15}` }}>
+              style={{ background: C.admin.inset, color: C.admin.action, border: `1px solid ${C.admin.border}` }}>
               ✏️ Edit templates
             </button>
           )}
@@ -208,20 +200,20 @@ function RemindersContent() {
         {/* ── Loading skeletons ── */}
         {loading && (
           <>
-            <div className="rounded-2xl p-5 flex items-center gap-3" style={{ background: C.p1_06, border: `1px solid ${C.p1_12}` }}>
+            <div className="rounded-2xl p-5 flex items-center gap-3" style={{ background: C.admin.inset, border: `1px solid ${C.admin.border}` }}>
               <div className="w-8 h-8 rounded-full border-2 border-t-transparent animate-spin flex-shrink-0" style={{ borderColor: C.p1_25, borderTopColor: "transparent" }} />
               <div>
                 <p className="text-sm font-black text-slate-800">Generating your reminders…</p>
-                <p className="text-xs text-slate-400 mt-0.5">Reading email history and writing 5 personalised drafts</p>
+                <p className="text-xs text-slate-600 mt-0.5">Reading email history and writing 5 personalised drafts</p>
               </div>
             </div>
             {[...Array(5)].map((_, i) => (
               <div key={i} className="rounded-2xl overflow-hidden bg-white border border-slate-100 animate-pulse" style={{ animationDelay: `${i * 80}ms` }}>
-                <div className="h-[3px]" style={{ background: C.p1_15 }} />
+                <div className="h-[3px]" style={{ background: C.admin.border }} />
                 <div className="p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="h-4 w-40 rounded-lg" style={{ background: C.p1_08 }} />
-                    <div className="h-7 w-24 rounded-lg" style={{ background: C.p1_08 }} />
+                    <div className="h-4 w-40 rounded-lg" style={{ background: C.admin.inset }} />
+                    <div className="h-7 w-24 rounded-lg" style={{ background: C.admin.inset }} />
                   </div>
                   <div className="h-9 rounded-xl" style={{ background: "#f1f5f9" }} />
                   <div className="h-24 rounded-xl" style={{ background: "#f1f5f9" }} />
@@ -239,7 +231,7 @@ function RemindersContent() {
             <button
               onClick={() => { setLoading(true); setError(null); }}
               className="mt-4 text-xs font-bold px-4 py-2 rounded-xl text-white"
-              style={{ background: C.grad12 }}>
+              style={{ background: C.admin.action }}>
               Try again
             </button>
           </div>
@@ -254,15 +246,15 @@ function RemindersContent() {
               ref={isFocused ? focusRef : null}
               className="bg-white rounded-2xl overflow-hidden border transition-shadow"
               style={{
-                borderColor: isFocused ? C.p1 : "#e2e8f0",
-                boxShadow: isFocused ? `0 0 0 2px ${C.p1_20}` : "0 1px 4px rgba(0,0,0,0.04)",
+                borderColor: isFocused ? C.admin.action : "#e2e8f0",
+                boxShadow: isFocused ? `0 0 0 2px ${C.admin.border}` : "0 1px 4px rgba(0,0,0,0.04)",
               }}>
               {/* Colour bar */}
-              <div className="h-[3px]" style={{ background: gradBar(r.id) }} />
+              <div className="h-[3px]" style={{ background: C.admin.action }} />
 
               {/* Card header */}
               <div className="flex items-center justify-between gap-3 px-5 py-3"
-                style={{ background: "rgba(248,247,255,0.7)", borderBottom: "1px solid #f1f5f9" }}>
+                style={{ background: C.admin.inset, borderBottom: `1px solid ${C.admin.border}` }}>
                 <div className="flex items-center gap-2">
                   <span className="text-base">{r.emoji}</span>
                   <p className="text-xs font-black text-slate-800">{i + 1}. {r.label}</p>
@@ -272,7 +264,7 @@ function RemindersContent() {
                     <button
                       onClick={() => previewEmail(r)}
                       className="text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all hover:opacity-80"
-                      style={{ background: C.p1_08, color: C.p1 }}>
+                      style={{ background: C.admin.inset, color: C.admin.action }}>
                       👁 Preview
                     </button>
                   )}
@@ -280,7 +272,7 @@ function RemindersContent() {
                     onClick={() => sendReminder(r)}
                     disabled={sending === r.id}
                     className="text-[11px] font-black px-3 py-1 rounded-lg text-white transition-all hover:opacity-80 disabled:opacity-50"
-                    style={{ background: "linear-gradient(135deg,#f59e0b,#d97706)" }}>
+                    style={{ background: C.admin.action }}>
                     {sending === r.id ? "Sending…" : "Send →"}
                   </button>
                 </div>
@@ -289,7 +281,7 @@ function RemindersContent() {
               {/* Editable fields */}
               <div className="px-5 py-4 space-y-3">
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Subject</label>
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-slate-600 mb-1">Subject</label>
                   <input
                     type="text"
                     value={r.subject}
@@ -299,7 +291,7 @@ function RemindersContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Message</label>
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-slate-600 mb-1">Message</label>
                   <textarea
                     value={r.body}
                     onChange={e => updateReminder(i, "body", e.target.value)}
@@ -314,9 +306,9 @@ function RemindersContent() {
         })}
 
         {!loading && !error && reminders.length > 0 && (
-          <p className="text-[11px] text-slate-400 text-center pb-4">
+          <p className="text-[11px] text-slate-600 text-center pb-4">
             Edit any draft above before sending. Want to change the style permanently?{" "}
-            <button onClick={() => router.push("/admin/reminder-templates")} className="underline" style={{ color: C.p1 }}>
+            <button onClick={() => router.push("/admin/reminder-templates")} className="underline" style={{ color: C.admin.action }}>
               Update templates →
             </button>
           </p>

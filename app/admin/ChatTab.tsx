@@ -230,7 +230,7 @@ export default function ChatTab() {
 
       {/* Chat card */}
       <div className={card}>
-        <div className="h-[3px]" style={{ background: `linear-gradient(90deg,${C.grad12 ?? "#6366f1"},#8b5cf6)` }} />
+        <div className="h-[3px]" style={{ background: C.admin.action }} />
 
         {/* Active conversation title bar */}
         {activeConv && (
@@ -274,7 +274,7 @@ export default function ChatTab() {
                   <div
                     className="max-w-[82%] px-3 py-2.5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap"
                     style={m.role === "user"
-                      ? { background: C.grad12, color: C.admin.actionText }
+                      ? { background: C.admin.action, color: C.admin.actionText }
                       : assistantBubble}>
                     {m.text}
                   </div>

@@ -43,7 +43,7 @@ function CountBadge({ count }: { count: number }) {
 export function FollowUpSidebarLink({ summary }: { summary: FollowUpSummary }) {
   return (
     <Link href={FOLLOW_UPS_PATH}
-      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-[7px] text-left text-[13px] font-semibold transition-all hover:bg-white/5"
+      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-[7px] text-left text-[13px] font-semibold transition-all hover:bg-black/5"
       style={{ color: T.inkSoft }}>
       <span className="w-5 flex-shrink-0 text-center text-base leading-none">{ICON}</span>
       <span className="truncate">{LABEL}</span>

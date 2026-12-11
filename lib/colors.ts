@@ -5,6 +5,7 @@
 // Every page imports from here — nothing else needs to change.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { neutrals } from "./neutralColors";
 import { adminColors } from "./adminColors";
 
 const p1 = "#9d6fe8"   // ← violet  — EDIT THIS
@@ -14,7 +15,7 @@ const page = "#fffaf5"
 const pageAlt = "#fff5ed"
 const warmEdge = "#eadbcb"
 const warmShadow = "rgba(157,118,86,0.10)"
-const white = "#ffffff"
+const white = neutrals.white
 const ink = "#0e1412"
 const inkSoft = "#2f3835"
 const muted = "#687571"
@@ -37,9 +38,9 @@ export const C = {
   },
   // Neutral client documents, isolated from the public site and admin palettes.
   document: {
-    page: "#f3f3f3", panel: white, ink: "#111111", inkSoft: "#444444", inkFaint: "#737373",
-    border: "#e6e6e6", borderStrong: "#cccccc", inset: "#f7f7f7", insetBorder: "#e6e6e6",
-    dark: "#1e1e1e", darkHover: "#353535", paperText: white,
+    page: "#f3f3f3", panel: white, ink: "#111111", inkSoft: neutrals.copy, inkFaint: "#737373",
+    border: neutrals.line, borderStrong: "#cccccc", inset: neutrals.soft, insetBorder: neutrals.line,
+    dark: neutrals.ink, darkHover: neutrals.hover, paperText: white,
     accent: "#3568ce", accentBg: "#f3f6fc", accentBorder: "#cbd8f3",
     green: "#28714b", greenBg: "#edf7f0", greenBorder: "#c5dfcf",
     red: "#b42318", redBg: "#fff1ef", redBorder: "#edccc8",

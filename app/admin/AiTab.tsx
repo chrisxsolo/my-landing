@@ -243,7 +243,7 @@ export default function AiTab() {
 
       {/* Training Chat */}
       <div className={card}>
-        <div className="h-[3px]" style={{ background: "linear-gradient(90deg,#6366f1,#8b5cf6)" }} />
+        <div className="h-[3px]" style={{ background: C.admin.action }} />
 
         <div className="p-4 space-y-3 min-h-[200px] max-h-[480px] overflow-y-auto">
           {sessionLoading ? (
@@ -265,7 +265,7 @@ export default function AiTab() {
                 <div
                   className="max-w-[82%] px-3 py-2 rounded-xl text-sm leading-relaxed whitespace-pre-wrap"
                   style={m.role === "user"
-                    ? { background: C.grad12, color: C.admin.actionText }
+                    ? { background: C.admin.action, color: C.admin.actionText }
                     : { background: "rgba(99,102,241,0.08)", color: T.violet, border: "1px solid rgba(99,102,241,0.15)" }}>
                   {m.content}
                 </div>
@@ -283,7 +283,7 @@ export default function AiTab() {
             <div className="px-3 py-2 rounded-xl text-xs" style={{ background: "rgba(16,185,129,0.08)", color: T.green, border: "1px solid rgba(16,185,129,0.2)" }}>
               ✓ {savedRules.length} rule{savedRules.length > 1 ? "s" : ""} saved — Claude will use {savedRules.length > 1 ? "them" : "it"} in future drafts
               <ul className="mt-1 space-y-0.5 list-none">
-                {savedRules.map((r, i) => <li key={i} className="truncate opacity-80">· {r}</li>)}
+                {savedRules.map((r, i) => <li key={i} className="truncate">· {r}</li>)}
               </ul>
             </div>
           )}
@@ -313,7 +313,7 @@ export default function AiTab() {
 
       {/* Sync Tone from Sent Emails */}
       <div className={card}>
-        <div className="h-[3px]" style={{ background: "linear-gradient(90deg,#06b6d4,#3b82f6)" }} />
+        <div className="h-[3px]" style={{ background: C.admin.action }} />
         <div className="p-4">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
@@ -365,7 +365,7 @@ export default function AiTab() {
 
       {/* Batch Draft Generation */}
       <div className={card}>
-        <div className="h-[3px]" style={{ background: "linear-gradient(90deg,#f59e0b,#f97316)" }} />
+        <div className="h-[3px]" style={{ background: C.admin.action }} />
         <div className="p-4">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>

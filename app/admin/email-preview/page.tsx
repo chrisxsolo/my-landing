@@ -73,36 +73,36 @@ export default function EmailPreviewPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f0f0f0", fontFamily: "inherit" }}>
+    <div style={{ minHeight: "100vh", background: C.admin.page, fontFamily: "inherit" }}>
       {/* Top bar */}
       <div
         className="flex items-center justify-between px-5 py-3 sticky top-0 z-10"
         style={{
           background: "#fff",
-          borderBottom: `1px solid ${C.p1_15}`,
+          borderBottom: `1px solid ${C.admin.border}`,
           boxShadow: "0 1px 8px rgba(0,0,0,0.06)",
         }}>
         <div className="flex items-center gap-3">
           <button
             onClick={() => window.close()}
             className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-80"
-            style={{ background: C.p1_08, color: C.p1 }}>
+            style={{ background: C.admin.inset, color: C.admin.action }}>
             ← Close
           </button>
           <div>
             <p className="text-sm font-black text-slate-900">Email Preview</p>
-            <p className="text-[11px] text-slate-400">This is exactly what your client will see</p>
+            <p className="text-[11px] text-slate-600">This is exactly what your client will see</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <span
             className="text-[10px] font-bold px-2.5 py-1 rounded-full"
-            style={{ background: "rgba(16,185,129,0.10)", color: "#059669" }}>
+            style={{ background: "rgba(16,185,129,0.10)", color: C.admin.green }}>
             ✓ HTML email
           </span>
           <span
             className="text-[10px] font-bold px-2.5 py-1 rounded-full"
-            style={{ background: C.p1_08, color: C.p1 }}>
+            style={{ background: C.admin.inset, color: C.admin.action }}>
             Plain-text fallback included
           </span>
           {html && (
@@ -111,8 +111,8 @@ export default function EmailPreviewPage() {
               disabled={sending || sent}
               className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-80 disabled:opacity-60"
               style={{
-                background: sent ? "rgba(16,185,129,0.12)" : C.p1_12,
-                color: sent ? "#059669" : C.p1,
+                background: sent ? "rgba(16,185,129,0.12)" : C.admin.inset,
+                color: sent ? C.admin.green : C.admin.action,
                 minWidth: 130,
               }}>
               {sent ? "✓ Sent to inbox" : sending ? "Sending…" : `Send test email`}
@@ -160,7 +160,7 @@ export default function EmailPreviewPage() {
             <div style={{ padding: 48, textAlign: "center", background: "#fff" }}>
               <p style={{ fontSize: 32, marginBottom: 12 }}>📭</p>
               <p style={{ color: "#64748b", fontWeight: 600 }}>No email to preview</p>
-              <p style={{ color: "#94a3b8", fontSize: 13, marginTop: 6 }}>
+              <p style={{ color: C.admin.inkFaint, fontSize: 13, marginTop: 6 }}>
                 Open this page from the reminders panel by clicking &ldquo;👁 Preview&rdquo;
               </p>
             </div>
@@ -168,7 +168,7 @@ export default function EmailPreviewPage() {
         </div>
 
         {sent && (
-          <p className="text-center text-xs font-semibold mt-4" style={{ color: "#059669" }}>
+          <p className="text-center text-xs font-semibold mt-4" style={{ color: C.admin.green }}>
             Test email sent to {TEST_EMAIL}
           </p>
         )}

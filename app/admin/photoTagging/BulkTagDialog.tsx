@@ -37,7 +37,7 @@ export default function BulkTagDialog({ photos, options, apply, onChanged, onClo
 
   const titleOf = (key: string) => photos.find((p) => p.key === key)?.title ?? key;
   return createPortal(
-    <div data-admin-theme="dark" style={{ ...overlay, alignItems: "flex-start", overflowY: "auto", padding: 16 }}
+    <div data-admin-theme="studio" style={{ ...overlay, alignItems: "flex-start", overflowY: "auto", padding: 16 }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={`Tag ${photos.length} selected photo${photos.length === 1 ? "" : "s"}`}
         style={{ width: "100%", maxWidth: 820, margin: "16px auto", display: "grid", gap: 10 }}>

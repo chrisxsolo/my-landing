@@ -1,58 +1,57 @@
-// Darkroom semantic palette. Exposed through C.admin; paper workspaces keep their own tokens.
+import { neutrals } from "./neutralColors";
+
+// The studio shares the public site's paper and ink. Smaller labels need
+// extra contrast on selected rows, badges and input surfaces.
 export const adminColors = {
-  // Canvas — warm near-black with a faint safelight glow bleeding in from above
-  page: "#131114",
-  canvasGlow: "radial-gradient(900px 420px at 50% -8%, rgba(232,160,76,0.07), transparent 70%), radial-gradient(640px 300px at 8% 110%, rgba(164,143,220,0.05), transparent 70%)",
+  page: neutrals.white,
+  bar: "rgba(255,255,255,0.94)",
+  panel: neutrals.white,
+  panelSolid: neutrals.white,
+  panelHover: "#f9f9f9",
+  border: neutrals.line,
+  borderStrong: "#858585",
+  rowBorder: "#ededed",
+  inset: neutrals.soft,
+  insetStrong: "#ebebeb",
+  shadow: "0 1px 2px rgba(0,0,0,0.025), 0 4px 14px rgba(0,0,0,0.025)",
+  shadowHover: "0 2px 4px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.08)",
+  scrim: "rgba(20,20,20,0.36)",
 
-  // Panels — charcoal glass over the dark canvas
-  panel: "rgba(255,255,255,0.045)",
-  panelSolid: "#1c191d",
-  panelHover: "rgba(255,255,255,0.07)",
-  border: "rgba(255,255,255,0.09)",
-  borderStrong: "#85818a",
-  rowBorder: "rgba(255,255,255,0.06)",
-  inset: "rgba(255,255,255,0.05)",
-  insetStrong: "rgba(255,255,255,0.10)",
-  shadow: "0 1px 2px rgba(0,0,0,0.5), 0 12px 32px rgba(0,0,0,0.35)",
-  shadowHover: "0 2px 4px rgba(0,0,0,0.5), 0 18px 48px rgba(0,0,0,0.5)",
-  scrim: "rgba(8,7,9,0.72)",
+  ink: neutrals.ink,
+  inkSoft: neutrals.copy,
+  inkFaint: "#606060",
+  placeholder: "#646464",
+  disabled: "#666666",
+  link: neutrals.ink,
+  controlBorder: "#858585",
 
-  // Ink (warm paper-white type ramp)
-  ink: "#f2efe9",
-  inkSoft: "#b8b2a8",
-  inkFaint: "#b4afb8",
+  action: neutrals.ink,
+  actionHover: neutrals.hover,
+  actionText: neutrals.white,
+  onAction: "rgba(255,255,255,0.18)",
+  glow: "0 2px 6px rgba(0,0,0,0.10)",
 
-  placeholder: "#aaa5ae",
-  disabled: "#b4afb8",
-  link: "#f5b45c",
-  controlBorder: "#85818a",
+  // Status, calendar and reporting colors also support white text when solid.
+  green: "#226849",
+  greenBg: "#edf7f1",
+  greenBorder: "#c2dfce",
+  amber: "#82520e",
+  amberBg: "#fff6e6",
+  amberBorder: "#ead7b5",
+  blue: "#305b91",
+  blueBg: "#eff5fc",
+  blueBorder: "#c8d9ee",
+  red: "#a33232",
+  redBg: "#fff1ef",
+  redBorder: "#edccc8",
+  pink: "#983961",
+  violet: "#674996",
+  violetBg: "#f5f1fb",
+  violetBorder: "#dbd0ed",
+  orange: "#964418",
+  orangeBg: "#fff2e9",
+  neutralBg: "#f2f2f2",
 
-  // Primary action — the amber safelight, the one glowing element in the dark
-  action: "#e8a04c",
-  actionHover: "#f0b066",
-  actionText: "#1a1209",
-  glow: "0 0 0 1px rgba(232,160,76,0.25), 0 4px 20px rgba(232,160,76,0.25)",
-
-  // Semantic accents — chemical-bath tones, bright enough for dark panels
-  green: "#6fc296",
-  greenBg: "rgba(111,194,150,0.13)",
-  greenBorder: "rgba(111,194,150,0.32)",
-  amber: "#e8a04c",
-  amberBg: "rgba(232,160,76,0.13)",
-  amberBorder: "rgba(232,160,76,0.34)",
-  blue: "#85aede",
-  blueBg: "rgba(133,174,222,0.13)",
-  blueBorder: "rgba(133,174,222,0.32)",
-  red: "#e08585",
-  redBg: "rgba(224,133,133,0.13)",
-  redBorder: "rgba(224,133,133,0.32)",
-  pink: "#e08bab",
-  violet: "#ab95e0",
-  violetBg: "rgba(171,149,224,0.13)",
-  violetBorder: "rgba(171,149,224,0.32)",
-  neutralBg: "rgba(255,255,255,0.07)",
-
-  // Typography — editorial serif for headings, mono for EXIF-style data
   display: "'Fraunces', Georgia, 'Times New Roman', serif",
   mono: "'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace",
 } as const;

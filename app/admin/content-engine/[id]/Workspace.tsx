@@ -99,7 +99,7 @@ export default function Workspace({ sessionId }: { sessionId: string }) {
     <main style={{ maxWidth: 980, margin: "0 auto", padding: "0 24px 96px", color: T.ink }}>
       <header style={{
         position: "sticky", top: 56, zIndex: 20,
-        background: "rgba(19,17,20,0.88)", backdropFilter: "blur(16px)",
+        background: T.bar, backdropFilter: "blur(16px)",
         display: "flex", justifyContent: "space-between", alignItems: "center",
         padding: "14px 0", borderBottom: `1px solid ${T.border}`, marginBottom: 16,
       }}>

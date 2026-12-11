@@ -23,7 +23,7 @@ type AdminSessionToolbarProps = {
   totalCount: number;
 };
 
-const DARK_INPUT = { background: T.inset, borderColor: T.border, color: T.ink } as const;
+const INPUT_STYLE = { background: T.inset, borderColor: T.border, color: T.ink } as const;
 const FIELD_CLASS = "min-h-11 w-full min-w-0 rounded-lg border px-3 text-sm";
 
 function isPortalLoginFilter(value: string): value is PortalLoginFilter {
@@ -56,14 +56,14 @@ export default function AdminSessionToolbar({
           placeholder="Search clients or sessions…"
           aria-label="Search sessions"
           className={`${FIELD_CLASS} col-span-2 md:col-auto`}
-          style={DARK_INPUT}
+          style={INPUT_STYLE}
         />
         <select
           value={statusFilter}
           onChange={(event) => onStatusFilterChange(event.target.value as ClientSessionStatus | "all")}
           aria-label="Filter by stage"
           className={FIELD_CLASS}
-          style={DARK_INPUT}
+          style={INPUT_STYLE}
         >
           <option value="all">All statuses</option>
           {CLIENT_SESSION_STATUS_VALUES.map((status) => (
@@ -77,7 +77,7 @@ export default function AdminSessionToolbar({
           }}
           aria-label="Filter by portal login"
           className={FIELD_CLASS}
-          style={DARK_INPUT}
+          style={INPUT_STYLE}
         >
           {PORTAL_LOGIN_FILTER_VALUES.map((value) => (
             <option key={value} value={value}>{loginLabels[value]}</option>

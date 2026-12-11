@@ -90,7 +90,7 @@ export default function BlogEditor(p: Props) {
       <BlogAssistant form={form} posts={p.posts} cover={photos.cover?.preview ?? null} alt={photos.cover?.alt ?? ""}
         postId={post?.id ?? null} gallery={photos.gallery.map(photo => photo.alt)} onBody={body => change({ body })} />
       <ArticlePreview form={form} photos={photos} />
-      {schedule && <ScheduleControl value={when} onChange={setWhen} theme="dark" />}
+      {schedule && <ScheduleControl value={when} onChange={setWhen} />}
       <div className="flex flex-wrap gap-2">
         {!post && <>
           <button className={control} style={{ background: T.insetStrong }} onClick={saveDraft} aria-keyshortcuts="Control+s Meta+s">Save draft</button>

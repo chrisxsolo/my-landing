@@ -104,7 +104,7 @@ export default function LearnPanel(p: Props) {
             ) : (
               <div>
                 <MonoLabel className="block mb-1">
-                  AI draft you edited <span className="normal-case font-normal tracking-normal" style={{ opacity: 0.7, fontFamily: "inherit" }}>(no AI draft from this reply is on hand, so paste it here)</span>
+                  AI draft you edited <span className="normal-case font-normal tracking-normal" style={{ fontFamily: "inherit" }}>(no AI draft from this reply is on hand, so paste it here)</span>
                 </MonoLabel>
                 <textarea
                   value={p.manualAiDraft}

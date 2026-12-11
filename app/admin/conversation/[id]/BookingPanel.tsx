@@ -54,7 +54,7 @@ function MarkPaidForm({ loading, onSubmit, onCancel }: {
       <div className="flex gap-1.5">
         <button onClick={submit} disabled={loading || !paidAt}
           className="flex items-center justify-center gap-1.5 flex-1 py-2 rounded-lg text-xs font-bold disabled:opacity-40 transition-all hover:opacity-90"
-          style={{ background: T.green, color: "#10231a" }}>
+          style={{ background: T.green, color: T.actionText }}>
           {loading ? <Spinner size={12} /> : <Icon name="check" size={12} />}
           {loading ? "Saving…" : "Confirm Paid"}
         </button>
@@ -175,7 +175,7 @@ export default function BookingPanel(p: BookingProps) {
             style={{ background: T.greenBg, color: T.green, border: `1px solid ${T.greenBorder}` }}>
             <span className="flex-1 truncate">{inquiry.payment_note}</span>
             {inquiry.payment_detected_at && (
-              <span className="text-[10px] flex-shrink-0" style={{ opacity: 0.7, fontFamily: T.mono }}>
+              <span className="text-[10px] flex-shrink-0" style={{ fontFamily: T.mono }}>
                 {new Date(inquiry.payment_detected_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
               </span>
             )}
@@ -189,7 +189,7 @@ export default function BookingPanel(p: BookingProps) {
             <Icon name="check" size={12} style={{ color: T.green }} />
             <span className="text-xs font-bold flex-1" style={{ color: T.green }}>
               {new Date(inquiry.session_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
-              <span className="font-medium ml-1.5" style={{ opacity: 0.8 }}>· {countdownLabel(inquiry.session_date)}</span>
+              <span className="font-medium ml-1.5">· {countdownLabel(inquiry.session_date)}</span>
             </span>
             <button onClick={() => p.onSessionDateInput(inquiry.session_date!)}
               className="text-[10px] font-semibold flex-shrink-0 hover:opacity-70"
@@ -204,7 +204,7 @@ export default function BookingPanel(p: BookingProps) {
             {p.sessionDateInput && (
               <button onClick={() => p.onConfirmDate(p.sessionDateInput)} disabled={p.dateConfirming}
                 className="text-xs font-bold px-3 py-1.5 rounded-lg disabled:opacity-40 transition-all hover:opacity-90"
-                style={{ background: T.green, color: "#10231a" }}>
+                style={{ background: T.green, color: T.actionText }}>
                 {p.dateConfirming ? "…" : "Set"}
               </button>
             )}
@@ -220,7 +220,7 @@ export default function BookingPanel(p: BookingProps) {
             </span>
             <button onClick={() => p.onConfirmDate(p.detectedDate!.date)} disabled={p.dateConfirming}
               className="text-[11px] font-bold px-2.5 py-1 rounded-md flex-shrink-0 transition-all hover:opacity-90"
-              style={{ background: T.green, color: "#10231a" }}>
+              style={{ background: T.green, color: T.actionText }}>
               {p.dateConfirming ? "…" : "Confirm"}
             </button>
             <button onClick={p.onDismissDetected}
@@ -283,7 +283,7 @@ export default function BookingPanel(p: BookingProps) {
               title="Record a payment manually when the Gmail scan can't find it"
               className="flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all hover:-translate-y-px disabled:opacity-40"
               style={markPaidOpen
-                ? { background: T.green, color: "#10231a", border: `1px solid ${T.green}` }
+                ? { background: T.green, color: T.actionText, border: `1px solid ${T.green}` }
                 : { background: T.inset, color: T.inkSoft, border: `1px dashed ${T.borderStrong}` }}>
               <Icon name="check" size={14} />
               Mark Paid

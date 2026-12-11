@@ -125,7 +125,7 @@ export default function FollowUpsPage() {
   const lastRunErrors = (settings?.last_run_summary as RunSummary | null)?.errors ?? [];
 
   return (
-    <main data-admin-theme="dark" className="min-h-screen px-4 py-8" style={{ background: T.page, backgroundImage: T.canvasGlow, color: T.ink }}>
+    <main data-admin-theme="studio" className="min-h-screen px-4 py-8" style={{ background: T.page, color: T.ink }}>
       <div className="mx-auto max-w-3xl space-y-6">
         <header>
           <a href="/admin?tab=inquiries" className="text-sm" style={{ color: T.inkSoft }}>← Inquiries</a>

@@ -117,7 +117,6 @@ export default function OverviewSection({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       {/* Hero: collected revenue */}
       <GlassPanel className="lg:col-span-5 p-5 relative overflow-hidden">
-        <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: REV.glowA }} />
         <div className="relative">
           <p className="text-[10px] font-black uppercase tracking-[0.18em] flex items-center gap-1.5" style={{ color: REV.accent }}>
             Collected revenue · {periodLabel}

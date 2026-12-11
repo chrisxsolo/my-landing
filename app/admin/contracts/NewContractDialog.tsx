@@ -23,7 +23,7 @@ function BookingRow({ booking, busy, onPick }: { booking: ContractBookingOption;
   return (
     <li>
       <button type="button" disabled={busy} onClick={() => onPick(booking)}
-        className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-white/[0.05] disabled:opacity-50">
+        className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-black/[0.05] disabled:opacity-50">
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold" style={{ color: T.ink }}>{booking.name || booking.email}</span>
           <span className="block truncate text-xs" style={{ color: T.inkSoft }}>{[booking.sessionType, booking.dateInMind, booking.email].filter(Boolean).join(" · ")}</span>
@@ -38,7 +38,7 @@ function TemplateSelect({ templates, value, onChange }: { templates: ContractTem
   return (
     <Field label="Template" hint="The wording the draft starts from. You can change it on the draft.">
       {(id) => (
-        <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={inputClass} style={{ ...inputStyle, colorScheme: "dark" }}>
+        <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={inputClass} style={{ ...inputStyle, colorScheme: "light" }}>
           <option value={AUTOMATIC}>Choose automatically for the service</option>
           {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
         </select>

@@ -239,10 +239,6 @@ export default function RevenueDashboard({ focusReviewToken = 0, onReviewFocused
     <div className="rev-canvas relative rounded-3xl p-3 md:p-5 overflow-hidden"
       style={{ background: REV.canvas, border: `1px solid ${REV.canvasBorder}` }}>
       <RevStyles />
-      {/* ambient grid + glows */}
-      <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ backgroundImage: REV.grid, backgroundSize: "44px 44px" }} />
-      <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: REV.glowA }} />
-      <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ background: REV.glowB }} />
 
       <div className="relative space-y-4">
         {/* Header */}
@@ -261,7 +257,7 @@ export default function RevenueDashboard({ focusReviewToken = 0, onReviewFocused
             </Link>
             <button type="button" onClick={runClaudeAudit} disabled={syncing}
               className="text-[10px] font-black px-3 py-1.5 rounded-lg hover:opacity-80 disabled:opacity-50"
-              style={{ background: `linear-gradient(135deg, ${REV.violet}, ${REV.pink})`, color: REV.actionText }}>
+              style={{ background: REV.action, color: REV.actionText }}>
               {syncing ? "Claude checking…" : "✨ Claude audit payments"}
             </button>
           </div>

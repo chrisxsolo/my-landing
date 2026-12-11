@@ -107,7 +107,7 @@ export default function ClientTimeline({ inq, onUpdate }: Props) {
             style={{
               width: `${pct}%`,
               background: pct === 100 ? T.green : `linear-gradient(90deg, ${T.green}, ${T.amber})`,
-              boxShadow: pct === 100 ? `0 0 8px ${T.green}` : `0 0 8px rgba(232,160,76,0.4)`,
+              boxShadow: T.glow,
               transition: "width 0.6s cubic-bezier(0.22,1,0.36,1)",
             }}
           />

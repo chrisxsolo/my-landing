@@ -122,7 +122,7 @@ export default function LocationsTab({ showToast }: Props) {
   return (
     <div className="space-y-6">
       <div className={card}>
-        <div className="h-[3px]" style={{ background: C.grad90_23, color: C.admin.actionText }} />
+        <div className="h-[3px]" style={{ background: C.admin.action, color: C.admin.actionText }} />
         <div className="p-6">
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-base font-black text-slate-900">{editingSpot ? `Editing: ${editingSpot.name}` : "Add New Location Spot"}</h2>
@@ -162,12 +162,12 @@ export default function LocationsTab({ showToast }: Props) {
               <div className="flex flex-wrap gap-2">
                 {ICONS.map(icon => (
                   <button key={icon} onClick={() => setSpotForm(f => ({ ...f, icon }))} className="w-9 h-9 rounded-xl text-lg flex items-center justify-center transition-all"
-                    style={{ background: spotForm.icon === icon ? C.grad23 : "rgba(0,0,0,0.04)", transform: spotForm.icon === icon ? "scale(1.15)" : "scale(1)" }}>{icon}</button>
+                    style={{ background: spotForm.icon === icon ? C.admin.action : "rgba(0,0,0,0.04)", transform: spotForm.icon === icon ? "scale(1.15)" : "scale(1)" }}>{icon}</button>
                 ))}
               </div>
             </div>
             <div><label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-1.5">Order #</label><input className={inp} type="number" placeholder="e.g. 3" value={spotForm.order} onChange={e => setSpotForm(f => ({ ...f, order: e.target.value }))} /></div>
-            <button onClick={saveSpot} disabled={spotSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95 mt-2" style={{ background: C.grad23, color: C.admin.actionText, opacity: spotSaving ? 0.7 : 1 }}>
+            <button onClick={saveSpot} disabled={spotSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95 mt-2" style={{ background: C.admin.action, color: C.admin.actionText, opacity: spotSaving ? 0.7 : 1 }}>
               {spotSaving ? "Saving…" : editingSpot ? "Update Location ✓" : "Save Location →"}
             </button>
           </div>
@@ -191,7 +191,7 @@ export default function LocationsTab({ showToast }: Props) {
               )}
               <div className="space-y-3">
                 {schoolSpots.map(spot => (
-                  <div key={spot.id} className={card} style={editingSpot?.id === spot.id ? { outline: `2px solid ${C.p2}` } : {}}>
+                  <div key={spot.id} className={card} style={editingSpot?.id === spot.id ? { outline: `2px solid ${C.admin.action}` } : {}}>
                     <div className="flex">
                       {spot.image_url ? <div className="w-20 h-20 flex-shrink-0 overflow-hidden"><img src={spot.image_url} className="w-full h-full object-cover" /></div> : <div className="w-20 h-20 flex-shrink-0 flex items-center justify-center text-2xl" style={{ background: C.p2_06 }}>{spot.icon}</div>}
                       <div className="flex-1 p-4 min-w-0">

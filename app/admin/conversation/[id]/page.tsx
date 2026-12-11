@@ -1261,7 +1261,7 @@ export default function ConversationPage() {
   const initials   = inquiry.name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
 
   return (
-    <div data-admin-theme="dark" className="min-h-screen relative conv-shell" style={{ background: T.page, backgroundImage: T.canvasGlow }}>
+    <div data-admin-theme="studio" className="min-h-screen relative conv-shell" style={{ background: T.page }}>
       <link rel="stylesheet" href={FONTS_HREF} />
       <ConvStyles />
 
@@ -1274,7 +1274,7 @@ export default function ConversationPage() {
       <div className="sticky top-0 z-30 px-4 py-2.5 flex items-center gap-3"
         style={{ background: CONV.bar, backdropFilter: CONV.barBlur, WebkitBackdropFilter: CONV.barBlur, borderBottom: `1px solid ${T.border}` }}>
         <button onClick={() => router.push("/admin?tab=inquiries")}
-          className="text-[13px] font-semibold pl-2 pr-3 py-1.5 rounded-full hover:bg-white/5 transition-colors flex items-center gap-1.5 flex-shrink-0"
+          className="text-[13px] font-semibold pl-2 pr-3 py-1.5 rounded-full hover:bg-black/5 transition-colors flex items-center gap-1.5 flex-shrink-0"
           style={{ color: T.inkSoft }}>
           <Icon name="back" size={15} /> Inquiries
         </button>
@@ -1304,7 +1304,7 @@ export default function ConversationPage() {
           })}
           aria-label="Open portal session"
           title="Open portal session"
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition-colors hover:bg-white/10 flex-shrink-0"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition-colors hover:bg-black/10 flex-shrink-0"
           style={{ color: T.action, border: `1px solid ${T.amberBorder}` }}
         >
           <Icon name="film" size={14} />

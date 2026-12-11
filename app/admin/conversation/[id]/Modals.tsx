@@ -35,7 +35,7 @@ export function ConfirmationModal({ inquiry, previewHtml, warnings = [], customC
           <PanelHead icon="mail" tint={T.red} bg={T.redBg}
             title="Booking Confirmation Email" sub={`To: ${inquiry.name} <${inquiry.email}>`} />
           <button onClick={onClose}
-            className="p-2 rounded-full transition-colors hover:bg-white/5" style={{ color: T.inkFaint }}>
+            className="p-2 rounded-full transition-colors hover:bg-black/5" style={{ color: T.inkFaint }}>
             <Icon name="x" size={16} />
           </button>
         </div>
@@ -43,7 +43,7 @@ export function ConfirmationModal({ inquiry, previewHtml, warnings = [], customC
         {/* Custom note input */}
         <div className="px-5 py-3 flex-shrink-0" style={{ background: T.inset, borderBottom: `1px solid ${T.rowBorder}` }}>
           <MonoLabel className="block mb-1.5">
-            Add a personal note <span className="normal-case font-normal tracking-normal" style={{ opacity: 0.7, fontFamily: "inherit" }}>(optional — appears in the email)</span>
+            Add a personal note <span className="normal-case font-normal tracking-normal" style={{ fontFamily: "inherit" }}>(optional — appears in the email)</span>
           </MonoLabel>
           <textarea
             value={customComment}
@@ -121,7 +121,7 @@ export function ContractModal({ contractText, copied, onCopy, onClose }: {
           <PanelHead icon="doc" tint={T.violet} bg={T.violetBg}
             title="Photography Contract" sub="Copy and paste into Pixieset to send" />
           <button onClick={onClose}
-            className="p-2 rounded-full transition-colors hover:bg-white/5" style={{ color: T.inkFaint }}>
+            className="p-2 rounded-full transition-colors hover:bg-black/5" style={{ color: T.inkFaint }}>
             <Icon name="x" size={16} />
           </button>
         </div>

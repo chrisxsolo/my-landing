@@ -16,7 +16,7 @@ const POPOVER_WIDTH_PX = 272;
 /** Room the open list needs; with less than this below the field it opens upward. */
 const POPOVER_HEIGHT_PX = 380;
 const ITEM = "data-deadline-item";
-const itemClass = "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm outline-none hover:bg-white/5 focus-visible:ring-1 focus-visible:ring-amber-500/60";
+const itemClass = "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm outline-none hover:bg-black/5 focus-visible:ring-1 focus-visible:ring-amber-500/60";
 
 interface Props {
   label: string;
@@ -178,7 +178,7 @@ export function DeadlineField({ label, value, onChange, hint, className = "", ba
       {!bare && <label htmlFor={inputId} className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em]" style={{ color: T.inkFaint }}>{label}</label>}
       <div ref={wrapper} className={`relative flex items-stretch ${calendar ? "" : "gap-1"}`} onKeyDown={(event) => { if (open && event.key === "Escape") { event.stopPropagation(); finish(); } }}>
         <input ref={input} id={inputId} aria-label={bare ? label : undefined} type="date" value={value ?? ""} onChange={(event) => onChange(event.target.value || null)}
-          className={`${inputClass} ${calendar ? styles.calendarInput : ""} min-w-0 [&::-webkit-calendar-picker-indicator]:hidden`} style={{ ...inputStyle, colorScheme: "var(--invoice-color-scheme, dark)", ...(calendar ? { padding: "14px 20px", borderRight: "none" } : {}) }} />
+          className={`${inputClass} ${calendar ? styles.calendarInput : ""} min-w-0 [&::-webkit-calendar-picker-indicator]:hidden`} style={{ ...inputStyle, colorScheme: "var(--invoice-color-scheme, light)", ...(calendar ? { padding: "14px 20px", borderRight: "none" } : {}) }} />
         {calendar && <span aria-hidden="true" className={styles.dateValue}>{value ? new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Select a date"}</span>}
         <button data-date-trigger ref={trigger} type="button" aria-label={`Quick dates for ${label}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popoverId : undefined}
           onClick={toggle} className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg px-2.5 outline-none focus-visible:ring-1 focus-visible:ring-amber-500/60 disabled:opacity-40"

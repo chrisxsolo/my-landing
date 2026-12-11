@@ -13,7 +13,7 @@ export function SelectionCheckbox({ label, checked, disabled, onChange, mixed = 
   return <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
     <input type="checkbox" aria-label={label} checked={checked} disabled={disabled} onChange={onChange}
       ref={element => { if (element) element.indeterminate = mixed; }}
-      className="h-4 w-4 cursor-pointer" style={{ accentColor: C.p1 }} />
+      className="h-4 w-4 cursor-pointer" style={{ accentColor: C.admin.action }} />
   </label>;
 }
 

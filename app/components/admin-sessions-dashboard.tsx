@@ -26,9 +26,8 @@ export default function AdminSessionsDashboard() {
 
   if (loading) {
     return (
-      <main className="relative min-h-screen px-5 py-8" style={{ background: T.page }}>
+      <main data-admin-theme="studio" className="relative min-h-screen px-5 py-8" style={{ background: T.page }}>
         <link rel="stylesheet" href={FONTS_URL} />
-        <div className="pointer-events-none absolute inset-0" style={{ background: T.canvasGlow }} />
         <div className="relative mx-auto max-w-6xl">
           <div className="h-10 w-64 animate-pulse rounded" style={{ background: T.inset }} />
           <div className="mt-6 h-96 animate-pulse rounded-xl" style={{ background: T.panel }} />
@@ -38,9 +37,8 @@ export default function AdminSessionsDashboard() {
   }
 
   return (
-    <main className="relative min-h-screen px-4 py-3 md:px-8 md:py-5" style={{ background: T.page }}>
+    <main data-admin-theme="studio" className="relative min-h-screen px-4 py-3 md:px-8 md:py-5" style={{ background: T.page }}>
       <link rel="stylesheet" href={FONTS_URL} />
-      <div className="pointer-events-none absolute inset-0" style={{ background: T.canvasGlow }} />
 
       <div className="relative z-10 mx-auto max-w-6xl">
         <nav aria-label="Session navigation" className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-1 border-b pb-3 text-xs font-semibold" style={{ borderColor: T.border, color: T.inkSoft }}>

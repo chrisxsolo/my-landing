@@ -183,10 +183,10 @@ export default function ReminderTemplatesPage() {
   const ta  = `${inp} resize-none leading-relaxed`;
 
   return (
-    <div className="min-h-screen font-sans" style={{ background: "#f8f7ff" }}>
+    <div className="min-h-screen font-sans" style={{ background: C.admin.page }}>
       {toast && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-white text-sm font-bold shadow-xl"
-          style={{ background: toast.ok ? C.grad12 : "#be123c" }}>
+          style={{ background: toast.ok ? C.admin.action : "#be123c" }}>
           {toast.msg}
         </div>
       )}
@@ -198,18 +198,18 @@ export default function ReminderTemplatesPage() {
             <button
               onClick={() => router.push("/admin")}
               className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-80"
-              style={{ background: C.p1_08, color: C.p1 }}>
+              style={{ background: C.admin.inset, color: C.admin.action }}>
               ← Back
             </button>
             <div>
               <p className="text-sm font-black text-slate-900">✉️ Reminder Templates</p>
-              <p className="text-[11px] text-slate-400">AI uses these as style guides when generating future emails</p>
+              <p className="text-[11px] text-slate-600">AI uses these as style guides when generating future emails</p>
             </div>
           </div>
           <button
             onClick={saveAll}
             className="text-sm font-black px-4 py-2 rounded-xl text-white transition-all hover:opacity-90 active:scale-95"
-            style={{ background: C.grad12 }}>
+            style={{ background: C.admin.action }}>
             Save All ✓
           </button>
         </div>
@@ -218,7 +218,7 @@ export default function ReminderTemplatesPage() {
       <div className="max-w-3xl mx-auto px-5 py-8 space-y-5">
 
         {/* How it works */}
-        <div className="rounded-2xl p-4 text-sm" style={{ background: C.p1_06, border: `1px solid ${C.p1_15}` }}>
+        <div className="rounded-2xl p-4 text-sm" style={{ background: C.admin.inset, border: `1px solid ${C.admin.border}` }}>
           <p className="font-black text-slate-800 mb-1">How this works</p>
           <p className="text-slate-600 leading-relaxed text-xs">
             Edit the <strong>instructions</strong> below to change how the AI writes each email. Be specific — include exact phrases, things to mention, things to avoid, timing notes (&ldquo;within two weeks&rdquo;), or your personal style. The AI will follow your notes on top of the base behavior. Changes save to the database and apply to every future reminder generated.
@@ -227,7 +227,7 @@ export default function ReminderTemplatesPage() {
 
         {loading ? (
           [...Array(3)].map((_, i) => (
-            <div key={i} className="rounded-2xl animate-pulse h-48" style={{ background: C.p1_06 }} />
+            <div key={i} className="rounded-2xl animate-pulse h-48" style={{ background: C.admin.inset }} />
           ))
         ) : (
           TEMPLATES.map(t => {
@@ -236,7 +236,7 @@ export default function ReminderTemplatesPage() {
             return (
               <div key={t.id} className="bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-sm">
                 {/* Card top bar */}
-                <div className="h-[3px]" style={{ background: C.grad12 }} />
+                <div className="h-[3px]" style={{ background: C.admin.action }} />
 
                 {/* Card header */}
                 <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
@@ -244,21 +244,21 @@ export default function ReminderTemplatesPage() {
                     <span className="text-xl">{t.emoji}</span>
                     <div>
                       <p className="text-sm font-black text-slate-900">{t.label}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">{t.tip}</p>
+                      <p className="text-[11px] text-slate-600 mt-0.5">{t.tip}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button
                       onClick={() => resetToDefault(t.id)}
                       className="text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all hover:opacity-80"
-                      style={{ background: "rgba(0,0,0,0.04)", color: "#94a3b8" }}>
+                      style={{ background: "rgba(0,0,0,0.04)", color: C.admin.inkFaint }}>
                       Reset
                     </button>
                     <button
                       onClick={() => saveTemplate(t.id)}
                       disabled={d.saving}
                       className="text-[11px] font-black px-3 py-1 rounded-lg text-white transition-all hover:opacity-90 disabled:opacity-50"
-                      style={{ background: d.saved ? "#10b981" : C.p1 }}>
+                      style={{ background: d.saved ? C.admin.green : C.admin.action }}>
                       {d.saving ? "Saving…" : d.saved ? "Saved ✓" : "Save"}
                     </button>
                   </div>
@@ -267,7 +267,7 @@ export default function ReminderTemplatesPage() {
                 <div className="px-5 pb-5 space-y-3">
                   {/* Subject line */}
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-slate-600 mb-1.5">
                       Subject line
                     </label>
                     <input
@@ -280,7 +280,7 @@ export default function ReminderTemplatesPage() {
 
                   {/* Instructions */}
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-slate-600 mb-1.5">
                       Style instructions for AI
                       {isDirty && <span className="ml-2 text-amber-500">● unsaved</span>}
                     </label>
@@ -291,7 +291,7 @@ export default function ReminderTemplatesPage() {
                       onChange={e => setField(t.id, "instructions", e.target.value)}
                       placeholder={t.defaultInstructions}
                     />
-                    <p className="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
+                    <p className="text-[10px] text-slate-600 mt-1.5 leading-relaxed">
                       Write exactly what you want the AI to say, avoid, or include. Example: <em>&ldquo;Say I&rsquo;ll be backing up and editing your photos, and that the gallery will be ready within two weeks.&rdquo;</em>
                     </p>
                   </div>

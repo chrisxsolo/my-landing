@@ -106,7 +106,7 @@ export function RecordPaymentDialog({ invoiceId, invoiceNumber, suggestedCents, 
           <Field label="Amount received">{(id) => <MoneyInput id={id} cents={cents} onChange={setCents} />}</Field>
           <Field label="Method">
             {(id) => (
-              <select id={id} value={method} onChange={(event) => setMethod(event.target.value as Method)} className={inputClass} style={{ ...inputStyle, colorScheme: "dark" }}>
+              <select id={id} value={method} onChange={(event) => setMethod(event.target.value as Method)} className={inputClass} style={{ ...inputStyle, colorScheme: "light" }}>
                 {INVOICE_PAYMENT_METHODS.map((option) => <option key={option} value={option}>{option}</option>)}
               </select>
             )}

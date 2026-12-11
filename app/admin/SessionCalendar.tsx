@@ -24,8 +24,7 @@ type Props = {
   deposit1Amounts?: Map<number, string>;
 };
 
-// Session color families on the darkroom palette: grads glow green, today is
-// the amber safelight, everything else rotates through the cool accents.
+// Green for grads, amber for today, rotating accents for other sessions.
 type DayColor = { solid: string; text: string; bg: string };
 const GRAD_COLOR: DayColor  = { solid: T.green,  text: T.green,  bg: T.greenBg };
 const TODAY_COLOR: DayColor = { solid: T.amber,  text: T.amber,  bg: T.amberBg };
@@ -96,7 +95,7 @@ export default function SessionCalendar({
     return d.getMonth() === viewMonth && d.getFullYear() === viewYear;
   });
 
-  const inputStyle = { background: T.panelSolid, border: `1px solid ${T.borderStrong}`, color: T.ink, colorScheme: "dark" } as const;
+  const inputStyle = { background: T.panelSolid, border: `1px solid ${T.borderStrong}`, color: T.ink, colorScheme: "light" } as const;
 
   return (
     <div
@@ -178,7 +177,7 @@ export default function SessionCalendar({
                 <span
                   className="text-xs leading-none tabular-nums"
                   style={{
-                    color: isSelected ? "#15110d" : isToday ? TODAY_COLOR.text : hasSessions ? firstColor!.text : isPast ? T.inkFaint : T.inkSoft,
+                    color: isSelected ? T.actionText : isToday ? TODAY_COLOR.text : hasSessions ? firstColor!.text : isPast ? T.inkFaint : T.inkSoft,
                     fontWeight: isToday || hasSessions ? 800 : 500,
                     fontFamily: T.mono,
                   }}>
@@ -195,7 +194,7 @@ export default function SessionCalendar({
                   <span className="text-[8px] font-black opacity-0 group-hover:opacity-60 transition-opacity leading-none mt-0.5" style={{ color: T.amber }}>+</span>
                 )}
                 {isSelected && daySessions.length > 1 && (
-                  <span className="text-[8px] font-black leading-none mt-0.5" style={{ color: "rgba(21,17,13,0.7)" }}>×{daySessions.length}</span>
+                  <span className="text-[8px] font-black leading-none mt-0.5" style={{ color: T.actionText }}>×{daySessions.length}</span>
                 )}
               </button>
             );
@@ -356,7 +355,7 @@ export default function SessionCalendar({
                         <div className="flex gap-2">
                           <button onClick={confirmFinalPayment} disabled={!finalPaymentAmount || finalPaymentSaving}
                             className="flex-1 rounded-lg py-1.5 text-xs font-black disabled:opacity-50"
-                            style={{ background: T.green, color: "#0d1f15" }}>
+                            style={{ background: T.green, color: T.actionText }}>
                             {finalPaymentSaving ? "Saving…" : "Record Payment ✓"}
                           </button>
                           <button onClick={() => { setFinalPaymentId(null); setFinalPaymentAmount(""); }}

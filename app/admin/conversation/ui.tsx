@@ -1,10 +1,4 @@
 "use client";
-// Shared visual primitives for the client conversation workspace — Darkroom
-// edition. Warm near-black canvas, amber safelight as the single action color,
-// paper-white ink, Fraunces display type, mono EXIF-style labels. Every
-// surface routes through adminTheme.T so this page stays in lockstep with the
-// rest of the Darkroom shell.
-
 import type { CSSProperties, ReactNode } from "react";
 import { T } from "@/app/admin/adminTheme";
 
@@ -12,14 +6,12 @@ export { T };
 
 // Conversation-specific extras layered on top of the shared Darkroom theme
 export const CONV = {
-  bar: "rgba(19,17,20,0.85)",
+  bar: T.bar,
   barBlur: "saturate(1.4) blur(20px)",
-  // Avatar gradients — amber safelight for me, violet for the client
-  gradMe: `linear-gradient(135deg, ${T.actionHover}, #c97a2e)`,
+  gradMe: `linear-gradient(135deg, ${T.actionHover}, ${T.action})`,
   gradClient: `linear-gradient(135deg, ${T.violet}, ${T.blue})`,
-  // My outgoing messages carry a faint safelight wash
-  meBubble: "rgba(232,160,76,0.07)",
-  meBubbleBorder: "rgba(232,160,76,0.22)",
+  meBubble: T.inset,
+  meBubbleBorder: T.border,
 } as const;
 
 export const STATUS_META: Record<string, { label: string; color: string; bg: string; border: string; dot: string }> = {
@@ -124,17 +116,17 @@ export function MonoLabel({ children, color = T.inkFaint, className = "" }: {
   );
 }
 
-/** Entrance keyframes, safelight pulse, dark input chrome; rendered once by the page. */
+/** Entrance keyframes, safelight pulse, input chrome; rendered once by the page. */
 export function ConvStyles() {
   return (
     <style>{`
       @keyframes conv-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
       @keyframes conv-safelight { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
-      @keyframes conv-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(232,160,76,0.35); } 50% { box-shadow: 0 0 0 5px rgba(232,160,76,0); } }
+      @keyframes conv-pulse { 0%,100% { box-shadow: 0 0 0 0 ${T.borderStrong}; } 50% { box-shadow: 0 0 0 5px transparent; } }
       .conv-rise { animation: conv-rise 0.4s cubic-bezier(0.22,1,0.36,1) both; }
-      .conv-input { transition: border-color 0.15s, box-shadow 0.15s; outline: none; color-scheme: dark; }
-      .conv-input:focus { border-color: rgba(232,160,76,0.55) !important; box-shadow: 0 0 0 3px rgba(232,160,76,0.14); }
-      .conv-shell input, .conv-shell select, .conv-shell textarea { color-scheme: dark; }
+      .conv-input { transition: border-color 0.15s, box-shadow 0.15s; outline: none; color-scheme: light; }
+      .conv-input:focus { border-color: ${T.action} !important; box-shadow: 0 0 0 3px ${T.border}; }
+      .conv-shell input, .conv-shell select, .conv-shell textarea { color-scheme: light; }
       .conv-shell option { background: ${T.panelSolid}; color: ${T.ink}; }
       @media (prefers-reduced-motion: reduce) { .conv-rise { animation: none; } }
     `}</style>

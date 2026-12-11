@@ -46,7 +46,7 @@ function Row({ row, onOpen, checked, disabled, onSelect, showToast, onChanged }:
     <li><div className="flex items-center">
       <SelectionCheckbox label={`Select invoice #${row.number} for ${row.clientName || "No client"}`} checked={checked} disabled={disabled} onChange={onSelect} />
       <button type="button" disabled={disabled} onClick={() => onOpen(row.id)}
-        className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 xl:gap-x-4 xl:px-4 py-3 text-left transition-colors hover:bg-white/[0.04] xl:grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem]"
+        className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 xl:gap-x-4 xl:px-4 py-3 text-left transition-colors hover:bg-black/[0.04] xl:grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem]"
         style={{ borderTop: `1px solid ${T.rowBorder}` }}>
         <span className="col-start-1 row-start-2 text-xs xl:col-auto xl:row-auto xl:text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.number}</span>
         <span className="col-start-1 row-start-1 min-w-0 xl:col-auto xl:row-auto">
@@ -121,7 +121,7 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-3 pb-0 sm:flex sm:p-4 sm:pb-0">
           <input type="search" value={query} onChange={(event) => remembered.setView(current => ({ ...current, query: event.target.value }))} placeholder="Search invoices…" aria-label="Search invoices"
             className={`${inputClass} md:max-w-xs`} style={inputStyle} />
-          <select value={sort} onChange={(event) => remembered.setView(current => ({ ...current, sort: event.target.value as DashboardSort }))} aria-label="Sort invoices" className={`${inputClass} !w-auto max-w-28 sm:max-w-none`} style={{ ...inputStyle, colorScheme: "dark" }}>
+          <select value={sort} onChange={(event) => remembered.setView(current => ({ ...current, sort: event.target.value as DashboardSort }))} aria-label="Sort invoices" className={`${inputClass} !w-auto max-w-28 sm:max-w-none`} style={{ ...inputStyle, colorScheme: "light" }}>
             {SORTS.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
           </select>
         </div>

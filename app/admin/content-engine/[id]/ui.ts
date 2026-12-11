@@ -10,7 +10,7 @@ export const card: CSSProperties = {
 export const input: CSSProperties = {
   border: `1px solid ${T.border}`, borderRadius: 10, padding: "7px 10px",
   background: T.inset, color: T.ink, fontSize: 13, width: "100%", boxSizing: "border-box",
-  outline: "none", colorScheme: "dark",
+  outline: "none", colorScheme: "light",
 };
 export const label: CSSProperties = {
   fontSize: 10, color: T.inkFaint, display: "block", marginBottom: 3,

@@ -9,6 +9,10 @@ for (const width of [1440, 390]) {
   test(`invoice labels and placeholders have readable computed contrast at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/admin?tab=invoices");
+    const shell = page.locator('[data-admin-theme]').first();
+    await expect(shell).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(shell).toHaveCSS('color-scheme', 'light');
+    await expect(page.getByRole('combobox', {name: 'Sort invoices'})).toHaveCSS('color-scheme', 'light');
     const selection = page.getByText("Select invoices", { exact: true });
     await expect(selection).toBeVisible();
     expect((await contrastOf(selection)).ratio).toBeGreaterThanOrEqual(4.5);
@@ -75,4 +79,13 @@ for (const width of [1440,390]) test(`contract editor and client conversation at
   await page.goto('/admin/conversation/501');
   await expect(page.locator('.conv-shell')).toBeVisible();
   expect(await contrastFailures(page.locator('.conv-shell'))).toEqual([]);
+});
+
+test("session search and its placeholder stay readable on a light surface", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/admin/sessions");
+  const search = page.getByPlaceholder("Search clients or sessions…");
+  await expect(search).toBeVisible();
+  expect((await contrastOf(search, "::placeholder")).ratio).toBeGreaterThanOrEqual(4.5);
+  expect((await contrastOf(search, undefined, "borderTopColor")).ratio).toBeGreaterThanOrEqual(3);
 });

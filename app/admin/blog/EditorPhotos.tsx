@@ -5,7 +5,7 @@ import type { Photo, Photos } from "./saveBlogDraft";
 
 export const control = "min-h-11 px-3 text-sm rounded-lg font-semibold hover:underline disabled:opacity-50 disabled:no-underline";
 export const field = "block w-full min-w-0 mt-1 min-h-11 px-3 py-2 text-base font-normal rounded-lg border bg-white text-slate-900";
-export const inputStyle = { borderColor: T.controlBorder, colorScheme: "dark" };
+export const inputStyle = { borderColor: T.controlBorder, colorScheme: "light" };
 const types = ["image/jpeg", "image/webp", "image/png", "image/avif"];
 
 export function usePhotoCleanup(photos: Photos) {

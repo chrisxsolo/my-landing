@@ -21,7 +21,7 @@ export default function PhotoTagDialog(props: PhotoTagEditorProps) {
   }, [onClose]);
 
   return createPortal(
-    <div data-admin-theme="dark" style={{ ...overlay, alignItems: "flex-start", overflowY: "auto", padding: 16 }}
+    <div data-admin-theme="studio" style={{ ...overlay, alignItems: "flex-start", overflowY: "auto", padding: 16 }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={`Edit tags: ${photo.title}`} style={{ width: "100%", maxWidth: 820, margin: "16px auto" }}>
         <PhotoTagEditor {...props} />
