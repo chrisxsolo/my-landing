@@ -247,7 +247,11 @@ export default function LoginPanel() {
               onChange={e => setEmailInput(e.target.value)}
               required
               autoComplete="email"
+              aria-describedby="login-email-note"
             />
+            <p id="login-email-note" style={{ margin: "-2px 2px 4px", fontSize: "12px", lineHeight: 1.55, color: G.inkSoft }}>
+              Use the same email you put on your inquiry so your session shows up here.
+            </p>
             <div className="lp-pw-wrap">
               <input
                 className="gp-input"
