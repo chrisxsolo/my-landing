@@ -32,10 +32,11 @@ type Props = {
   tagline: string;
   contactHref: string;
   spotsHref: string;
+  pricingHref?: string;
   photo: PagePhoto | null;
 };
 
-export default function SchoolHero({ school, aliases, tagline, contactHref, spotsHref, photo }: Props) {
+export default function SchoolHero({ school, aliases, tagline, contactHref, spotsHref, pricingHref, photo }: Props) {
   // The full name leads the H1; an acronym that is ambiguous on its own
   // ("USF" is also South Florida) follows as a secondary cue.
   const kicker = aliases?.length
@@ -50,9 +51,9 @@ export default function SchoolHero({ school, aliases, tagline, contactHref, spot
           <h1 className="school-hero-title">{school} <em>Graduation Photographer</em></h1>
           <p className="school-hero-sub">{tagline}</p>
           <div className="school-hero-actions">
-            <Link href={contactHref} className="school-link school-link--primary">Book your session</Link>
-            <Link href={spotsHref} className="school-link school-link--ghost">Campus photo spots</Link>
-            <Link href="/pricing/grads" className="school-link school-link--ghost">See pricing</Link>
+            <Link prefetch={false} href={contactHref} className="school-link school-link--primary">Book your session</Link>
+            <Link prefetch={false} href={spotsHref} className="school-link school-link--ghost">Campus photo spots</Link>
+            <Link prefetch={false} href={pricingHref ?? "/pricing/grads"} className="school-link school-link--ghost">See pricing</Link>
           </div>
         </div>
         {photo && (
@@ -61,8 +62,8 @@ export default function SchoolHero({ school, aliases, tagline, contactHref, spot
               <LcpPhoto
                 src={photo.image_url}
                 alt={photo.alt}
-                sizes="(max-width: 900px) 92vw, 470px"
-                phoneSizes="92vw"
+                sizes="(max-width: 900px) 520px, 470px"
+                phoneSizes={`min(calc(100vw - 36px), ${Math.ceil(340 * photo.width / photo.height)}px)`}
                 quality={85}
                 objectPosition="50% 35%"
               />

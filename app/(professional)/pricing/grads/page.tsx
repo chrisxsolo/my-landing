@@ -275,8 +275,11 @@ export default async function GradPricingPage() {
            Client-side interactive estimate tool.
            Pricing logic lives in lib/pricing.ts — update rates there.
            Component lives in app/components/GraduationRateEstimator.tsx */}
-      <section className={styles.pricingShell} style={{ paddingTop: 0, paddingBottom: 64 }}>
+      <section id="estimate" className={styles.pricingShell} style={{ paddingTop: 0, paddingBottom: 64 }}>
         <GraduationRateEstimator />
+        <p className={styles.pricingCopy}>
+          Graduating at Cal? <Link prefetch={false} href="/grads/uc-berkeley" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>See UC Berkeley grad photos</Link> and compare what fits into a mini or full session on campus.
+        </p>
       </section>
 
       {/* ── MICRO TRUST CHECKLIST ─────────────────────────────────────────────────

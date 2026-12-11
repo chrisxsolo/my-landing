@@ -1,0 +1,28 @@
+.sessions { color: var(--draft-ink); }
+.sessions > section { border-top: 1px solid var(--draft-line); padding-block: clamp(42px, 5vw, 74px); }
+.sessions h2, .sessions h3 { margin: 0; text-wrap: balance; }
+.sessions p { margin: 14px 0; color: var(--draft-copy); font-size: 16px; max-width: 63ch; text-wrap: pretty; }
+.sessions a:not(:global(.school-link)) { color: var(--draft-ink); text-decoration: underline; text-underline-offset: .25em; }
+.sessions a:hover { text-decoration-thickness: 2px; }
+.sessions :global(.school-link) { margin: 8px 24px 0 0; }
+.dates { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+.spread { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(32px, 7vw, 126px); }
+.line { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; }
+.line span { font-weight: 600; font-variant-numeric: tabular-nums; }
+.option + .option, .walk li + li { padding-top: 26px; margin-top: 26px; border-top: 1px solid var(--draft-line); }
+.rates { margin: 20px 0; font-variant-numeric: tabular-nums; }
+.rates > div { display: flex; gap: 16px; justify-content: space-between; padding-block: 9px; border-bottom: 1px solid var(--draft-line); }
+.rates dd { margin: 0; font-weight: 500; }
+.walk { list-style: none; margin: 0; padding: 0; }
+.walk p { margin-bottom: 0; }
+.journal p { max-width: 74ch; }
+.stories { margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(28px, 5vw, 72px); }
+.sessions .stories a { display: flex; align-items: center; gap: clamp(16px, 2vw, 32px); border-top: 1px solid var(--draft-line); padding-top: 24px; font: 400 clamp(22px, 2.1vw, 30px)/1.16 var(--font-editorial), Georgia, serif; text-wrap: pretty; text-decoration: none; }
+.sessions .stories a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.cover { position: relative; flex: 0 0 min(26vw, 136px); aspect-ratio: 4 / 5; overflow: hidden; }
+@media (max-width: 840px) {
+  .spread, .stories { grid-template-columns: 1fr; }
+  .spread > div:first-child { max-width: 63ch; }
+  .sessions .stories a { padding-top: 16px; }
+  .stories { margin-top: 24px; gap: 16px; }
+}

@@ -1,5 +1,9 @@
 import type { SchoolLandingData } from "@/app/components/SchoolLandingTemplate";
 import { spotsGuide } from "./spotsGuide";
+import { BOOKING_POLICY, PRICING_CATALOG, formatFee } from "@/lib/pricingCatalog";
+
+const { packages, addOns } = PRICING_CATALOG.graduation;
+const startingPrice = formatFee(packages.mini.price);
 
 // Spots, timing, and route come from Chris's own UC Berkeley sessions.
 // Spot keys match lib/schoolSpots.ts, which the photo tags are stored under.
@@ -8,14 +12,14 @@ export const data: SchoolLandingData = {
   schoolShort: "Berkeley",
   slug: "uc-berkeley",
   city: "Berkeley, CA",
-  metaTitle: "UC Berkeley Graduation Photographer",
+  metaTitle: "UC Berkeley Grad Photos & Session Pricing",
   metaDescription:
-    "UC Berkeley graduation portraits by Chris Solorzano at Sather Gate, the Campanile, and Doe Library. Guided sessions, sunrise or golden-hour light, private gallery.",
+    `See UC Berkeley grad photos at Sather Gate, the Campanile and Doe Library. Compare solo base rates from ${startingPrice} and group pricing with Chris Solorzano.`,
   canonicalPath: "/grads/uc-berkeley",
   heroTagline:
-    "Graduation portraits around Berkeley's most iconic landmarks: Sather Gate, the Campanile, and Doe Library. I guide every session so you always know what to do and the photos feel natural.",
+    `I’m Chris Solorzano. I photograph Cal grads from Sather Gate to Doe Library, with time for the friends and family who got you here. Solo base rates start at ${startingPrice}.`,
   bodyIntro:
-    "UC Berkeley is one of my favorite campuses for graduation photography, with beautiful architecture, iconic landmarks, and a lot of variety in a short walk. After photographing graduates here, I've settled on a route that starts at Sather Gate and finishes at Doe Library around sunset, so we make the most of the light.",
+    "Start with the photo you’d most like to frame. If it’s the whole arch at Sather Gate, I’ll step back for the ironwork, then move in close for the details on your stole. We can get both without losing time walking across campus.",
   spots: [
     {
       key: "sather-gate",
@@ -152,15 +156,40 @@ export const data: SchoolLandingData = {
     },
   ],
   sessionNote:
-    "UC Berkeley is one of the busiest campuses I photograph during graduation season. Weekdays earlier in the season are usually the easiest time to shoot, and if you need a date close to your ceremony, send an inquiry early.",
+    "Tell me about the part of Cal you’ll miss. A winter session took us to Haas after the classic campus portraits. Your department building or the path you walked to class can mean just as much as the tower.",
   bestTime:
-    "My favorite times at Berkeley are sunrise and golden hour before sunset, when the light is softer and more flattering than in the middle of the day. For sunset sessions I like to start at Sather Gate and finish at Doe Library, where the evening light makes the building easier to balance against you. Overcast days work well too: on a cloudy morning at Sather Gate, the cloud cover acted like a giant diffuser, with no harsh shadows and no squinting. Actual light always depends on the season, the weather, and shade.",
+    "Choose sunrise if you’d like a quieter start at Sather Gate. For warm evening portraits, I like to finish at Doe Library around sunset, when the bright stone behind you and the light on your face are easier to balance. A cloudy morning works beautifully, too. On one doctoral shoot, the clouds kept the light soft all the way from the gate to the bronze bears.",
   whatToWear:
-    "Most Berkeley graduates I've photographed wore a white dress or the navy gown with the blue and gold stole. One wore a black dress, and a doctoral graduate wore full regalia over a white dress with block heels. Solid colors keep the attention on the stole, so bring every stole and honor cord you have. Many graduates do both looks in one session: gown on for the landmark portraits, then gown off for the dress and stole.",
+    "Try on your cap, gown, stole and cords together before the shoot. A solid color under the gown leaves room for Cal blue and gold. We can start in full regalia and then take the gown off for portraits in the same outfit with just the stole. If you’re wearing heels, pack flats for the walk to Doe.",
   faqs: [
-    { q: "Where do you start and finish a Berkeley grad session?", a: "I usually start at Sather Gate and finish at Doe Library around sunset. My UC Berkeley photo location guide covers all seven spots I recommend, my favorite route, and how to plan around graduation crowds." },
-    { q: "Can we take photos around commencement day?", a: "Yes, though the days around commencement are the busiest on campus and book up first. If you want photos near your ceremony date, reach out early so we can lock in a time, and expect to wait a little at the most popular landmarks." },
-    { q: "How early should I book a Berkeley grad session?", a: "Spring is peak season and fills quickly. Booking early also gives you a better chance at a weekday earlier in the season, which is usually easier than the busiest graduation dates." },
+    {
+      q: "How early should I book spring graduation photos at Cal?",
+      a: "For a date close to commencement, reach out at least three to four weeks ahead. If you can be flexible, a weekday earlier in spring usually means less waiting at Sather Gate. Send two possible dates and tell me when you need the finished photos.",
+    },
+    {
+      q: "Can my parents or siblings join my solo session?",
+      a: "Yes. Family can join for part of your session without counting toward the graduate headcount. Tell me who’s coming and which portrait you want together so we can choose a meeting spot and save time for it.",
+    },
+    {
+      q: "My best friend and I are both graduating. What should we book?",
+      a: "Choose a two-graduate session if you both want individual portraits and photos together. Bring your caps and stoles. We can start with separate portraits, then walk through the gate together and finish with a joint cap toss.",
+    },
+    {
+      q: "Can we include my department or doctoral hood?",
+      a: "Absolutely. Tell me which building and what details matter, like the velvet trim on your gown or the colors of your hood. I’ll plan a full-length portrait and a closer one, then work your department into the route if time allows.",
+    },
+    {
+      q: "What if there’s a line at Sather Gate?",
+      a: "We can take close portraits along the brick path while we wait, or return after another stop. If the gate is your first priority, tell me when you inquire so I can plan around it.",
+    },
+    {
+      q: "Will my gallery be ready for graduation announcements?",
+      a: `Allow up to ${PRICING_CATALOG.standardTurnaroundDays} days for the private gallery, then leave time for printing and mailing. If your deadline is closer, ask about ${addOns.expedited.label.toLowerCase()} for ${formatFee(addOns.expedited.price)} before booking.`,
+    },
+    {
+      q: "How do I reserve a Berkeley session?",
+      a: `Send your dates, number of graduates and must-have spots. ${BOOKING_POLICY.inquiryResponse} A ${BOOKING_POLICY.retainerPercent}% ${BOOKING_POLICY.retainerRefundability} retainer reserves the date. Complete the contract ${BOOKING_POLICY.contractDeadline} and pay the remaining balance ${BOOKING_POLICY.remainingBalanceDeadline}.`,
+    },
   ],
   spotsGuide,
 };

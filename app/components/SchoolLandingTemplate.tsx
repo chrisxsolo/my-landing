@@ -19,7 +19,7 @@ import { getBlogPostSummaries } from "@/lib/professionalData";
 import { detectSchoolLink } from "@/lib/portfolioCategoryContent";
 import type { SchoolSpotsGuide } from "./schoolSpotsGuideTypes";
 import JsonLd from "@/app/components/JsonLd";
-import { serviceEntity } from "@/lib/seo/schema";
+import { serviceEntity, type OfferInput } from "@/lib/seo/schema";
 
 // ── TYPES ─────────────────────────────────────────────────────────────────────
 
@@ -67,7 +67,7 @@ export async function getSchoolRelatedPosts(slug: string, limit = 3) {
   return (await getBlogPostSummaries("professional"))
     .filter((post) => detectSchoolLink(`${post.title} ${post.slug}`)?.href === campusPath)
     .slice(0, limit)
-    .map((post) => ({ slug: post.slug, title: post.title }));
+    .map(({ slug, title, cover_image_url, cover_image_alt }) => ({ slug, title, cover_image_url, cover_image_alt }));
 }
 
 /**
@@ -103,15 +103,26 @@ export function buildSchoolMetadata(data: SchoolLandingData, image?: SocialImage
 
 // ── TEMPLATE COMPONENT ────────────────────────────────────────────────────────
 
-export default async function SchoolLandingTemplate({ data }: { data: SchoolLandingData }) {
+export type SchoolPosts = Awaited<ReturnType<typeof getSchoolRelatedPosts>>;
+type SchoolProps = {
+  data: SchoolLandingData;
+  sessions?: {
+    Details: (props: { posts: SchoolPosts }) => React.ReactElement;
+    offers: OfferInput[];
+    pricingHref: string;
+  };
+};
+
+export default async function SchoolLandingTemplate({ data, sessions }: SchoolProps) {
   const contactParams = buildBookingIntentParams({
     sourcePage: "school-page",
     sessionType: "Graduation Portrait",
     school: data.school,
   });
-  const [matchedTestimonials, pagePhotos] = await Promise.all([
+  const [matchedTestimonials, pagePhotos, relatedPosts] = await Promise.all([
     getContextualTestimonials({ category: "grads", school: data.schoolShort }, 2),
     getSchoolPagePhotos(data.slug),
+    getSchoolRelatedPosts(data.slug, sessions ? 4 : 3),
   ]);
   // Hero: the curated pool hero, else the optional static image in data.ts.
   const heroPhoto: PagePhoto | null = pagePhotos.hero ?? (data.heroImage
@@ -128,10 +139,6 @@ export default async function SchoolLandingTemplate({ data }: { data: SchoolLand
   const isSchoolSpecific = schoolProof.length > 0;
   const testimonials = isSchoolSpecific ? schoolProof : matchedTestimonials;
 
-  // Recent journal sessions for this campus. Reuses the same matcher that builds
-  // the in-article link on /blog/[slug], so the campus↔post links stay symmetric.
-  const relatedPosts = await getSchoolRelatedPosts(data.slug);
-
   return (
     <main className="school-page">
       <ContentEventBeacon contentType="school_page" contentId={data.slug} />
@@ -146,6 +153,7 @@ export default async function SchoolLandingTemplate({ data }: { data: SchoolLand
         serviceType: "Graduation photography",
         areaServed: [data.city, "San Francisco Bay Area"],
         image: heroPhoto?.image_url,
+        offers: sessions?.offers,
       })} />
       <JsonLd data={buildBreadcrumbJsonLd([
         { name: "Home", path: "/" },
@@ -160,6 +168,7 @@ export default async function SchoolLandingTemplate({ data }: { data: SchoolLand
         spotsHref={`${data.canonicalPath}/spots`}
         tagline={data.heroTagline}
         contactHref={`/contact?${contactParams}`}
+        pricingHref={sessions?.pricingHref}
         photo={heroPhoto}
       />
       <SchoolGallery
@@ -169,13 +178,13 @@ export default async function SchoolLandingTemplate({ data }: { data: SchoolLand
         matchedCount={pagePhotos.matchedCount}
       />
 
-      <SchoolLandingDetails
+      {sessions ? <sessions.Details posts={relatedPosts} /> : <SchoolLandingDetails
         schoolShort={data.schoolShort}
         slug={data.slug}
         bodyIntro={data.bodyIntro}
         sessionNote={data.sessionNote}
         spots={data.spots}
-      />
+      />}
 
       {/* Per-campus depth: best time / light, campus-tuned wardrobe, and a
           campus FAQ (with FAQPage schema). One strong page beats thin per-topic
@@ -211,7 +220,7 @@ export default async function SchoolLandingTemplate({ data }: { data: SchoolLand
       <SchoolClusterLinks
         slug={data.slug}
         schoolShort={data.schoolShort}
-        relatedPosts={relatedPosts}
+        relatedPosts={sessions ? [] : relatedPosts}
       />
 
       {/* ── CTA ───────────────────────────────────────────────────────────────── */}
