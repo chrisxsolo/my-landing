@@ -57,6 +57,20 @@ a.button { background: var(--draft-ink); color: var(--draft-white); }
 .steps h3 { font-size: clamp(27px,2.7vw,40px); margin-top: 18px; line-height: 1.05; }
 .steps h3 span { font-family: var(--font-dm-sans), sans-serif; font-size: .45em; vertical-align: middle; }
 .steps p { max-width: 32ch; }
+.planning { display: grid; grid-template-columns: 2fr 3fr; gap: clamp(32px, 5vw, 80px); border-top: 1px solid var(--draft-line); }
+.planning h2 { margin-bottom: 12px; text-wrap: balance; }
+.planning details { border-bottom: 1px solid var(--draft-line); }
+.planning summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 22px; cursor: pointer; list-style: none; font-size: clamp(18px, 1.45vw, 23px); line-height: 1.35; font-weight: 500; scroll-margin-top: 104px; }
+.planning summary::-webkit-details-marker { display: none; }
+.planning summary::after { content: ""; flex: 0 0 10px; height: 10px; margin-right: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.planning details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.planning summary:hover { color: var(--draft-copy); }
+.planning details:first-child summary { padding-top: 8px; }
+.planning p { max-width: 68ch; color: var(--draft-copy); font-size: 16px; line-height: 1.65; text-wrap: pretty; }
+.planning p + p { margin-top: 12px; }
+.planning p:last-child { padding-bottom: 24px; }
+.planning p a { color: var(--draft-ink); text-decoration: underline; text-underline-offset: 4px; }
+.planning p a:hover { text-decoration-thickness: 2px; }
 .closing { display: grid; grid-template-columns: 3fr 4fr; align-items: center; background: color-mix(in srgb,var(--draft-line) 32%,var(--draft-paper)); }
 .closingPhoto { position: relative; grid-column: 2; grid-row: 1; height: clamp(350px,34vw,540px); overflow: hidden; }
 .closingContent { grid-column: 1; grid-row: 1; padding: clamp(24px,3.5vw,56px); }
@@ -70,6 +84,8 @@ a.button { background: var(--draft-ink); color: var(--draft-white); }
   .workPhoto { aspect-ratio: 1.4; }
 }
 @media (max-width: 760px) {
+  .planning { grid-template-columns: 1fr; gap: 16px; }
+  .planning h2 { margin-bottom: 4px; }
   .hero { padding-top: 38px; }
   .heroContent h1 { text-wrap: balance; font-size: clamp(48px,8.6vw,65px); }
   .hero, .section, .closing { width: calc(100% - 32px); }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import JsonLd from "@/app/components/JsonLd";
 import { siteGraph } from "@/lib/seo/schema";
-import { About, Closing, Hero, Process, RecentWork, Sessions } from "@/app/components/public-site/Sections";
+import { About, Closing, Hero, PlanningQuestions, Process, RecentWork, Sessions } from "@/app/components/public-site/Sections";
 import { getHomepagePhotos } from "@/app/components/public-site/homepagePhotos";
 
 export const revalidate = 3600;
@@ -36,6 +36,6 @@ export default async function ProfessionalHomePage() {
   return <main className="editorial-home">
     <JsonLd data={siteGraph(photos.hero.src)} />
     <Hero photos={photos} /><Sessions photos={photos} /><RecentWork photos={photos} featured={featured} />
-    <About portrait={portrait} /><Process /><Closing image={closing} />
+    <About portrait={portrait} /><Process /><PlanningQuestions /><Closing image={closing} />
   </main>;
 }

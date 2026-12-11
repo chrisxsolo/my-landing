@@ -3,7 +3,7 @@ import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { ABOUT_PORTRAIT_ALT, ABOUT_PORTRAIT_SRC } from "@/lib/aboutFacts";
 import { INSTAGRAM_URL } from "@/lib/footerLinks";
-import { PRICING_CATALOG } from "@/lib/pricingCatalog";
+import { formatFee, PRICING_CATALOG } from "@/lib/pricingCatalog";
 import defaults from "./photos.json";
 import type { FeaturedSession } from "@/lib/homepageData";
 import HeroActions from "./HeroActions";
@@ -143,6 +143,36 @@ export function Process() {
       <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none"><path d={path} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       <h3><span>0{index + 1}.</span> {name}</h3><p>{copy}</p>
     </li>)}</ol>
+  </section>;
+}
+
+export function PlanningQuestions() {
+  const { packages: { mini, standard }, groupRatesPerPerson } = PRICING_CATALOG.graduation;
+  return <section id="planning" className={`${styles.section} ${styles.planning}`} aria-labelledby="planning-title">
+    <div>
+      <h2 id="planning-title">Before you book</h2>
+      <Link prefetch={false} className={styles.textLink} href="/faq">All session questions <Arrow /></Link>
+    </div>
+    <div>
+      <details open>
+        <summary>How much do graduation photos cost?</summary>
+        <p>For one graduate, a {mini.durationMinutes}-minute mini is {formatFee(mini.price)} and a {standard.durationMinutes}-minute session is {formatFee(standard.price)}. I’d pick the mini for cap and gown photos at one favorite spot. If you want to walk across campus and stop at a few landmarks, I’d choose the longer session.</p>
+        <p>Graduating with a friend? A session for two is {formatFee(groupRatesPerPerson[2])} per person. Travel outside San Francisco may cost extra. <Link prefetch={false} href="/pricing/grads">Compare graduation photo prices and group rates</Link>.</p>
+      </details>
+      <details>
+        <summary>Where should we take UC Berkeley grad photos?</summary>
+        <p>I like to start at Sather Gate and finish at Doe Library near sunset. If the Campanile is a must, we can make room for it along the way. A weekday earlier in the season usually means less time waiting at the gate.</p>
+        <p>See <Link prefetch={false} href="/grads/uc-berkeley">recent Berkeley grad photos</Link> or <Link prefetch={false} href="/grads/uc-berkeley/spots">map out your campus stops</Link>.</p>
+      </details>
+      <details>
+        <summary>When’s the best time for a Palace of Fine Arts photo shoot?</summary>
+        <p>For couples, I love the last hour before sunset, when light slips between the columns. We can walk along the lagoon for a wide view of the rotunda, then step under the arches for closer portraits. See how the light changes in my <Link prefetch={false} href="/couples-guide/locations/palace-of-fine-arts">Palace of Fine Arts couples guide</Link>.</p>
+      </details>
+      <details>
+        <summary>What if sunset is too late for my kids?</summary>
+        <p>Tell me when your kids are happiest. We can plan around naps and find soft shade earlier in the day. The <Link prefetch={false} href="/family-guide/locations/palace-of-fine-arts">Palace of Fine Arts family guide</Link> shows one of my favorite options for a stroller, with paved paths by the water and shade under the columns.</p>
+      </details>
+    </div>
   </section>;
 }
 
