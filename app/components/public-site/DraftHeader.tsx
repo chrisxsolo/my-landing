@@ -35,11 +35,12 @@ const designNav: NavConfig = {
 function GuideMenu({ onNavigate, group }: { onNavigate: () => void; group: NavGroup }) {
   const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const close = (event: PointerEvent) => {
+    // Collapsing an in-flow group on pointerdown moves the next link under the finger.
+    const close = (event: MouseEvent) => {
       if (details.current && !details.current.contains(event.target as Node)) details.current.open = false;
     };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    document.addEventListener("click", close, true);
+    return () => document.removeEventListener("click", close, true);
   }, []);
   return (
     <details ref={details} className={styles.guideMenu} onKeyDown={(event) => {
