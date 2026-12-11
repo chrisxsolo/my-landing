@@ -1,7 +1,7 @@
 // Authoritative server-side image verification (spec §4.2 step 4). Computes its
 // OWN SHA-256 and validates the bytes with sharp; browser-declared metadata is
 // never trusted. limitInputPixels protects against decompression bombs.
-import sharp from "sharp";
+import sharp, { type Metadata } from "sharp";
 import { createHash } from "node:crypto";
 import {
   MAX_UPLOAD_BYTES, MAX_IMAGE_PIXELS, ALLOWED_UPLOAD_MIME,
@@ -49,7 +49,7 @@ export async function verifyImageBuffer(buffer: Buffer, opts: VerifyOptions = {}
   // without a full decode, so a file with a valid header but truncated body can
   // pass here and only fail at derivative-generation decode time (acceptable —
   // nothing public is created from these bytes until publish, spec §4.3).
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     meta = await sharp(buffer, { limitInputPixels: maxPixels }).metadata();
   } catch (err) {
