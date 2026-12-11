@@ -1,6 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { C } from "@/lib/colors";
+import { T } from "../invoices/editorTheme";
+import { InvoiceLightTheme } from "../invoices/InvoiceWorkspace";
 import { Button, Dialog, inputClass, inputStyle } from "../invoices/ui";
 import { runBulkAction, type BulkAction, type BulkResult } from "./runBulkAction";
 import type { BulkSelection } from "./useBulkSelection";
@@ -29,6 +31,7 @@ interface Props<Row extends { id: string }> {
 
 export function BulkToolbar<Row extends { id: string }>(props: Props<Row>) {
   const { selection, label, onChanged, showToast } = props;
+  const light = useContext(InvoiceLightTheme);
   const [job, setJob] = useState<Job<Row> | null>(null);
   const [result, setResult] = useState<{ outcome: BulkResult; labels: Map<string, string>; action: string } | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -51,7 +54,7 @@ export function BulkToolbar<Row extends { id: string }>(props: Props<Row>) {
       setJob(null);
     }
   }
-  return <div className="space-y-3 px-4 py-3" style={{ background: C.p1_08 }}>
+  return <div className="space-y-3 px-4 py-3" style={light ? { background: C.p1_08 } : { background: T.inset, color: T.ink }}>
     <SelectionControls {...props} onAction={action => setJob({ action, rows: [...selection.selected] })} />
     {selection.busy && job && <p role="status" aria-live="polite">Processing {progress.done} of {progress.total}… Keep this tab open.</p>}
     {result && <div role="status" className="text-sm">
@@ -96,6 +99,7 @@ function BulkConfirmation<Row extends { id: string }>({ job, label, busy, progre
 }
 
 function SelectionControls<Row extends { id: string }>({ noun, visibleCount, selection, actions, onAction }: Props<Row> & { onAction: (action: BulkAction<Row>) => void }) {
+  const light = useContext(InvoiceLightTheme);
   return <>
     <div className="flex flex-wrap items-center gap-2" aria-label={`${noun} bulk actions`}>
       <SelectionCheckbox label={`Select all ${visibleCount} visible ${noun}`} checked={visibleCount > 0 && selection.selected.length === visibleCount}
@@ -108,11 +112,11 @@ function SelectionControls<Row extends { id: string }>({ noun, visibleCount, sel
           const count = selection.selected.filter(action.eligible).length;
           return <button key={action.id} type="button" disabled={selection.busy || !count}
             className="rounded-lg border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
-            style={action.danger ? { color: C.danger, background: C.dangerBg } : undefined}
+            style={light ? (action.danger ? { color: C.danger, background: C.dangerBg } : undefined) : { color: action.danger ? T.red : T.ink, background: action.danger ? T.redBg : T.inset, borderColor: T.borderStrong }}
             onClick={() => onAction(action)}>{action.label} ({count})</button>;
         })}
       </>}
     </div>
-    <p className="text-xs opacity-75">Select all applies only to the {visibleCount} visible {noun}. Changing filters clears the selection.</p>
+    <p className={light ? "text-xs opacity-75" : "text-xs"} style={light ? undefined : { color: T.inkSoft }}>Select all applies only to the {visibleCount} visible {noun}. Changing filters clears the selection.</p>
   </>;
 }

@@ -122,13 +122,13 @@ export default function LocationsTab({ showToast }: Props) {
   return (
     <div className="space-y-6">
       <div className={card}>
-        <div className="h-[3px]" style={{ background: C.grad90_23 }} />
+        <div className="h-[3px]" style={{ background: C.grad90_23, color: C.admin.actionText }} />
         <div className="p-6">
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-base font-black text-slate-900">{editingSpot ? `Editing: ${editingSpot.name}` : "Add New Location Spot"}</h2>
             {editingSpot && <button onClick={cancelEditSpot} className="text-xs font-bold text-slate-400 px-3 py-1.5 rounded-lg bg-slate-100">Cancel edit</button>}
           </div>
-          {editingSpot && <div className="mb-4 px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.p2_08, color: C.p2, border: `1px solid ${C.p2_18}` }}>✏️ Editing existing spot — changes will overwrite.</div>}
+          {editingSpot && <div className="mb-4 px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.p2_08, color: C.admin.pink, border: `1px solid ${C.p2_18}` }}>✏️ Editing existing spot — changes will overwrite.</div>}
 
           <div className="mb-4">
             <label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Photo</label>
@@ -141,12 +141,12 @@ export default function LocationsTab({ showToast }: Props) {
             ) : (
               <button onClick={() => spotFileRef.current?.click()} className="w-full h-44 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-colors" style={{ borderColor: C.p2_18, background: C.p2_06 }}>
                 <span className="text-3xl">📷</span>
-                <span className="text-xs font-bold" style={{ color: C.p2 }}>Tap to upload photo</span>
+                <span className="text-xs font-bold" style={{ color: C.admin.pink }}>Tap to upload photo</span>
                 <span className="text-xs text-slate-400">JPG, PNG, HEIC — works from phone camera roll</span>
               </button>
             )}
             <input ref={spotFileRef} type="file" accept="image/*" className="hidden" onChange={onSpotImg} />
-            <button type="button" onClick={() => setPickerOpen(true)} className="mt-2 text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p2_08, color: C.p2 }}>
+            <button type="button" onClick={() => setPickerOpen(true)} className="mt-2 text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p2_08, color: C.admin.pink }}>
               Choose existing photo
             </button>
             {pickedUrl && <span className="ml-2 text-xs text-slate-400">Content Engine photo selected — save to apply.</span>}
@@ -167,7 +167,7 @@ export default function LocationsTab({ showToast }: Props) {
               </div>
             </div>
             <div><label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-1.5">Order #</label><input className={inp} type="number" placeholder="e.g. 3" value={spotForm.order} onChange={e => setSpotForm(f => ({ ...f, order: e.target.value }))} /></div>
-            <button onClick={saveSpot} disabled={spotSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95 mt-2" style={{ background: C.grad23, opacity: spotSaving ? 0.7 : 1 }}>
+            <button onClick={saveSpot} disabled={spotSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95 mt-2" style={{ background: C.grad23, color: C.admin.actionText, opacity: spotSaving ? 0.7 : 1 }}>
               {spotSaving ? "Saving…" : editingSpot ? "Update Location ✓" : "Save Location →"}
             </button>
           </div>
@@ -181,7 +181,7 @@ export default function LocationsTab({ showToast }: Props) {
           return (
             <div key={school.id}>
               <div className="flex items-center gap-2 mb-3">
-                <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.p2 }}>{school.short}</p>
+                <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.admin.pink }}>{school.short}</p>
                 <span className="text-xs font-bold text-slate-400">({schoolSpots.length} spots)</span>
               </div>
               {GUIDE_SYNCED_CAMPUS_SPOTS[school.id] && (
@@ -201,7 +201,7 @@ export default function LocationsTab({ showToast }: Props) {
                             <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">{spot.description}</p>
                           </div>
                           <div className="flex gap-2 flex-shrink-0">
-                            {editingSpot?.id !== spot.id && <button onClick={() => startEditSpot(spot)} className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p2_08, color: C.p2 }}>Edit</button>}
+                            {editingSpot?.id !== spot.id && <button onClick={() => startEditSpot(spot)} className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p2_08, color: C.admin.pink }}>Edit</button>}
                             {spotDeleteConfirm === spot.id ? (
                               <div className="flex gap-1.5">
                                 <button onClick={() => deleteSpot(spot.id)} className="text-xs font-bold text-white px-2.5 py-1.5 rounded-lg" style={{ background: "#be123c" }}>Delete</button>

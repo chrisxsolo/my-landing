@@ -214,7 +214,7 @@ export default function ChatTab() {
           onClick={startNewChat}
           disabled={loading}
           className="px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-40"
-          style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", color: "#fff" }}>
+          style={{ background: C.admin.action, color: C.admin.actionText }}>
           + New Chat
         </button>
       </div>
@@ -235,12 +235,12 @@ export default function ChatTab() {
                   onClick={() => switchConversation(c)}
                   className="text-left text-xs px-3 py-2 rounded-xl border transition-colors"
                   style={{
-                    borderColor: c.id === activeId ? "#6366f1" : "rgba(0,0,0,0.07)",
-                    background: c.id === activeId ? "rgba(99,102,241,0.07)" : "#fff",
-                    color: c.id === activeId ? "#4f46e5" : "#475569",
+                    borderColor: c.id === activeId ? C.admin.violet : C.admin.borderStrong,
+                    background: c.id === activeId ? "rgba(99,102,241,0.07)" : C.admin.panelSolid,
+                    color: c.id === activeId ? C.admin.violet : C.admin.inkSoft,
                   }}>
                   <span className="truncate block">{c.title}</span>
-                  <span className="opacity-40">
+                  <span style={{ color: C.admin.inkFaint }}>
                     {new Date(c.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </span>
                 </button>
@@ -282,7 +282,7 @@ export default function ChatTab() {
                       key={s}
                       onClick={() => send(s)}
                       className="text-left text-xs px-3 py-2 rounded-xl border transition-colors hover:border-indigo-200 hover:bg-indigo-50"
-                      style={{ borderColor: "rgba(0,0,0,0.08)", color: "#475569" }}>
+                      style={{ borderColor: "rgba(0,0,0,0.08)", color: C.admin.inkSoft }}>
                       {s}
                     </button>
                   ))}
@@ -295,8 +295,8 @@ export default function ChatTab() {
                 <div
                   className="max-w-[82%] px-3 py-2.5 rounded-xl text-sm leading-relaxed whitespace-pre-wrap"
                   style={m.role === "user"
-                    ? { background: C.grad12, color: "#fff" }
-                    : { background: "rgba(99,102,241,0.07)", color: "#1e1b4b", border: "1px solid rgba(99,102,241,0.12)" }}>
+                    ? { background: C.grad12, color: C.admin.actionText }
+                    : { background: "rgba(99,102,241,0.07)", color: C.admin.ink, border: "1px solid rgba(99,102,241,0.12)" }}>
                   {m.content || <span className="opacity-50 animate-pulse">Thinking…</span>}
                 </div>
               </div>
@@ -311,7 +311,7 @@ export default function ChatTab() {
             <button
               onClick={startNewChat}
               className="text-xs font-bold px-4 py-2 rounded-xl"
-              style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", color: "#fff" }}>
+              style={{ background: C.admin.action, color: C.admin.actionText }}>
               + Start New Chat
             </button>
           </div>
@@ -328,7 +328,7 @@ export default function ChatTab() {
               className="flex-1 text-sm px-3 py-2.5 rounded-xl outline-none disabled:opacity-50 resize-none overflow-hidden"
               style={{
                 border: `1px solid ${C.p1_20}`,
-                background: "#fff",
+                background: C.admin.panelSolid,
                 fontFamily: "inherit",
                 maxHeight: "120px",
                 lineHeight: "1.5",
@@ -343,7 +343,7 @@ export default function ChatTab() {
               onClick={() => send()}
               disabled={!input.trim() || loading}
               className="text-xs font-bold px-4 py-2.5 rounded-xl disabled:opacity-30 flex-shrink-0 self-end"
-              style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", color: "#fff" }}>
+              style={{ background: C.admin.action, color: C.admin.actionText }}>
               Send
             </button>
           </div>

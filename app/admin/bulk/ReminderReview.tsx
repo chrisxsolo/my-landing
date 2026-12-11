@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { C } from "@/lib/colors";
+import { T } from "../invoices/editorTheme";
 import { isRecentReminder, MAX_REMINDER_BATCH, RECENT_REMINDER_DAYS, type ReminderDocumentType, type ReminderPreview } from "@/lib/admin/reminderTypes";
 import { Button, Dialog } from "../invoices/ui";
 import type { BulkSelection } from "./useBulkSelection";
@@ -58,8 +58,8 @@ export function ReminderReview<Row extends { id: string }>({ type, selection, el
         {previews.map(item => <article key={item.id} className="rounded-lg border p-3">
           <p className="font-semibold">{item.label} · To: {item.to}</p>
           <p className="text-sm">Subject: {item.subject}</p>
-          {item.lastSentAt && <p className="text-xs" style={{ color: isRecentReminder(item.lastSentAt) ? C.p3 : C.muted }}>Last reminder: {new Date(item.lastSentAt).toLocaleString()}{isRecentReminder(item.lastSentAt) && " · Recent"}</p>}
-          {!!item.problems.length && <p className="text-sm" style={{ color: C.danger }}>Excluded: {item.problems.join(" ")}</p>}
+          {item.lastSentAt && <p className="text-xs" style={{ color: isRecentReminder(item.lastSentAt) ? T.amber : T.inkSoft }}>Last reminder: {new Date(item.lastSentAt).toLocaleString()}{isRecentReminder(item.lastSentAt) && " · Recent"}</p>}
+          {!!item.problems.length && <p className="text-sm" style={{ color: T.red }}>Excluded: {item.problems.join(" ")}</p>}
           <p className="my-3 whitespace-pre-wrap text-sm">{item.message}</p>
           <details className="mb-2"><summary className="cursor-pointer text-xs">Plain-text email preview</summary><pre className="mt-2 whitespace-pre-wrap break-words text-xs">{item.text}</pre></details>
           <details><summary className="cursor-pointer text-xs">Full email preview</summary><iframe title={`${item.label} email preview`} sandbox="" srcDoc={item.html} className="mt-2 h-80 w-full rounded bg-white" /></details>

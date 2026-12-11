@@ -19,7 +19,7 @@ export const galleryTheme = {
 export type Toast = (message: string, success?: boolean) => void;
 export function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className={`${s.shell} ${controls.controls}`} style={galleryTheme}>
+    <div data-admin-theme="light" className={`${s.shell} ${controls.controls}`} style={galleryTheme}>
       {children}
     </div>
   );

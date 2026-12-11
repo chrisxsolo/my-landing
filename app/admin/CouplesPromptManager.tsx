@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import {
   COUPLES_PROMPT_CATEGORIES,
   type AdminCouplesPosingPrompt,
@@ -186,7 +187,7 @@ export default function CouplesPromptManager({
         <div className="p-4 md:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: C.proAccent }}>
+              <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: T.green }}>
                 {editing ? `Editing prompt ${editing.number}` : "Prompt library"}
               </p>
               <h2 className="mt-1 text-xl font-black text-slate-950">
@@ -257,7 +258,7 @@ export default function CouplesPromptManager({
             <article key={prompt.id} className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: C.proAccent }}>Prompt {prompt.number} · {prompt.category}</p>
+                  <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: T.green }}>Prompt {prompt.number} · {prompt.category}</p>
                   <h3 className="mt-1 text-lg font-black text-slate-950">{prompt.title}</h3>
                   <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{prompt.instructions}</p>
                   {prompt.variation && (
@@ -265,7 +266,7 @@ export default function CouplesPromptManager({
                   )}
                   <p className="mt-2 text-xs font-bold text-slate-400">{prompt.is_published ? "Published" : "Photographer only"} · Order {prompt.display_order}</p>
                 </div>
-                <button type="button" onClick={() => startEditing(prompt)} className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-black" style={{ background: C.proAccentSoft, color: C.proAccent }}>Edit</button>
+                <button type="button" onClick={() => startEditing(prompt)} className="min-h-11 shrink-0 rounded-xl px-3 text-sm font-black" style={{ background: C.proAccentSoft, color: T.green }}>Edit</button>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <button type="button" disabled={saving} onClick={() => move(prompt, -1)} className="min-h-11 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">↑ Earlier</button>

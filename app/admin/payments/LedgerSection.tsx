@@ -136,8 +136,7 @@ export default function LedgerSection({ loading, rows, periodLabel, issues, onRe
                 onClick={() => setExpanded(isOpen ? null : p.id)}
                 style={{
                   background: isVoided ? "rgba(248,113,113,0.05)" : isRefunded ? "rgba(251,146,60,0.06)" : REV.panel,
-                  border: `1px solid ${isVoided ? "rgba(248,113,113,0.18)" : isRefunded ? "rgba(251,146,60,0.2)" : REV.panelBorder}`,
-                  opacity: isVoided ? 0.55 : 1,
+                  border: `1px solid ${isVoided ? "rgba(248,113,113,0.18)" : isRefunded ? "rgba(251,146,60,0.2)" : REV.panelBorder}`
                 }}>
                 <div className="flex items-start gap-3">
                   <div aria-hidden className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-black flex-shrink-0 mt-0.5"

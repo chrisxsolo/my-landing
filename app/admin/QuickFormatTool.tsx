@@ -82,13 +82,13 @@ export default function QuickFormatTool({ clients = [] }: Props) {
 
   return (
     <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white">
-      <div className="h-[3px]" style={{ background: C.grad12 }} />
+      <div className="h-[3px]" style={{ background: C.grad12, color: C.admin.actionText }} />
       <div className="p-5 space-y-4">
 
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.p1 }}>Quick Format</p>
+            <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.admin.violet }}>Quick Format</p>
             <p className="text-[11px] text-slate-400 mt-0.5">Paste rough notes or voice-to-text — AI polishes it instantly.</p>
           </div>
           {(rawText || result) && (
@@ -109,7 +109,7 @@ export default function QuickFormatTool({ clients = [] }: Props) {
                 onClick={() => setChannel(ch)}
                 className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all"
                 style={active
-                  ? { background: C.grad12, color: "#fff" }
+                  ? { background: C.grad12, color: C.admin.actionText }
                   : { background: "rgba(148,163,184,0.08)", color: "#94a3b8", border: "1px solid rgba(148,163,184,0.15)" }
                 }
               >
@@ -161,7 +161,7 @@ export default function QuickFormatTool({ clients = [] }: Props) {
           onClick={polish}
           disabled={loading || !rawText.trim()}
           className="w-full py-2.5 rounded-xl text-sm font-bold text-white transition-all disabled:opacity-50"
-          style={{ background: C.grad12 }}
+          style={{ background: C.grad12, color: C.admin.actionText }}
         >
           {loading ? "Polishing…" : "✨ AI Polish"}
         </button>
@@ -180,7 +180,7 @@ export default function QuickFormatTool({ clients = [] }: Props) {
                 className="text-[11px] font-bold px-3 py-1 rounded-lg transition-all"
                 style={copied
                   ? { background: "rgba(16,185,129,0.12)", color: "#10b981" }
-                  : { background: C.p1_08, color: C.p1 }
+                  : { background: C.p1_08, color: C.admin.violet }
                 }
               >
                 {copied ? "✓ Copied!" : "Copy"}

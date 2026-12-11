@@ -46,13 +46,13 @@ function SessionTypeEditor({id,value,onSave,onCancel}:{id:number;value:string;on
       <input
         autoFocus
         className="text-xs font-semibold px-2 py-0.5 rounded-lg border outline-none"
-        style={{borderColor:C.p1_20,background:C.p1_04,color:"#334155",fontFamily:"inherit",width:"160px"}}
+        style={{borderColor:C.p1_20,background:C.p1_04,color:T.ink,fontFamily:"inherit",width:"160px"}}
         value={v}
         onChange={e=>setV(e.target.value)}
         onKeyDown={e=>{if(e.key==="Escape")onCancel();}}
         placeholder="e.g. Grad Portraits"
       />
-      <button type="submit" className="text-[10px] font-black px-2 py-0.5 rounded-lg text-white" style={{background:C.grad12}}>✓</button>
+      <button type="submit" className="text-[10px] font-black px-2 py-0.5 rounded-lg text-white" style={{background: C.grad12, color: C.admin.actionText}}>✓</button>
       <button type="button" onClick={onCancel} className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
     </form>
   );
@@ -1599,7 +1599,7 @@ function AdminDashboard() {
 
   if(!authed){
     return(
-      <div className="min-h-screen flex items-center justify-center px-6 font-sans" style={{backgroundColor:T.page,backgroundImage:T.canvasGlow}}>
+      <div data-admin-theme="dark" className="min-h-screen flex items-center justify-center px-6 font-sans" style={{backgroundColor:T.page,backgroundImage:T.canvasGlow}}>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap"/>
         <style>{`@keyframes adm-safelight { 0%,100% { opacity: 0.85; } 50% { opacity: 0.45; } }`}</style>
         <div className="fixed top-0 left-0 right-0 h-[2px]" style={{background:`linear-gradient(90deg, transparent, ${T.action}, transparent)`,animation:"adm-safelight 5s ease-in-out infinite"}} aria-hidden="true"/>
@@ -1611,7 +1611,7 @@ function AdminDashboard() {
           </div>
           <div className="rounded-2xl p-8" style={{background:T.panel,border:`1px solid ${T.border}`,boxShadow:T.shadowHover}}>
             <label className="block text-[10px] font-bold tracking-[0.2em] uppercase mb-2" style={{color:T.inkFaint,fontFamily:T.mono}}>Password</label>
-            <input type="password" value={pw} onChange={e=>{setPw(e.target.value);setPwErr(false);}}
+            <input type="password" aria-invalid={pwErr} value={pw} onChange={e=>{setPw(e.target.value);setPwErr(false);}}
               onKeyDown={e=>{if(e.key==="Enter")login(pw).then(ok=>{if(!ok)setPwErr(true);});}}
               placeholder="Enter password" autoFocus
               className="w-full px-3 py-2.5 rounded-xl text-sm font-medium outline-none transition-colors mb-4"
@@ -1628,7 +1628,7 @@ function AdminDashboard() {
   }
 
   return(
-    <div className="min-h-screen font-sans" style={{backgroundColor:T.page,backgroundImage:T.canvasGlow,backgroundAttachment:"fixed"}}>
+    <div data-admin-theme="dark" className="min-h-screen font-sans" style={{backgroundColor:T.page,backgroundImage:T.canvasGlow,backgroundAttachment:"fixed"}}>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap"/>
       <style>{`
         @keyframes adm-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -1637,54 +1637,8 @@ function AdminDashboard() {
         .adm-pop { animation: adm-pop 0.18s cubic-bezier(0.22,1,0.36,1) both; }
         @keyframes adm-safelight { 0%,100% { opacity: 0.85; } 50% { opacity: 0.45; } }
         .adm-grain { position: fixed; inset: 0; pointer-events: none; z-index: 90; opacity: 0.04; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-        ::selection { background: rgba(232,160,76,0.35); }
         @media (prefers-reduced-motion: reduce) { .adm-rise, .adm-pop { animation-duration: 0.01ms; } }
 
-        /* ── Legacy dark layer ──────────────────────────────────────────────
-           The website/tools tabs were built on light Tailwind utilities.
-           Rather than hand-editing ~5k lines, remap those utilities to the
-           Darkroom palette inside the .admx content scope. New surfaces use
-           T tokens inline and are unaffected. */
-        .admx .bg-white { background-color: ${T.panelSolid} !important; }
-        .admx .bg-slate-50 { background-color: rgba(255,255,255,0.04) !important; }
-        .admx .bg-slate-100 { background-color: rgba(255,255,255,0.08) !important; }
-        .admx .bg-slate-200 { background-color: rgba(255,255,255,0.12) !important; }
-        .admx .bg-emerald-50, .admx .bg-emerald-100, .admx .bg-green-50, .admx .bg-green-100 { background-color: ${T.greenBg} !important; }
-        .admx .bg-amber-50, .admx .bg-amber-100, .admx .bg-yellow-50, .admx .bg-orange-50 { background-color: ${T.amberBg} !important; }
-        .admx .bg-violet-50, .admx .bg-violet-100, .admx .bg-purple-50, .admx .bg-indigo-50 { background-color: ${T.violetBg} !important; }
-        .admx .bg-red-50, .admx .bg-rose-50 { background-color: ${T.redBg} !important; }
-        .admx .bg-blue-50, .admx .bg-sky-50 { background-color: ${T.blueBg} !important; }
-        .admx .text-emerald-800, .admx .text-emerald-900, .admx .text-green-700, .admx .text-green-800 { color: ${T.green} !important; }
-        .admx .text-indigo-600, .admx .text-indigo-700, .admx .text-purple-600, .admx .text-purple-700 { color: ${T.violet} !important; }
-        .admx .text-blue-600, .admx .text-blue-700, .admx .text-sky-600 { color: ${T.blue} !important; }
-        .admx .text-orange-600, .admx .text-yellow-700 { color: ${T.amber} !important; }
-        .admx .border-emerald-200, .admx .border-emerald-300, .admx .border-green-200 { border-color: ${T.greenBorder} !important; }
-        .admx .border-violet-200, .admx .border-violet-100, .admx .border-indigo-200, .admx .border-purple-200 { border-color: ${T.violetBorder} !important; }
-        .admx .border-amber-200, .admx .border-yellow-200 { border-color: ${T.amberBorder} !important; }
-        .admx .text-slate-950, .admx .text-slate-900, .admx .text-slate-800, .admx .text-black { color: ${T.ink} !important; }
-        .admx .text-slate-700, .admx .text-slate-600, .admx .text-slate-500 { color: ${T.inkSoft} !important; }
-        .admx .text-slate-400, .admx .text-slate-300 { color: ${T.inkFaint} !important; }
-        .admx .text-emerald-700, .admx .text-emerald-600 { color: ${T.green} !important; }
-        .admx .text-amber-700, .admx .text-amber-600 { color: ${T.amber} !important; }
-        .admx .text-red-600, .admx .text-red-500 { color: ${T.red} !important; }
-        .admx .text-violet-600, .admx .text-violet-700 { color: ${T.violet} !important; }
-        .admx .border-slate-50, .admx .border-slate-100, .admx .border-slate-200, .admx .border-slate-300, .admx .border-white { border-color: ${T.border} !important; }
-        .admx .border-emerald-400 { border-color: ${T.greenBorder} !important; }
-        .admx .border-red-200 { border-color: ${T.redBorder} !important; }
-        .admx .hover\\:bg-slate-50:hover, .admx .hover\\:bg-slate-100:hover, .admx .hover\\:bg-slate-200:hover { background-color: rgba(255,255,255,0.08) !important; }
-        .admx .hover\\:bg-red-50:hover { background-color: ${T.redBg} !important; }
-        .admx .hover\\:bg-indigo-50:hover { background-color: ${T.violetBg} !important; }
-        .admx .hover\\:text-slate-700:hover, .admx .hover\\:text-slate-600:hover { color: ${T.ink} !important; }
-        .admx .shadow-xl, .admx .shadow-lg, .admx .shadow-md, .admx .shadow-sm, .admx .shadow { box-shadow: ${T.shadow} !important; }
-        .admx input, .admx select, .admx textarea { color-scheme: dark; }
-        .admx ::placeholder { color: rgba(184,178,168,0.45) !important; }
-        .admx [style*="background:white"], .admx [style*="background: white"],
-        .admx [style*="background:#fff"], .admx [style*="background: #fff"],
-        .admx [style*="background-color:white"], .admx [style*="background-color: white"],
-        .admx [style*="background:rgba(255,255,255,0.8"], .admx [style*="background: rgba(255,255,255,0.8"],
-        .admx [style*="background:rgba(255,255,255,0.9"], .admx [style*="background: rgba(255,255,255,0.9"] {
-          background-color: ${T.panelSolid} !important; background-image: none !important;
-        }
       `}</style>
       <div className="adm-grain" aria-hidden="true"/>
       <CommandPalette
@@ -2471,7 +2425,7 @@ function AdminDashboard() {
                   <h2 className="text-base font-black text-slate-900">{editingPortfolioImage?`Editing: ${editingPortfolioImage.title}`:"Add Single Image"}</h2>
                   {editingPortfolioImage&&<button onClick={cancelEditPortfolioImage} className="text-xs font-bold text-slate-400 px-3 py-1.5 rounded-lg bg-slate-100">Cancel edit</button>}
                 </div>
-                {editingPortfolioImage&&<div className="mb-4 px-3 py-2 rounded-xl text-xs font-bold" style={{background:C.p1_08,color:C.p1,border:`1px solid ${C.p1_20}`}}>✏️ Editing professional portfolio image.</div>}
+                {editingPortfolioImage&&<div className="mb-4 px-3 py-2 rounded-xl text-xs font-bold" style={{background:C.p1_08,color: C.admin.violet,border:`1px solid ${C.p1_20}`}}>✏️ Editing professional portfolio image.</div>}
                 <div className="mb-4">
                   <label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Photo</label>
                   {portfolioPreview?(
@@ -2505,11 +2459,11 @@ function AdminDashboard() {
 
             {/* ── Batch upload ── */}
             <div className={card}>
-              <div className="h-[3px]" style={{background:C.grad12}}/>
+              <div className="h-[3px]" style={{background: C.grad12, color: C.admin.actionText}}/>
               <div className="p-6">
                 <div className="flex items-center justify-between mb-2">
                   <h2 className="text-base font-black text-slate-900">Batch Upload</h2>
-                  <button onClick={()=>batchFileRef.current?.click()} className="text-xs font-bold px-4 py-2 rounded-xl text-white" style={{background:C.grad12}}>+ Add photos</button>
+                  <button onClick={()=>batchFileRef.current?.click()} className="text-xs font-bold px-4 py-2 rounded-xl text-white" style={{background: C.grad12, color: C.admin.actionText}}>+ Add photos</button>
                 </div>
                 <p className="text-xs text-slate-400 mb-4">Check the photos you want (Shift-click to select a range), then apply category and location together in one tap — or delete the selected ones if you added them by mistake. Location is optional and helps SEO later. Duplicate photos already in the queue or your library are skipped automatically. You can also edit each photo individually.</p>
                 <input ref={batchFileRef} type="file" accept="image/*" multiple className="hidden" onChange={onBatchFiles}/>
@@ -2540,7 +2494,7 @@ function AdminDashboard() {
                         <span className="text-xs font-bold text-slate-500 w-16">Location</span>
                         <input list="batch-location-options" value={bulkLocation} onChange={e=>setBulkLocation(e.target.value)} placeholder="e.g. Crissy Field (optional)" className="flex-1 min-w-[120px] px-2 py-1 rounded-lg text-xs font-medium text-slate-800 outline-none border border-slate-200 bg-white"/>
                       </div>
-                      <button onClick={applyBulkTags} className="w-full text-xs font-bold px-3 py-1.5 rounded-lg text-white" style={{background:C.grad12}}>
+                      <button onClick={applyBulkTags} className="w-full text-xs font-bold px-3 py-1.5 rounded-lg text-white" style={{background: C.grad12, color: C.admin.actionText}}>
                         Apply category{bulkLocation.trim()?" + location":""} to {batchSelected.size>0?`${batchSelected.size} selected`:"all"}
                       </button>
                     </div>
@@ -2570,14 +2524,14 @@ function AdminDashboard() {
                         </div>
                       ))}
                     </div>
-                    <button onClick={saveBatchImages} disabled={batchSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90" style={{background:C.grad12,opacity:batchSaving?0.7:1}}>
+                    <button onClick={saveBatchImages} disabled={batchSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90" style={{background: C.grad12, color: C.admin.actionText,opacity:batchSaving?0.7:1}}>
                       {batchSaving?`Uploading…`:`Upload ${batchItems.length} image${batchItems.length!==1?"s":""} →`}
                     </button>
                   </>
                 ):(
                   <button onClick={()=>batchFileRef.current?.click()} className="w-full h-32 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2" style={{borderColor:C.p1_20,background:C.p1_04}}>
                     <span className="text-2xl">📁</span>
-                    <span className="text-xs font-bold" style={{color:C.p1}}>Tap to select multiple photos</span>
+                    <span className="text-xs font-bold" style={{color: C.admin.violet}}>Tap to select multiple photos</span>
                     <span className="text-xs text-slate-400">Tag each as Grads or Families before uploading</span>
                   </button>
                 )}
@@ -2586,13 +2540,13 @@ function AdminDashboard() {
 
             {/* ── Import from grad_photos ── */}
             <div className={card}>
-              <div className="h-[3px]" style={{background:C.grad90_23}}/>
+              <div className="h-[3px]" style={{background: C.grad90_23, color: C.admin.actionText}}/>
               <div className="p-6 flex items-center justify-between gap-4 flex-wrap">
                 <div>
                   <h2 className="text-base font-black text-slate-900 mb-1">Import from Grad Photos</h2>
                   <p className="text-xs text-slate-400">Copies any grad_photos not yet in the portfolio (tagged as Grads).</p>
                 </div>
-                <button onClick={importGradPhotos} disabled={importing} className="flex-shrink-0 px-5 py-2.5 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90" style={{background:C.grad90_23,opacity:importing?0.7:1}}>
+                <button onClick={importGradPhotos} disabled={importing} className="flex-shrink-0 px-5 py-2.5 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90" style={{background: C.grad90_23, color: C.admin.actionText,opacity:importing?0.7:1}}>
                   {importing?"Importing…":"Import Grad Photos →"}
                 </button>
               </div>
@@ -2637,7 +2591,7 @@ function AdminDashboard() {
                               </div>
                               <button onClick={openGridBatch}
                                 className="text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors flex-shrink-0"
-                                style={gridBatchOpen?{background:C.ink,color:C.white,borderColor:C.ink}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+                                style={gridBatchOpen?{background:T.action,color:T.actionText,borderColor:T.action}:{background:T.panelSolid,color:T.inkSoft,borderColor:T.borderStrong}}>
                                 {gridBatchOpen?"Cancel":"Select multiple"}
                               </button>
                             </div>
@@ -2666,7 +2620,7 @@ function AdminDashboard() {
                                 )}
                                 <div className="flex items-center gap-2">
                                   <button onClick={applyWorkGridBatch} disabled={gridBatchSaving||gridBatchPick.length===0}
-                                    className="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style={{background:C.grad12,opacity:gridBatchSaving||gridBatchPick.length===0?0.5:1}}>
+                                    className="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style={{background: C.grad12, color: C.admin.actionText,opacity:gridBatchSaving||gridBatchPick.length===0?0.5:1}}>
                                     {gridBatchSaving?"Saving…":`Apply ${gridBatchPick.length} to grid`}
                                   </button>
                                   {gridBatchPick.length>0&&<button onClick={()=>{setGridBatchPick([]);gridBatchAnchorRef.current=null;}} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white text-slate-500 border border-slate-200">Clear</button>}
@@ -2831,7 +2785,7 @@ function AdminDashboard() {
                 </div>
                 <button onClick={toggleSeoBatchMode}
                   className="text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors"
-                  style={seoBatchMode?{background:C.ink,color:C.white,borderColor:C.ink}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+                  style={seoBatchMode?{background:T.action,color:T.actionText,borderColor:T.action}:{background:T.panelSolid,color:T.inkSoft,borderColor:T.borderStrong}}>
                   {seoBatchMode?"Done selecting":"Select multiple for SEO"}
                 </button>
               </div>
@@ -2843,7 +2797,7 @@ function AdminDashboard() {
                   <div className="flex gap-2">
                     {seoBatchSelected.length>0&&<button onClick={()=>setSeoBatchSelected([])} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white text-slate-500 border border-slate-200">Clear</button>}
                     <button onClick={()=>{if(seoBatchSelected.length===0){showToast("Select at least one photo",false);return;}setSeoBatchOpen(true);}}
-                      className="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style={{background:C.grad12,opacity:seoBatchSelected.length===0?0.5:1}}>
+                      className="text-xs font-bold px-3 py-1.5 rounded-lg text-white" style={{background: C.grad12, color: C.admin.actionText,opacity:seoBatchSelected.length===0?0.5:1}}>
                       Tag {seoBatchSelected.length||""} selected
                     </button>
                   </div>
@@ -2911,7 +2865,7 @@ function AdminDashboard() {
                                   style={image.hero_carousel?{background:T.action,color:T.actionText}:{background:T.inset,color:T.inkSoft}}>
                                   {image.hero_carousel?"★":"☆"}
                                 </button>
-                                {isGradImage&&<button onClick={()=>startPortfolioSeo(image)} className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{background:C.p3_10,color:C.ink}}>SEO</button>}
+                                {isGradImage&&<button onClick={()=>startPortfolioSeo(image)} className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{background:C.p3_10,color:T.ink}}>SEO</button>}
                                 {editingPortfolioImage?.id!==image.id&&<button onClick={()=>startEditPortfolioImage(image)} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">Edit</button>}
                                 {portfolioDeleteConfirm===image.id?(
                                   <div className="flex gap-1.5">
@@ -3135,7 +3089,7 @@ function AdminDashboard() {
                         style={active
                           ?{background:T.action,color:T.actionText}
                           :{background:T.panel,color:T.inkSoft,border:`1px solid ${T.border}`}}>
-                        {c.label} <span style={{color:active?"rgba(255,255,255,0.65)":T.inkFaint}}>{c.count}</span>
+                        {c.label} <span style={{color:active?T.actionText:T.inkFaint}}>{c.count}</span>
                       </button>
                     );
                   })}
@@ -4190,12 +4144,12 @@ function AdminDashboard() {
                   {(["all","unset","portfolio"] as const).map(f=>(
                     <button key={f} onClick={()=>setLibraryFilter(f)}
                       className="px-3 py-1.5 rounded-full text-xs font-black transition-colors"
-                      style={libraryFilter===f?{background:C.grad12,color:"#fff"}:{background:C.p1_08,color:C.p1}}>
+                      style={libraryFilter===f?{background: C.grad12, color: C.admin.actionText}:{background:C.p1_08,color: C.admin.violet}}>
                       {f==="all"?"All":f==="portfolio"?"In Portfolio":"Not in Portfolio"}
                       {" "}({f==="all"?libraryImages.length:f==="portfolio"?libraryImages.filter(x=>x.in_portfolio).length:libraryImages.filter(x=>!x.in_portfolio).length})
                     </button>
                   ))}
-                  <button onClick={fetchLibraryImages} className="px-3 py-1.5 rounded-full text-xs font-black" style={{background:C.p1_08,color:C.p1}}>↻ Refresh</button>
+                  <button onClick={fetchLibraryImages} className="px-3 py-1.5 rounded-full text-xs font-black" style={{background:C.p1_08,color: C.admin.violet}}>↻ Refresh</button>
                 </div>
               </div>
 
@@ -4206,7 +4160,7 @@ function AdminDashboard() {
                   <button onClick={()=>libraryUploadRef.current?.click()}
                     className="w-full flex flex-col items-center justify-center gap-2 py-6 text-center">
                     <span className="text-3xl">📷</span>
-                    <span className="font-black text-sm" style={{color:C.p1}}>Upload photos</span>
+                    <span className="font-black text-sm" style={{color: C.admin.violet}}>Upload photos</span>
                     <span className="text-xs text-slate-400">Tap to choose from your camera roll or take a new photo</span>
                   </button>
                 ):(
@@ -4221,12 +4175,12 @@ function AdminDashboard() {
                       ))}
                       <button onClick={()=>libraryUploadRef.current?.click()}
                         className="aspect-square rounded-xl border-2 border-dashed flex items-center justify-center text-2xl"
-                        style={{borderColor:C.p1_25,color:C.p1}}>+</button>
+                        style={{borderColor:C.p1_25,color: C.admin.violet}}>+</button>
                     </div>
                     <div className="flex gap-2">
                       <button onClick={uploadLibraryFiles} disabled={libraryUploading}
                         className="flex-1 py-2.5 rounded-xl text-sm font-black text-white disabled:opacity-60"
-                        style={{background:C.grad12}}>
+                        style={{background: C.grad12, color: C.admin.actionText}}>
                         {libraryUploading?`Uploading…`:`Save ${libraryUploadPreviews.length} photo${libraryUploadPreviews.length>1?"s":""} to library`}
                       </button>
                       <button onClick={()=>setLibraryUploadPreviews([])} disabled={libraryUploading}
@@ -4271,13 +4225,13 @@ function AdminDashboard() {
                           <p className="text-white text-[10px] font-bold leading-tight truncate">{img.title}</p>
                           <p className="text-white/60 text-[9px] font-semibold uppercase tracking-wide">{img.source_role} · {img.source_post_slug??""}</p>
                           {alreadyInPortfolio?(
-                            <span className="text-[10px] font-black px-2 py-1 rounded-lg text-center" style={{background:C.p1_25,color:"#fff"}}>✓ In Portfolio</span>
+                            <span className="text-[10px] font-black px-2 py-1 rounded-lg text-center" style={{background:T.panelSolid,color:T.ink}}>✓ In Portfolio</span>
                           ):(
                             <button
                               onClick={()=>pushLibraryImageToPortfolio(img)}
                               disabled={isPushing}
                               className="text-[10px] font-black px-2 py-1 rounded-lg text-white text-center disabled:opacity-60"
-                              style={{background:C.grad12}}>
+                              style={{background: C.grad12, color: C.admin.actionText}}>
                               {isPushing?"Adding…":"Add to Portfolio"}
                             </button>
                           )}

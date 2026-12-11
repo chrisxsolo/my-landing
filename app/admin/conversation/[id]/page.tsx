@@ -1259,7 +1259,7 @@ export default function ConversationPage() {
   const initials   = inquiry.name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
 
   return (
-    <div className="min-h-screen relative conv-shell" style={{ background: T.page, backgroundImage: T.canvasGlow }}>
+    <div data-admin-theme="dark" className="min-h-screen relative conv-shell" style={{ background: T.page, backgroundImage: T.canvasGlow }}>
       <link rel="stylesheet" href={FONTS_HREF} />
       <ConvStyles />
 
@@ -1279,7 +1279,7 @@ export default function ConversationPage() {
         <div className="h-5 w-px flex-shrink-0" style={{ background: T.borderStrong }} />
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
           <div className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black flex-shrink-0"
-            style={{ background: CONV.gradClient, color: "#fff" }}>
+            style={{ background: CONV.gradClient, color: T.actionText }}>
             {initials}
           </div>
           <div className="min-w-0">

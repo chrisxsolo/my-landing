@@ -5,6 +5,8 @@
 // Every page imports from here — nothing else needs to change.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { adminColors } from "./adminColors";
+
 const p1 = "#9d6fe8"   // ← violet  — EDIT THIS
 const p2 = "#e879a0"   // ← pink    — EDIT THIS
 const p3 = "#fbbf24"   // ← amber   — EDIT THIS
@@ -27,6 +29,7 @@ const r2 = "232,121,160"
 const r3 = "251,191,36"
 
 export const C = {
+  admin: adminColors,
   invoiceEditor: {
     page: white, ink: "#151515", body: "#444444", muted: "#767676", border: "#e6e6e6",
     row: "#f5f6f6", accent: "#16b89f", accentText: "#008a76", avatar: "#f6ecee",

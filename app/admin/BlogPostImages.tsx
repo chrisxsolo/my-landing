@@ -34,7 +34,7 @@ function CoverPickerRow({ gallery, mode, busy, onPick, onCancel }: {
   const [selected, setSelected] = useState<string | null>(null);
   return (
     <div className="rounded-xl p-3 space-y-2" style={{ background: C.p1_04, border: `1.5px dashed ${C.p1_20}` }}>
-      <p className="text-xs font-bold" style={{ color: C.p1 }}>
+      <p className="text-xs font-bold" style={{ color: C.admin.violet }}>
         {mode === "remove" ? "Pick the photo that replaces the cover (the current cover leaves the post)." : "Pick the new cover (the current cover moves into the gallery)."}
       </p>
       {gallery.length === 0 ? (
@@ -139,7 +139,7 @@ export default function BlogPostImages({ postId, showToast, onChanged }: Props) 
     <div className="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Published images ({tiles.length}) — what the page renders</p>
-        <a href={`/blog/${inventory.slug}`} target="_blank" rel="noreferrer" className="text-xs font-bold" style={{ color: C.p1 }}>Open live page ↗</a>
+        <a href={`/blog/${inventory.slug}`} target="_blank" rel="noreferrer" className="text-xs font-bold" style={{ color: C.admin.violet }}>Open live page ↗</a>
       </div>
       {inventory.engine && (
         <p className="text-xs text-slate-500">Published by the Content Engine — the engine workspace manages this post too.</p>

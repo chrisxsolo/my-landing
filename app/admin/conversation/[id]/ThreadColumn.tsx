@@ -48,7 +48,7 @@ export default function ThreadColumn({
             onClick={() => onToggleMessage(msg.id)}
             className="w-full flex items-start gap-3 p-4 text-left hover:bg-white/[0.03] transition-colors">
             <div className="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-black flex-shrink-0 mt-0.5"
-              style={msg.isMe ? { background: CONV.gradMe, color: T.actionText } : { background: CONV.gradClient, color: "#fff" }}>
+              style={msg.isMe ? { background: CONV.gradMe, color: T.actionText } : { background: CONV.gradClient, color: T.actionText }}>
               {msg.fromName.charAt(0).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
@@ -77,7 +77,7 @@ export default function ThreadColumn({
                   {body ? stripQuotes(body) : msg.snippet}
                 </pre>
               )}
-              <p className="text-[10px] mt-3" style={{ color: T.inkFaint, opacity: 0.8, fontFamily: T.mono }}>{msg.subject} · {msg.date}</p>
+              <p className="text-[10px] mt-3" style={{ color: T.inkFaint, fontFamily: T.mono }}>{msg.subject} · {msg.date}</p>
             </div>
           )}
         </div>

@@ -44,7 +44,7 @@ export default function LearnPanel(p: Props) {
             {p.factualEdits.map((edit, i) => (
               <p key={i} className="text-[11px] leading-snug" style={{ color: T.inkFaint }}>{edit}</p>
             ))}
-            <p className="text-[10px] pt-0.5" style={{ color: T.inkFaint, opacity: 0.8 }}>
+            <p className="text-[10px] pt-0.5" style={{ color: T.inkFaint }}>
               Not saved as rules. A changed date or price belongs to this client, not to your writing style.
             </p>
           </div>

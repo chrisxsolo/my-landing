@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import { uploadImage } from "@/lib/uploadImage";
 import { GRAD_SCHOOL_OPTIONS, GRAD_LOCATION_OPTIONS, GRAD_SESSION_OPTIONS } from "@/lib/portfolioSeoDescription";
 import { metadataWarnings } from "@/lib/seo/metadataChecks";
@@ -319,14 +320,14 @@ export default function BlogTab({ showToast }: Props) {
   return (
     <div className="space-y-6">
       <div className={card}>
-        <div className="h-[3px]" style={{ background: C.grad }} />
+        <div className="h-[3px]" style={{ background: C.grad, color: C.admin.actionText }} />
         <div className="p-6">
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-base font-black text-slate-900">{editingPost ? `Editing: ${editingPost.title}` : editingDraft ? `Editing draft: ${editingDraft.title || "Untitled"}` : "New Blog Post"}</h2>
             {(editingPost || editingDraft) && <button onClick={cancelEditPost} className="text-xs font-bold text-slate-400 px-3 py-1.5 rounded-lg bg-slate-100 min-h-[44px]">Cancel edit</button>}
           </div>
-          {editingPost && <div className="mb-4 px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.p1_08, color: C.p1, border: `1px solid ${C.p1_20}` }}>✏️ Editing existing post.</div>}
-          {editingDraft && <div className="mb-4 px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.p1_08, color: C.p1, border: `1px solid ${C.p1_20}` }}>📝 Editing a private draft — nothing is public until you schedule or publish it.</div>}
+          {editingPost && <div className="mb-4 px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.p1_08, color: C.admin.violet, border: `1px solid ${C.p1_20}` }}>✏️ Editing existing post.</div>}
+          {editingDraft && <div className="mb-4 px-3 py-2 rounded-xl text-xs font-bold" style={{ background: C.p1_08, color: C.admin.violet, border: `1px solid ${C.p1_20}` }}>📝 Editing a private draft — nothing is public until you schedule or publish it.</div>}
 
           <AiPhotoDropZone files={aiDropFiles} previews={aiDropPreviews} dragging={aiDropDragging} setDragging={setAiDropDragging}
             onFiles={onAiDropFiles} onRemove={removeAiDropFile} onClear={() => { setAiDropFiles([]); setAiDropPreviews([]); }}
@@ -334,7 +335,7 @@ export default function BlogTab({ showToast }: Props) {
 
           {/* Journal paste */}
           <div className="mb-4 rounded-xl p-4" style={{ background: C.p1_04, border: `1.5px dashed ${C.p1_20}` }}>
-            <label className="block text-xs font-bold uppercase tracking-widest mb-1.5" style={{ color: C.p1 }}>Paste Entry</label>
+            <label className="block text-xs font-bold uppercase tracking-widest mb-1.5" style={{ color: C.admin.violet }}>Paste Entry</label>
             <p className="text-xs text-slate-400 mb-2">Paste your raw entry — first line becomes the title, date line sets the date, the rest becomes the body.</p>
             <textarea className={ta} rows={5} placeholder={"Golden Hour at SJSU — Mia's Grad Shoot\nMay 7, 2025 · 3:45 PM\n\nThe light was absolutely perfect that evening..."} value={journalDraft} onChange={e => onJournalDraftChange(e.target.value)} />
             {journalDraft && <button onClick={() => setJournalDraft("")} className="mt-1.5 text-xs font-bold text-slate-400 underline">Clear</button>}
@@ -354,7 +355,7 @@ export default function BlogTab({ showToast }: Props) {
                 className="w-full h-40 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 cursor-pointer"
                 style={{ borderColor: coverDragging ? C.p1 : C.p1_20, background: coverDragging ? C.p1_08 : C.p1_04 }}>
                 <span className="text-3xl">🖼️</span>
-                <span className="text-xs font-bold" style={{ color: C.p1 }}>{coverDragging ? "Drop it" : "Tap or drag cover photo"}</span>
+                <span className="text-xs font-bold" style={{ color: C.admin.violet }}>{coverDragging ? "Drop it" : "Tap or drag cover photo"}</span>
                 <span className="text-xs text-slate-400">JPG, PNG, HEIC</span>
               </div>
             )}
@@ -379,7 +380,7 @@ export default function BlogTab({ showToast }: Props) {
 
             {/* SEO */}
             <div className="rounded-xl p-4 space-y-3" style={{ background: C.p1_04, border: `1.5px dashed ${C.p1_20}` }}>
-              <label className="block text-xs font-bold uppercase tracking-widest" style={{ color: C.p1 }}>SEO</label>
+              <label className="block text-xs font-bold uppercase tracking-widest" style={{ color: C.admin.violet }}>SEO</label>
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="block text-xs font-bold uppercase tracking-widest text-slate-400">Meta description</span>
@@ -388,7 +389,7 @@ export default function BlogTab({ showToast }: Props) {
                 <textarea className={ta} rows={2} placeholder="One or two sentences that show under the title in Google. If blank, the post body is used." value={postForm.meta_description} onChange={e => setPostForm(f => ({ ...f, meta_description: e.target.value }))} />
                 {/* Search-snippet advice only; long copy still saves. */}
                 {metadataWarnings({ title: postForm.title, description: postForm.meta_description }).map(warning => (
-                  <p key={warning} className="text-xs mt-1.5" style={{ color: C.p2 }}>{warning}</p>
+                  <p key={warning} className="text-xs mt-1.5" style={{ color: C.admin.pink }}>{warning}</p>
                 ))}
               </div>
               <div>
@@ -399,7 +400,7 @@ export default function BlogTab({ showToast }: Props) {
                     return (
                       <button key={kw} type="button" onClick={() => toggleKeyword(kw)}
                         className="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
-                        style={active ? { background: C.p1, color: C.white, borderColor: C.p1 } : { background: C.white, color: C.inkSoft, borderColor: C.borderSubtle }}>
+                        style={active ? { background: T.action, color: T.actionText, borderColor: C.p1 } : { background: T.panelSolid, color: T.inkSoft, borderColor: T.borderStrong }}>
                         {kw}
                       </button>
                     );
@@ -426,7 +427,7 @@ export default function BlogTab({ showToast }: Props) {
                 <div onClick={() => extraFileRef.current?.click()} className="aspect-square rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-1 cursor-pointer"
                   style={{ borderColor: extraDragging ? C.p2 : C.p2_18, background: extraDragging ? C.p2_06 : "transparent" }}>
                   <span className="text-xl">+</span>
-                  <span className="text-[10px] font-bold" style={{ color: C.p2 }}>{extraDragging ? "Drop" : "Add photos"}</span>
+                  <span className="text-[10px] font-bold" style={{ color: C.admin.pink }}>{extraDragging ? "Drop" : "Add photos"}</span>
                 </div>
               </div>
               <input ref={extraFileRef} type="file" accept="image/*" multiple className="hidden" onChange={onExtraImgs} />
@@ -434,19 +435,19 @@ export default function BlogTab({ showToast }: Props) {
             </div>
 
             {editingPost ? (
-              <button onClick={savePost} disabled={postSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95 mt-2" style={{ background: C.grad, opacity: postSaving ? 0.7 : 1 }}>
+              <button onClick={savePost} disabled={postSaving} className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95 mt-2" style={{ background: C.grad, color: C.admin.actionText, opacity: postSaving ? 0.7 : 1 }}>
                 {postSaving ? "Saving…" : "Update Post ✓"}
               </button>
             ) : (
               <div className="space-y-3 mt-2">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <button onClick={saveDraftAndClose} disabled={postSaving} className="py-3 rounded-xl font-bold text-sm min-h-[44px] transition-all hover:opacity-90 active:scale-95" style={{ background: C.p1_08, color: C.p1, opacity: postSaving ? 0.7 : 1 }}>
+                  <button onClick={saveDraftAndClose} disabled={postSaving} className="py-3 rounded-xl font-bold text-sm min-h-[44px] transition-all hover:opacity-90 active:scale-95" style={{ background: C.p1_08, color: C.admin.violet, opacity: postSaving ? 0.7 : 1 }}>
                     {postSaving ? "Saving…" : "Save draft"}
                   </button>
-                  <button onClick={async () => { if (scheduleOpen) { await scheduleDraft(); } else { setScheduleWhen(emptyScheduleDraft()); setScheduleOpen(true); } }} disabled={postSaving} aria-expanded={scheduleOpen} className="py-3 rounded-xl font-bold text-sm min-h-[44px] transition-all hover:opacity-90 active:scale-95" style={{ background: C.p2_08, color: C.p2, opacity: postSaving ? 0.7 : 1 }}>
+                  <button onClick={async () => { if (scheduleOpen) { await scheduleDraft(); } else { setScheduleWhen(emptyScheduleDraft()); setScheduleOpen(true); } }} disabled={postSaving} aria-expanded={scheduleOpen} className="py-3 rounded-xl font-bold text-sm min-h-[44px] transition-all hover:opacity-90 active:scale-95" style={{ background: C.p2_08, color: C.admin.pink, opacity: postSaving ? 0.7 : 1 }}>
                     {scheduleOpen ? "Confirm schedule" : "Schedule…"}
                   </button>
-                  <button onClick={savePost} disabled={postSaving} className="py-3 rounded-xl font-bold text-sm text-white min-h-[44px] transition-all hover:opacity-90 active:scale-95" style={{ background: C.grad, opacity: postSaving ? 0.7 : 1 }}>
+                  <button onClick={savePost} disabled={postSaving} className="py-3 rounded-xl font-bold text-sm text-white min-h-[44px] transition-all hover:opacity-90 active:scale-95" style={{ background: C.grad, color: C.admin.actionText, opacity: postSaving ? 0.7 : 1 }}>
                     {postSaving ? "Publishing…" : "Publish now →"}
                   </button>
                 </div>

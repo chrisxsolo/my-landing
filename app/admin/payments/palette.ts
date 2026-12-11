@@ -1,3 +1,5 @@
+import { C } from "@/lib/colors";
+
 // Visual tokens for the Revenue command center — now matched to the admin
 // "Darkroom" theme: warm near-black canvas, charcoal glass panels, bright
 // chemical-bath accents. Single source for the whole dashboard; no hex values
@@ -16,7 +18,7 @@ export const REV = {
   panel: "rgba(255,255,255,0.045)",
   panelHover: "rgba(255,255,255,0.08)",
   panelBorder: "rgba(255,255,255,0.10)",
-  panelBorderStrong: "rgba(255,255,255,0.18)",
+  panelBorderStrong: C.admin.controlBorder,
   inset: "rgba(255,255,255,0.06)",
   shadow: "0 8px 28px rgba(0,0,0,0.4)",
   // Opaque overlay surfaces (tooltips, drawers, sticky bar)
@@ -26,9 +28,10 @@ export const REV = {
   optionBg: "#1c191d",
 
   // Type (warm paper-white ramp)
-  text: "#f2efe9",
-  textSoft: "#b8b2a8",
-  textFaint: "#75706a",
+  actionText: C.admin.actionText,
+  text: C.admin.ink,
+  textSoft: C.admin.inkSoft,
+  textFaint: C.admin.inkFaint,
 
   // Semantics (brightened for contrast on the dark canvas)
   accent: "#6fc296", // collected / positive
@@ -45,7 +48,7 @@ export const REV = {
   redBg: "rgba(224,133,133,0.13)",
   blue: "#85aede",
   blueBg: "rgba(133,174,222,0.13)",
-  neutral: "#9a958e",
+  neutral: C.admin.inkFaint,
   neutralBg: "rgba(255,255,255,0.08)",
 } as const;
 
@@ -55,7 +58,7 @@ export const METHOD_META: Record<string, { label: string; color: string; bg: str
   PayPal: { label: "PayPal", color: "#6aaede", bg: "rgba(106,174,222,0.13)" },
   "Cash App": { label: "Cash App", color: "#6fc296", bg: "rgba(111,194,150,0.14)" },
   Pixieset: { label: "Pixieset", color: "#9aa0f0", bg: "rgba(154,160,240,0.13)" },
-  other: { label: "Other", color: "#9a958e", bg: "rgba(255,255,255,0.08)" },
+  other: { label: "Other", color: C.admin.inkFaint, bg: "rgba(255,255,255,0.08)" },
 };
 
 export const SERVICE_COLORS: Record<string, string> = {

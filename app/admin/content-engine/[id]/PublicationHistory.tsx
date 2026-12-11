@@ -65,7 +65,7 @@ export default function PublicationHistory({ published, onChanged, viewCounts }:
             item.content_type === "journal_post" ? 1 : 0
           ];
           return (
-            <div key={item.id} style={{ opacity: takenDown ? 0.55 : 1 }}>
+            <div key={item.id}>
               <div style={{
                 display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13,
               }}>

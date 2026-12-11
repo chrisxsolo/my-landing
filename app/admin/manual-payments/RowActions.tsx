@@ -91,7 +91,7 @@ export default function RowActions({ row, payments, onSaved, onError, onVoided }
         </button>
         <button onClick={() => markPaid("full")} disabled={(paid1 && paid2) || isBusy} className={btn}
           title="Record the full total as paid"
-          style={{ background: REV.accent, color: "#fff" }}>
+          style={{ background: REV.accent, color: REV.actionText }}>
           {busy === "full" ? "…" : "Full"}
         </button>
       </div>

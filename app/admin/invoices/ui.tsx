@@ -56,7 +56,7 @@ export function Button({ kind = "ghost", small = false, className = "", ...props
 export function Panel({ children, className = "", tone }: { children: ReactNode; className?: string; tone?: Tone }) {
   return (
     <section className={`rounded-2xl p-4 md:p-5 ${className}`}
-      style={{ background: T.panel, border: `1px solid ${tone ? TONES[tone].border : T.border}`, boxShadow: T.shadow }}>
+      style={{ color: T.ink, background: T.panel, border: `1px solid ${tone ? TONES[tone].border : T.border}`, boxShadow: T.shadow }}>
       {children}
     </section>
   );
@@ -180,7 +180,7 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
   // On the body, not in place: the admin's animated content area keeps a
   // transform, which would pin a fixed overlay to the page instead of the screen.
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-4" data-invoice-theme={light ? "light" : undefined} style={{ ...(light ? editorPaperStyle : {}), background: T.scrim, color: T.ink }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div data-admin-theme={light ? "light" : "dark"} className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-4" data-invoice-theme={light ? "light" : undefined} style={{ ...(light ? editorPaperStyle : {}), background: T.scrim, color: T.ink }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
         className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl p-5 outline-none sm:rounded-2xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
         style={{ background: T.panelSolid, border: `1px solid ${T.borderStrong}`, boxShadow: T.shadowHover }}>

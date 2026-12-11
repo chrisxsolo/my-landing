@@ -2,6 +2,7 @@
 
 import { Dispatch, SetStateAction } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import {
   GRAD_LOCATION_OPTIONS,
   GRAD_SCHOOL_OPTIONS,
@@ -57,7 +58,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
             {GRAD_SCHOOL_OPTIONS.map(school=>(
               <button key={school} onClick={()=>setDraft(d=>({...d,school:d.school===school?null:school}))}
                 className="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
-                style={draft.school===school?{background:C.ink,color:C.white,borderColor:C.ink}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+                style={draft.school===school?{background:T.action,color:T.actionText,borderColor:T.action}:{background: T.panelSolid,color: T.inkSoft,borderColor:T.borderStrong}}>
                 {school}
               </button>
             ))}
@@ -69,7 +70,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
             {GRAD_LOCATION_OPTIONS.map(location=>(
               <button key={location} onClick={()=>setDraft(d=>({...d,location:d.location===location?null:location}))}
                 className="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
-                style={draft.location===location?{background:C.p1,color:C.white,borderColor:C.p1}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+                style={draft.location===location?{background:T.action,color:T.actionText,borderColor:T.action}:{background: T.panelSolid,color: T.inkSoft,borderColor:T.borderStrong}}>
                 {location}
               </button>
             ))}
@@ -81,7 +82,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
             {GRAD_SESSION_OPTIONS.map(session=>(
               <button key={session} onClick={()=>setDraft(d=>({...d,session:d.session===session?null:session}))}
                 className="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
-                style={draft.session===session?{background:C.p2,color:C.white,borderColor:C.p2}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+                style={draft.session===session?{background:T.action,color:T.actionText,borderColor:T.action}:{background: T.panelSolid,color: T.inkSoft,borderColor:T.borderStrong}}>
                 {session}
               </button>
             ))}
@@ -93,7 +94,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
             {GRAD_DEGREE_OPTIONS.map(degree=>(
               <button key={degree} onClick={()=>setDraft(d=>({...d,degree:d.degree===degree?null:degree}))}
                 className="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
-                style={draft.degree===degree?{background:C.p2,color:C.white,borderColor:C.p2}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+                style={draft.degree===degree?{background:T.action,color:T.actionText,borderColor:T.action}:{background: T.panelSolid,color: T.inkSoft,borderColor:T.borderStrong}}>
                 {degree}
               </button>
             ))}
@@ -105,7 +106,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
             {GRAD_YEAR_OPTIONS.map(year=>(
               <button key={year} onClick={()=>setDraft(d=>({...d,year:d.year===year?null:year}))}
                 className="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
-                style={draft.year===year?{background:C.p2,color:C.white,borderColor:C.p2}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+                style={draft.year===year?{background:T.action,color:T.actionText,borderColor:T.action}:{background: T.panelSolid,color: T.inkSoft,borderColor:T.borderStrong}}>
                 {year}
               </button>
             ))}
@@ -117,7 +118,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
             {GRAD_ATTIRE_OPTIONS.map(attire=>(
               <button key={attire} onClick={()=>setDraft(d=>({...d,attire:d.attire===attire?null:attire}))}
                 className="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
-                style={draft.attire===attire?{background:C.p2,color:C.white,borderColor:C.p2}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+                style={draft.attire===attire?{background:T.action,color:T.actionText,borderColor:T.action}:{background: T.panelSolid,color: T.inkSoft,borderColor:T.borderStrong}}>
                 {attire}
               </button>
             ))}
@@ -126,7 +127,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
         <div className="flex flex-wrap gap-2 items-center">
           <button onClick={()=>setDraft(d=>({...d,goldenHour:!d.goldenHour}))}
             className="text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors"
-            style={draft.goldenHour?{background:C.p3,color:C.ink,borderColor:C.p3}:{background:C.white,color:C.inkSoft,borderColor:C.borderSubtle}}>
+            style={draft.goldenHour?{background:T.action,color:T.actionText,borderColor:T.action}:{background: T.panelSolid,color: T.inkSoft,borderColor:T.borderStrong}}>
             {draft.goldenHour?"Golden hour ✓":"Golden hour"}
           </button>
           <div className="flex-1 min-w-[220px] rounded-xl bg-white border border-slate-100 px-3 py-2">
@@ -136,7 +137,7 @@ export default function PortfolioSeoPanel({ draft, setDraft, heading, subheading
         </div>
         <button onClick={onSave} disabled={saving}
           className="w-full py-2.5 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90 active:scale-95"
-          style={{background:C.grad12,opacity:saving?0.7:1}}>
+          style={{background: C.grad12, color: C.admin.actionText,opacity:saving?0.7:1}}>
           {saving?"Saving description…":saveLabel}
         </button>
       </div>

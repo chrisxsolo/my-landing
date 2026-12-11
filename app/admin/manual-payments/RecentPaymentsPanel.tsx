@@ -40,8 +40,7 @@ export default function RecentPaymentsPanel({ payments }: { payments: SavedPayme
               style={{
                 background: REV.panel,
                 border: `1px solid ${REV.panelBorder}`,
-                borderLeft: `3px solid ${voided ? REV.red : meta.color}`,
-                opacity: voided ? 0.55 : 1,
+                borderLeft: `3px solid ${voided ? REV.red : meta.color}`
               }}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import {
   DEFAULT_NAV_CONFIG,
   type NavConfig,
@@ -15,22 +16,22 @@ type Props = { showToast: (msg: string, ok?: boolean) => void };
 const inputStyle: React.CSSProperties = {
   minWidth: 0,
   padding: "7px 10px",
-  border: `1px solid ${C.borderSubtle}`,
+  border: `1px solid ${T.borderStrong}`,
   borderRadius: 8,
-  background: C.white,
-  color: C.ink,
+  background: T.panelSolid,
+  color: T.ink,
   fontSize: 13,
   fontWeight: 600,
 };
-const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: C.muted, marginBottom: 3 };
+const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: T.inkFaint, marginBottom: 3 };
 
 function btn(active = false): React.CSSProperties {
   return {
     padding: "6px 11px",
-    border: `1px solid ${C.borderSubtle}`,
+    border: `1px solid ${T.borderStrong}`,
     borderRadius: 8,
-    background: active ? C.p1_10 : C.white,
-    color: active ? C.ink : C.inkSoft,
+    background: active ? T.insetStrong : T.panelSolid,
+    color: active ? T.ink : T.inkSoft,
     fontSize: 12,
     fontWeight: 700,
     cursor: "pointer",
@@ -75,7 +76,7 @@ export default function NavigationTab({ showToast }: Props) {
   }, []);
 
   if (loading || !config) {
-    return <p style={{ color: C.muted, fontSize: 14, padding: 20 }}>Loading navigation…</p>;
+    return <p style={{ color: T.inkFaint, fontSize: 14, padding: 20 }}>Loading navigation…</p>;
   }
 
   const primary = config.primary;
@@ -129,16 +130,16 @@ export default function NavigationTab({ showToast }: Props) {
   return (
     <div style={{ maxWidth: 720 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 800, color: C.ink, margin: 0 }}>Navigation bar</h2>
+        <h2 style={{ fontSize: 20, fontWeight: 800, color: T.ink, margin: 0 }}>Navigation bar</h2>
         <div style={{ display: "flex", gap: 8 }}>
           <button style={btn()} onClick={() => setConfig(clone(DEFAULT_NAV_CONFIG))}>Reset to default</button>
-          <button style={{ ...btn(), background: C.p1, color: C.white, borderColor: C.p1, opacity: saving ? 0.6 : 1 }}
+          <button style={{ ...btn(), background: T.action, color: T.actionText, borderColor: T.action, opacity: saving ? 0.6 : 1 }}
             disabled={saving} onClick={save}>
             {saving ? "Saving…" : "Save & publish"}
           </button>
         </div>
       </div>
-      <p style={{ color: C.muted, fontSize: 13, margin: "0 0 18px" }}>
+      <p style={{ color: T.inkFaint, fontSize: 13, margin: "0 0 18px" }}>
         Reorder, rename, hide, or relink the items in the top nav. Use a menu for dropdowns.
         Links must be on-site paths starting with “/”. Changes go live after you save.
       </p>
@@ -146,8 +147,8 @@ export default function NavigationTab({ showToast }: Props) {
       <div style={{ display: "grid", gap: 10 }}>
         {primary.map((item, i) => (
           <div key={item.id} style={{
-            border: `1px solid ${C.borderSubtle}`, borderRadius: 12, padding: 12,
-            background: item.visible ? C.surface : C.p1_04,
+            border: `1px solid ${T.borderStrong}`, borderRadius: 12, padding: 12,
+            background: item.visible ? T.panelSolid : C.p1_04,
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -157,18 +158,18 @@ export default function NavigationTab({ showToast }: Props) {
                   disabled={i === primary.length - 1} onClick={() => move(i, 1)} aria-label="Move down">▼</button>
               </div>
               <span style={{
-                fontSize: 11, fontWeight: 800, color: C.muted, textTransform: "uppercase",
+                fontSize: 11, fontWeight: 800, color: T.inkFaint, textTransform: "uppercase",
                 letterSpacing: 0.5, minWidth: 44,
               }}>
                 {item.type === "group" ? "Menu" : "Link"}
               </span>
               <Field label="Label" value={item.label} onChange={(v) => patchItem(item.id, { label: v })} />
-              <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 700, color: C.inkSoft }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 700, color: T.inkSoft }}>
                 <input type="checkbox" checked={item.visible}
                   onChange={(e) => patchItem(item.id, { visible: e.target.checked })} />
                 Shown
               </label>
-              <button style={{ ...btn(), color: C.danger, borderColor: C.danger }}
+              <button style={{ ...btn(), color: T.red, borderColor: C.danger }}
                 onClick={() => removeItem(item.id)}>Remove</button>
             </div>
 
@@ -187,7 +188,7 @@ export default function NavigationTab({ showToast }: Props) {
         <button style={btn()} onClick={addGroup}>+ Add menu</button>
       </div>
 
-      <h3 style={{ fontSize: 15, fontWeight: 800, color: C.ink, margin: "28px 0 10px" }}>Right-side actions</h3>
+      <h3 style={{ fontSize: 15, fontWeight: 800, color: T.ink, margin: "28px 0 10px" }}>Right-side actions</h3>
       <div style={{ display: "grid", gap: 10 }}>
         <ActionEditor title="Client login link" action={config.clientLogin}
           onChange={(patch) => setConfig({ ...config, clientLogin: { ...config.clientLogin, ...patch } })} />
@@ -217,7 +218,7 @@ function GroupEditor({ group, patchGroup }: {
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: C.inkSoft }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: T.inkSoft }}>
         <input type="checkbox" checked={hasHeaderLink}
           onChange={(e) => patchGroup(group.id, (g) => ({ ...g, href: e.target.checked ? "/" : null }))} />
         Menu title is also a clickable link
@@ -227,7 +228,7 @@ function GroupEditor({ group, patchGroup }: {
           onChange={(v) => patchGroup(group.id, (g) => ({ ...g, href: v }))} />
       )}
 
-      <div style={{ borderLeft: `2px solid ${C.borderSubtle}`, paddingLeft: 10, display: "grid", gap: 8 }}>
+      <div style={{ borderLeft: `2px solid ${T.borderStrong}`, paddingLeft: 10, display: "grid", gap: 8 }}>
         {group.children.map((child, i) => (
           <div key={child.id} style={{ display: "flex", alignItems: "flex-end", gap: 6 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -239,7 +240,7 @@ function GroupEditor({ group, patchGroup }: {
             <Field label="Label" value={child.label} onChange={(v) => patchChild(child.id, { label: v })} />
             <Field label="Link (path)" value={child.href} placeholder="/pricing/grads"
               onChange={(v) => patchChild(child.id, { href: v })} />
-            <button style={{ ...btn(), color: C.danger, borderColor: C.danger }}
+            <button style={{ ...btn(), color: T.red, borderColor: C.danger }}
               onClick={() => setChildren(group.children.filter((c) => c.id !== child.id))}>✕</button>
           </div>
         ))}
@@ -262,10 +263,10 @@ function ActionEditor({ title, action, onChange }: {
   onChange: (patch: Partial<{ label: string; href: string; visible: boolean }>) => void;
 }) {
   return (
-    <div style={{ border: `1px solid ${C.borderSubtle}`, borderRadius: 12, padding: 12, background: C.surface }}>
+    <div style={{ border: `1px solid ${T.borderStrong}`, borderRadius: 12, padding: 12, background: T.panelSolid }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 800, color: C.ink }}>{title}</span>
-        <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 700, color: C.inkSoft }}>
+        <span style={{ fontSize: 13, fontWeight: 800, color: T.ink }}>{title}</span>
+        <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 700, color: T.inkSoft }}>
           <input type="checkbox" checked={action.visible}
             onChange={(e) => onChange({ visible: e.target.checked })} />
           Shown

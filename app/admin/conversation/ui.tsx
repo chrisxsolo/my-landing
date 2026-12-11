@@ -16,7 +16,7 @@ export const CONV = {
   barBlur: "saturate(1.4) blur(20px)",
   // Avatar gradients — amber safelight for me, violet for the client
   gradMe: `linear-gradient(135deg, ${T.actionHover}, #c97a2e)`,
-  gradClient: "linear-gradient(135deg, #ab95e0, #7a64b8)",
+  gradClient: `linear-gradient(135deg, ${T.violet}, ${T.blue})`,
   // My outgoing messages carry a faint safelight wash
   meBubble: "rgba(232,160,76,0.07)",
   meBubbleBorder: "rgba(232,160,76,0.22)",
@@ -135,7 +135,6 @@ export function ConvStyles() {
       .conv-input { transition: border-color 0.15s, box-shadow 0.15s; outline: none; color-scheme: dark; }
       .conv-input:focus { border-color: rgba(232,160,76,0.55) !important; box-shadow: 0 0 0 3px rgba(232,160,76,0.14); }
       .conv-shell input, .conv-shell select, .conv-shell textarea { color-scheme: dark; }
-      .conv-shell ::placeholder { color: rgba(184,178,168,0.42); }
       .conv-shell option { background: ${T.panelSolid}; color: ${T.ink}; }
       @media (prefers-reduced-motion: reduce) { .conv-rise { animation: none; } }
     `}</style>

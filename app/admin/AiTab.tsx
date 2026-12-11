@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import AiRulesPanel from "./AiRulesPanel";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -224,14 +225,14 @@ export default function AiTab() {
             onClick={toggleRules}
             className="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors"
             style={showRules
-              ? { background: "rgba(99,102,241,0.1)", color: "#6366f1", borderColor: "rgba(99,102,241,0.3)" }
-              : { background: "#fff", color: "#64748b", borderColor: "rgba(0,0,0,0.08)" }}>
+              ? { background: "rgba(99,102,241,0.1)", color: T.violet, borderColor: "rgba(99,102,241,0.3)" }
+              : { background: T.panelSolid, color: T.inkSoft, borderColor: "rgba(0,0,0,0.08)" }}>
             {showRules ? "Hide rules" : "Rules & usage"}
           </button>
           <button
             onClick={startNewSession}
             className="px-3 py-1.5 rounded-xl text-xs font-bold border"
-            style={{ background: "#fff", color: "#64748b", borderColor: "rgba(0,0,0,0.08)" }}>
+            style={{ background: T.panelSolid, color: T.inkSoft, borderColor: "rgba(0,0,0,0.08)" }}>
             New Session
           </button>
         </div>
@@ -264,8 +265,8 @@ export default function AiTab() {
                 <div
                   className="max-w-[82%] px-3 py-2 rounded-xl text-sm leading-relaxed whitespace-pre-wrap"
                   style={m.role === "user"
-                    ? { background: C.grad12, color: "#fff" }
-                    : { background: "rgba(99,102,241,0.08)", color: "#3730a3", border: "1px solid rgba(99,102,241,0.15)" }}>
+                    ? { background: C.grad12, color: C.admin.actionText }
+                    : { background: "rgba(99,102,241,0.08)", color: T.violet, border: "1px solid rgba(99,102,241,0.15)" }}>
                   {m.content}
                 </div>
               </div>
@@ -273,13 +274,13 @@ export default function AiTab() {
           )}
           {loading && messages[messages.length - 1]?.role === "user" && (
             <div className="flex justify-start">
-              <div className="px-3 py-2 rounded-xl text-sm" style={{ background: "rgba(99,102,241,0.08)", color: "#6366f1" }}>
+              <div className="px-3 py-2 rounded-xl text-sm" style={{ background: "rgba(99,102,241,0.08)", color: T.violet }}>
                 <span className="animate-spin inline-block mr-1">◌</span> Thinking…
               </div>
             </div>
           )}
           {savedRules.length > 0 && (
-            <div className="px-3 py-2 rounded-xl text-xs" style={{ background: "rgba(16,185,129,0.08)", color: "#059669", border: "1px solid rgba(16,185,129,0.2)" }}>
+            <div className="px-3 py-2 rounded-xl text-xs" style={{ background: "rgba(16,185,129,0.08)", color: T.green, border: "1px solid rgba(16,185,129,0.2)" }}>
               ✓ {savedRules.length} rule{savedRules.length > 1 ? "s" : ""} saved — Claude will use {savedRules.length > 1 ? "them" : "it"} in future drafts
               <ul className="mt-1 space-y-0.5 list-none">
                 {savedRules.map((r, i) => <li key={i} className="truncate opacity-80">· {r}</li>)}
@@ -298,13 +299,13 @@ export default function AiTab() {
             placeholder="e.g. Don't add travel fees for South Bay shoots…"
             disabled={loading || sessionLoading}
             className="flex-1 text-sm px-3 py-2.5 rounded-xl outline-none disabled:opacity-50"
-            style={{ border: `1px solid ${C.p1_20}`, background: "#fff", fontFamily: "inherit" }}
+            style={{ border: `1px solid ${C.p1_20}`, background: T.panelSolid, fontFamily: "inherit" }}
           />
           <button
             onClick={send}
             disabled={!input.trim() || loading || sessionLoading}
             className="text-xs font-bold px-4 py-2.5 rounded-xl disabled:opacity-30 flex-shrink-0"
-            style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", color: "#fff" }}>
+            style={{ background: T.action, color: T.actionText }}>
             Send
           </button>
         </div>
@@ -325,14 +326,14 @@ export default function AiTab() {
               onClick={syncToneFromSent}
               disabled={toneLoading}
               className="text-xs font-bold px-3 py-1.5 rounded-xl disabled:opacity-40 flex-shrink-0"
-              style={{ background: "linear-gradient(135deg,#06b6d4,#3b82f6)", color: "#fff" }}>
+              style={{ background: T.action, color: T.actionText }}>
               {toneLoading ? "Analyzing…" : "Sync Now"}
             </button>
           </div>
 
           {toneLoading && (
             <div className="mt-3 flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs"
-              style={{ background: "rgba(6,182,212,0.06)", border: "1px solid rgba(6,182,212,0.2)", color: "#0891b2" }}>
+              style={{ background: "rgba(6,182,212,0.06)", border: "1px solid rgba(6,182,212,0.2)", color: T.blue }}>
               <span className="animate-spin inline-block">◌</span>
               Fetching sent emails and analyzing your writing style…
             </div>
@@ -345,7 +346,7 @@ export default function AiTab() {
               ) : (
                 <div className="px-3 py-2.5 rounded-xl text-xs space-y-1"
                   style={{ background: toneResult.written > 0 ? "rgba(16,185,129,0.06)" : "rgba(99,102,241,0.06)", border: `1px solid ${toneResult.written > 0 ? "rgba(16,185,129,0.2)" : "rgba(99,102,241,0.15)"}` }}>
-                  <p className="font-semibold" style={{ color: toneResult.written > 0 ? "#059669" : "#4338ca" }}>
+                  <p className="font-semibold" style={{ color: toneResult.written > 0 ? T.green : T.violet }}>
                     {toneResult.written > 0
                       ? `✓ ${toneResult.written} new rule${toneResult.written !== 1 ? "s" : ""} saved from ${toneResult.emails_analyzed} emails`
                       : `Analyzed ${toneResult.emails_analyzed} emails — all rules already in vault`}
@@ -378,7 +379,7 @@ export default function AiTab() {
                 onClick={startBatch}
                 disabled={batchLoading}
                 className="text-xs font-bold px-3 py-1.5 rounded-xl disabled:opacity-40"
-                style={{ background: "linear-gradient(135deg,#f59e0b,#f97316)", color: "#fff" }}>
+                style={{ background: T.action, color: T.actionText }}>
                 {batchLoading ? "Generating…" : "Generate Drafts"}
               </button>
             </div>
@@ -393,7 +394,7 @@ export default function AiTab() {
                   onClick={saveDraftsToLocalStorage}
                   disabled={batchSaved}
                   className="text-xs font-bold px-3 py-1 rounded-lg disabled:opacity-50"
-                  style={{ background: "rgba(16,185,129,0.1)", color: "#059669", border: "1px solid rgba(16,185,129,0.2)" }}>
+                  style={{ background: "rgba(16,185,129,0.1)", color: T.green, border: "1px solid rgba(16,185,129,0.2)" }}>
                   {batchSaved ? "Saved to Inquiries ✓" : "Load into Inquiries tab"}
                 </button>
               </div>
@@ -410,7 +411,7 @@ export default function AiTab() {
 
           {/* Feedback message */}
           {batchMsg && (
-            <p className="mt-2 text-xs" style={{ color: batchMsg.includes("Failed") ? "#ef4444" : "#64748b" }}>
+            <p className="mt-2 text-xs" style={{ color: batchMsg.includes("Failed") ? T.red : T.inkSoft }}>
               {batchMsg}
             </p>
           )}

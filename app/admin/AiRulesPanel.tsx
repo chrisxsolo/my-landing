@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 
 type Rule = {
   id: string;
@@ -177,7 +178,7 @@ export default function AiRulesPanel() {
 
             {usage.budget.message && (
               <p className="text-xs font-semibold"
-                style={{ color: usage.budget.state === "over" ? "#dc2626" : "#b45309" }}>
+                style={{ color: usage.budget.state === "over" ? T.red : T.amber }}>
                 {usage.budget.message}
               </p>
             )}
@@ -185,7 +186,7 @@ export default function AiRulesPanel() {
               <p className="text-xs text-slate-400">{usage.summary.failures} failed request{usage.summary.failures === 1 ? "" : "s"} this month.</p>
             )}
             {usage.config.unpricedModel && (
-              <p className="text-xs font-semibold" style={{ color: "#dc2626" }}>
+              <p className="text-xs font-semibold" style={{ color: T.red }}>
                 {usage.config.model} is not in the rate card, so spend for it cannot be estimated.
               </p>
             )}
@@ -209,7 +210,7 @@ export default function AiRulesPanel() {
             </div>
             <button onClick={load} disabled={loading}
               className="text-xs font-bold px-2 py-1 rounded-lg border disabled:opacity-40"
-              style={{ borderColor: C.p1_20, color: C.p1 }}>
+              style={{ borderColor: C.p1_20, color: C.admin.violet }}>
               {loading ? "Refreshing…" : "Refresh"}
             </button>
           </div>
@@ -236,12 +237,12 @@ export default function AiRulesPanel() {
                     <div className="flex gap-1.5 flex-shrink-0">
                       <button onClick={() => act(rule.id, "approve")} disabled={busyId === rule.id}
                         className="text-[11px] font-bold px-2.5 py-1 rounded-lg disabled:opacity-40"
-                        style={{ background: "rgba(16,185,129,0.12)", color: "#047857" }}>
+                        style={{ background: "rgba(16,185,129,0.12)", color: T.green }}>
                         Approve
                       </button>
                       <button onClick={() => act(rule.id, "reject")} disabled={busyId === rule.id}
                         className="text-[11px] font-bold px-2.5 py-1 rounded-lg disabled:opacity-40"
-                        style={{ background: "rgba(0,0,0,0.04)", color: "#64748b" }}>
+                        style={{ background: "rgba(0,0,0,0.04)", color: T.inkSoft }}>
                         Reject
                       </button>
                     </div>
@@ -250,7 +251,7 @@ export default function AiRulesPanel() {
                   {conflicts[rule.id]?.length > 0 && (
                     <div className="rounded-lg p-2.5 space-y-1.5"
                       style={{ background: "rgba(239,68,68,0.07)", border: "1px solid rgba(239,68,68,0.2)" }}>
-                      <p className="text-[10px] font-bold uppercase tracking-wide" style={{ color: "#dc2626" }}>
+                      <p className="text-[10px] font-bold uppercase tracking-wide" style={{ color: T.red }}>
                         Contradicts a rule already in use
                       </p>
                       {conflicts[rule.id].map(conflict => (
@@ -262,7 +263,7 @@ export default function AiRulesPanel() {
                         onClick={() => act(rule.id, "approve", conflicts[rule.id].map(c => c.id))}
                         disabled={busyId === rule.id}
                         className="text-[11px] font-bold px-2.5 py-1 rounded-lg disabled:opacity-40"
-                        style={{ background: "rgba(16,185,129,0.12)", color: "#047857" }}>
+                        style={{ background: "rgba(16,185,129,0.12)", color: T.green }}>
                         Approve this and retire the old one
                       </button>
                     </div>
@@ -295,7 +296,7 @@ export default function AiRulesPanel() {
             <ul className="space-y-1.5">
               {approved.map(rule => (
                 <li key={rule.id} className="flex items-start gap-2">
-                  <span className="mt-1 flex-shrink-0 text-[10px]" style={{ color: C.p1 }}>●</span>
+                  <span className="mt-1 flex-shrink-0 text-[10px]" style={{ color: C.admin.violet }}>●</span>
                   <div className="flex-1 min-w-0">
                     <span className="text-xs leading-snug text-slate-600">{rule.rule}</span>
                     {rule.category !== "style" && (
@@ -304,7 +305,7 @@ export default function AiRulesPanel() {
                   </div>
                   <button onClick={() => act(rule.id, "reject")} disabled={busyId === rule.id}
                     className="text-[10px] font-bold px-2 py-0.5 rounded-md flex-shrink-0 disabled:opacity-40"
-                    style={{ background: "rgba(0,0,0,0.04)", color: "#94a3b8" }}>
+                    style={{ background: "rgba(0,0,0,0.04)", color: T.inkFaint }}>
                     Retire
                   </button>
                 </li>
@@ -327,7 +328,7 @@ export default function AiRulesPanel() {
               </div>
               <button onClick={() => setShowPermanent(p => !p)}
                 className="text-xs font-bold px-2.5 py-1 rounded-lg border flex-shrink-0"
-                style={{ borderColor: "rgba(0,0,0,0.08)", color: "#64748b" }}>
+                style={{ borderColor: "rgba(0,0,0,0.08)", color: T.inkSoft }}>
                 {showPermanent ? "Hide" : "Show"}
               </button>
             </div>

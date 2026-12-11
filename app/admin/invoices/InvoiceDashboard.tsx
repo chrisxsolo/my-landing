@@ -162,7 +162,7 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
             <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => remembered.setView(current => ({ ...current, filter: key }))}
               className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"
               style={filter === key ? { background: T.action, color: T.actionText } : { background: T.inset, color: T.inkSoft }}>
-              {label} <span className="opacity-70">{counts[key]}</span>
+              {label} <span>{counts[key]}</span>
             </button>
           ))}
         </div>

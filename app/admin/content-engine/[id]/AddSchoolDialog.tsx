@@ -109,7 +109,7 @@ export default function AddSchoolDialog({ schools, prefill, onCancel, onSaved, o
   };
 
   return (
-    <div style={overlay} onMouseDown={() => { if (!saving) onCancel(); }}>
+    <div data-admin-theme="dark" style={overlay} onMouseDown={() => { if (!saving) onCancel(); }}>
       <form role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={(e) => void save(e)}
         onMouseDown={(e) => e.stopPropagation()}
         style={{ ...card, background: T.panelSolid, maxWidth: 460, width: "100%", marginBottom: 0 }}>

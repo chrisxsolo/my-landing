@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import { supabase } from "@/lib/supabase";
 import {
   COUPLES_IMAGE_TYPES,
@@ -288,7 +289,7 @@ export default function CouplesInspirationEditor({
       <div className="p-5 md:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: C.proAccent }}>
+            <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: T.green }}>
               {editing ? "Edit reference" : "Add inspiration"}
             </p>
             <h2 className="mt-1 text-xl font-black text-slate-950">
@@ -301,7 +302,7 @@ export default function CouplesInspirationEditor({
                 type="button"
                 onClick={() => { setExternalMode((value) => !value); setFiles([]); setPreviews([]); }}
                 className="min-h-11 rounded-xl border px-3 text-sm font-bold"
-                style={{ borderColor: C.proAccentBorder, color: C.proAccent }}
+                style={{ borderColor: C.proAccentBorder, color: T.green }}
               >
                 {externalMode ? "Upload files" : "Add external reference"}
               </button>
@@ -361,7 +362,7 @@ export default function CouplesInspirationEditor({
           <legend className="text-xs font-bold text-slate-500">Categories</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {COUPLES_INSPIRATION_CATEGORIES.map((category) => (
-              <button key={category} type="button" onClick={() => toggleCategory(category)} className="min-h-10 rounded-full border px-3 text-xs font-bold" style={draft.categories.includes(category) ? { background: C.proAccent, color: C.white, borderColor: C.proAccent } : { background: C.white, color: C.inkSoft, borderColor: C.proBorder }}>{category}</button>
+              <button key={category} type="button" onClick={() => toggleCategory(category)} className="min-h-10 rounded-full border px-3 text-xs font-bold" style={draft.categories.includes(category) ? { background: C.proAccent, color: C.white, borderColor: C.proAccent } : { background: T.panelSolid, color: T.inkSoft, borderColor: C.proBorder }}>{category}</button>
             ))}
           </div>
         </fieldset>
@@ -370,11 +371,11 @@ export default function CouplesInspirationEditor({
           <div className="mt-5 grid gap-3 md:grid-cols-3">
             <label className="grid gap-1.5 text-xs font-bold text-slate-500">Visibility<select className={inputClass} value={draft.visibility} onChange={(event) => setDraft({ ...draft, visibility: event.target.value as Draft["visibility"] })}><option value="private">Private</option><option value="client_shareable">Client Shareable</option><option value="public">Public</option></select></label>
             <label className="flex min-h-11 items-center gap-2 self-end rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700"><input type="checkbox" checked={draft.is_published} onChange={(event) => setDraft({ ...draft, is_published: event.target.checked })} /> Published</label>
-            {draft.visibility === "public" && <label className="flex min-h-11 items-center gap-2 self-end rounded-xl border px-3 text-sm font-bold" style={{ borderColor: C.proAccentBorder, color: C.proAccentDark }}><input type="checkbox" checked={draft.rights_confirmed} onChange={(event) => setDraft({ ...draft, rights_confirmed: event.target.checked })} /> I own this image or have permission to display it publicly</label>}
+            {draft.visibility === "public" && <label className="flex min-h-11 items-center gap-2 self-end rounded-xl border px-3 text-sm font-bold" style={{ borderColor: C.proAccentBorder, color: T.green }}><input type="checkbox" checked={draft.rights_confirmed} onChange={(event) => setDraft({ ...draft, rights_confirmed: event.target.checked })} /> I own this image or have permission to display it publicly</label>}
           </div>
         )}
 
-        <p className="mt-5 rounded-xl p-3 text-xs font-bold leading-relaxed" style={{ background: C.proAccentSoft, color: C.proAccentDark }}>
+        <p className="mt-5 rounded-xl p-3 text-xs font-bold leading-relaxed" style={{ background: C.proAccentSoft, color: T.green }}>
           Only publish images you created, licensed, or have permission to display. Internet inspiration images should remain private unless publication rights are confirmed
         </p>
         <button type="button" disabled={!canSave || saving} onClick={save} className="mt-4 min-h-12 w-full rounded-xl text-sm font-black text-white disabled:opacity-50" style={{ background: C.proAccent }}>

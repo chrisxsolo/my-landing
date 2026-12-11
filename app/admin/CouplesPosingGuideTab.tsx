@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import {
   COUPLES_INSPIRATION_CATEGORIES,
   type AdminCouplesPosingPrompt,
@@ -213,7 +214,7 @@ export default function CouplesPosingGuideTab({ showToast }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: C.proAccent }}>Website tools</p>
+          <p className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: T.green }}>Website tools</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">Couples Posing Guide</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500">Add and edit posing prompts or upload visual references directly from your phone.</p>
         </div>
@@ -223,8 +224,8 @@ export default function CouplesPosingGuideTab({ showToast }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2">
-        <button type="button" onClick={() => setView("prompts")} className="min-h-12 rounded-xl text-sm font-black" style={view === "prompts" ? { background: C.proAccent, color: C.white } : { color: C.inkSoft }}>Prompts</button>
-        <button type="button" onClick={() => setView("photos")} className="min-h-12 rounded-xl text-sm font-black" style={view === "photos" ? { background: C.proAccent, color: C.white } : { color: C.inkSoft }}>Photos</button>
+        <button type="button" onClick={() => setView("prompts")} className="min-h-12 rounded-xl text-sm font-black" style={view === "prompts" ? { background: C.proAccent, color: C.white } : { color: T.inkSoft }}>Prompts</button>
+        <button type="button" onClick={() => setView("photos")} className="min-h-12 rounded-xl text-sm font-black" style={view === "photos" ? { background: C.proAccent, color: C.white } : { color: T.inkSoft }}>Photos</button>
       </div>
 
       {view === "prompts" ? (
@@ -254,7 +255,7 @@ export default function CouplesPosingGuideTab({ showToast }: Props) {
 
         {selected.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ background: C.proAccentSoft }}>
-            <strong className="mr-auto text-sm" style={{ color: C.proAccentDark }}>{selected.length} selected</strong>
+            <strong className="mr-auto text-sm" style={{ color: T.green }}>{selected.length} selected</strong>
             <select className={fieldClass} value={bulkCategory} onChange={(event) => setBulkCategory(event.target.value)}><option value="">Change category...</option>{COUPLES_INSPIRATION_CATEGORIES.map((item) => <option key={item}>{item}</option>)}</select>
             <button type="button" disabled={!bulkCategory || busy} onClick={() => patchSelected({ categories: [bulkCategory] })} className="min-h-11 rounded-xl bg-white px-3 text-sm font-bold text-slate-700">Apply category</button>
             <button type="button" disabled={busy} onClick={() => patchSelected({ visibility: "private" })} className="min-h-11 rounded-xl bg-white px-3 text-sm font-bold text-slate-700">Make private</button>
@@ -292,7 +293,7 @@ export default function CouplesPosingGuideTab({ showToast }: Props) {
                     <h3 className="truncate text-sm font-black text-slate-900">{image.title}</h3>
                     <p className="mt-1 text-[11px] font-bold text-slate-400">{image.is_published ? "Published" : "Unpublished"} · Order {image.display_order}</p>
                   </div>
-                  <button type="button" onClick={() => setEditing(image)} className="min-h-9 rounded-lg px-2 text-xs font-black" style={{ background: C.proAccentSoft, color: C.proAccent }}>Edit</button>
+                  <button type="button" onClick={() => setEditing(image)} className="min-h-9 rounded-lg px-2 text-xs font-black" style={{ background: C.proAccentSoft, color: T.green }}>Edit</button>
                 </div>
                 <div className="mt-3 flex gap-2">
                   <button type="button" disabled={busy} onClick={() => move(image, -1)} className="min-h-9 flex-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-600" aria-label={`Move ${image.title} earlier`}>↑ Earlier</button>

@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import type { BlogPostDraftDto, PublicationScheduleDto } from "@/lib/contentPublishing/types";
 import { describeScheduledInstant } from "@/lib/contentPublishing/localTime";
 import { publishingApi, PublishingApiError } from "@/app/admin/publishing/publishingApi";
@@ -96,33 +97,33 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, onDeleted, s
           <div className="min-w-0">
             <p className="text-sm font-black text-slate-900 truncate">{draft.title || "Untitled draft"}</p>
             <p className="text-xs text-slate-500">{describe(draft)}{draft.images.length ? ` · ${draft.images.length} photo${draft.images.length === 1 ? "" : "s"}` : ""}</p>
-            {s?.last_error && s.state !== "published" && s.state !== "cancelled" && <p role="alert" className="text-xs mt-1" style={{ color: "#b45309" }}>{s.last_error}</p>}
+            {s?.last_error && s.state !== "published" && s.state !== "cancelled" && <p role="alert" className="text-xs mt-1" style={{ color: T.amber }}>{s.last_error}</p>}
           </div>
         </div>
         <div className="flex gap-1.5 flex-wrap">
-          <button className={pill} style={{ background: C.p2_08, color: C.p2 }} onClick={onEdit} disabled={busy}>
+          <button className={pill} style={{ background: C.p2_08, color: C.admin.pink }} onClick={onEdit} disabled={busy}>
             {s ? "Edit (cancels schedule)" : "Edit"}
           </button>
           {!s && (
             <>
-              <button className={pill} style={{ background: C.p1_08, color: C.p1, opacity: draft.incomplete ? 0.5 : 1 }} disabled={busy || !!draft.incomplete}
+              <button className={pill} style={{ background: C.p1_08, color: C.admin.violet, opacity: draft.incomplete ? 0.5 : 1 }} disabled={busy || !!draft.incomplete}
                 title={draft.incomplete ?? "Pick a date and time"} onClick={openPicker}>Schedule…</button>
-              <button className={pill} style={{ background: C.p1, color: C.white, opacity: draft.incomplete ? 0.5 : 1 }} disabled={busy || !!draft.incomplete}
+              <button className={pill} style={{ background: T.action, color: T.actionText, opacity: draft.incomplete ? 0.5 : 1 }} disabled={busy || !!draft.incomplete}
                 title={draft.incomplete ?? "Publish this draft right now"}
                 onClick={() => { if (confirm(`Publish "${draft.title}" now?`)) void run("Published", () => publishingApi.publishDraftNow(draft.id, draft.revision)); }}>Publish now</button>
-              <button className={pill} style={{ color: "#be123c", background: "rgba(190,18,60,0.08)" }} disabled={busy}
+              <button className={pill} style={{ color: T.red, background: "rgba(190,18,60,0.08)" }} disabled={busy}
                 onClick={() => { if (confirm(`Delete the draft "${draft.title || "Untitled"}"? This cannot be undone.`)) void run("Deleted", () => publishingApi.deleteDraft(draft.id)); }}>Delete</button>
             </>
           )}
           {actionable && (
             <>
-              <button className={pill} style={{ background: C.p1_08, color: C.p1 }} disabled={busy} onClick={openPicker}>Reschedule</button>
-              <button className={pill} style={{ background: C.p1, color: C.white }} disabled={busy}
+              <button className={pill} style={{ background: C.p1_08, color: C.admin.violet }} disabled={busy} onClick={openPicker}>Reschedule</button>
+              <button className={pill} style={{ background: T.action, color: T.actionText }} disabled={busy}
                 onClick={() => { if (confirm(`Publish "${draft.title}" now instead of waiting?`)) void run("Published", () => publishingApi.publishNow(s.id, s.schedule_version)); }}>Publish now</button>
               {(s.state === "blocked" || s.state === "failed") && (
-                <button className={pill} style={{ background: C.p1_08, color: C.p1 }} disabled={busy} onClick={() => void run("Queued again", () => publishingApi.retry(s.id, s.schedule_version))}>Retry</button>
+                <button className={pill} style={{ background: C.p1_08, color: C.admin.violet }} disabled={busy} onClick={() => void run("Queued again", () => publishingApi.retry(s.id, s.schedule_version))}>Retry</button>
               )}
-              <button className={pill} style={{ color: "#be123c", background: "rgba(190,18,60,0.08)" }} disabled={busy}
+              <button className={pill} style={{ color: T.red, background: "rgba(190,18,60,0.08)" }} disabled={busy}
                 onClick={() => { if (confirm("Cancel this schedule? The post stays a draft.")) void run("Schedule cancelled", () => publishingApi.cancel(s.id, s.schedule_version)); }}>Cancel schedule</button>
             </>
           )}
@@ -133,13 +134,13 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, onDeleted, s
         <div className="mt-3 pt-3 border-t border-slate-100">
           <ScheduleControl value={when} onChange={setWhen} theme="dark" />
           <div className="flex gap-2 mt-3">
-            <button className={pill} style={{ background: C.p1, color: C.white, opacity: summary.ok ? 1 : 0.5 }} disabled={busy || !summary.ok}
+            <button className={pill} style={{ background: T.action, color: T.actionText, opacity: summary.ok ? 1 : 0.5 }} disabled={busy || !summary.ok}
               onClick={() => void run(s ? "Rescheduled" : "Scheduled", () => s
                 ? publishingApi.reschedule(s.id, s.schedule_version, toScheduleWhen(when))
                 : publishingApi.schedule({ kind: "blog_draft", id: draft.id }, toScheduleWhen(when), draft.revision))}>
               {s ? "Confirm new time" : "Confirm schedule"}
             </button>
-            <button className={pill} style={{ background: "#f1f5f9", color: "#475569" }} disabled={busy} onClick={() => setOpen(false)}>Back</button>
+            <button className={pill} style={{ background: T.inset, color: T.inkSoft }} disabled={busy} onClick={() => setOpen(false)}>Back</button>
           </div>
         </div>
       )}
@@ -177,10 +178,10 @@ export default function BlogDraftsPanel({ showToast, onEdit, editingDraftId, ref
     <div>
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div className="flex items-center gap-2">
-          <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.p1 }}>Drafts &amp; scheduled</p>
+          <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.admin.violet }}>Drafts &amp; scheduled</p>
           <span className="text-xs font-bold text-slate-400">({drafts.length}{scheduled ? ` · ${scheduled} scheduled` : ""})</span>
         </div>
-        <Link href="/admin/content-engine/schedule" className="text-xs font-bold" style={{ color: C.p1 }}>Open publishing queue →</Link>
+        <Link href="/admin/content-engine/schedule" className="text-xs font-bold" style={{ color: C.admin.violet }}>Open publishing queue →</Link>
       </div>
       {!loaded ? <div className="rounded-2xl animate-pulse h-16" style={{ background: C.p1_06 }} /> : drafts.length === 0 ? (
         <p className="text-sm text-slate-400 font-medium">No drafts. Use “Save draft” or “Schedule” on a new post above to keep it private until it is time.</p>

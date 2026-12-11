@@ -263,7 +263,7 @@ export default function ComposePanel({
           <div className="flex items-center justify-between mb-1">
             <MonoLabel>
               Message
-              <span className="normal-case font-normal tracking-normal ml-1" style={{ color: T.inkFaint, opacity: 0.7, fontFamily: "inherit" }}>· type, paste, or use AI above</span>
+              <span className="normal-case font-normal tracking-normal ml-1" style={{ color: T.inkFaint, fontFamily: "inherit" }}>· type, paste, or use AI above</span>
             </MonoLabel>
             <button onClick={onSaveDraft} disabled={draftSaving || !draft.trim()}
               className="text-[10px] font-bold px-2 py-1 rounded-lg transition-all disabled:opacity-30 flex items-center gap-1"
@@ -297,7 +297,7 @@ export default function ComposePanel({
         <div className="pt-2 space-y-2" style={{ borderTop: `1px solid ${T.rowBorder}` }}>
           <MonoLabel>
             Refine AI draft
-            <span className="normal-case font-normal tracking-normal ml-1" style={{ color: T.inkFaint, opacity: 0.7, fontFamily: "inherit" }}>· applies your change only, saves no rule</span>
+            <span className="normal-case font-normal tracking-normal ml-1" style={{ color: T.inkFaint, fontFamily: "inherit" }}>· applies your change only, saves no rule</span>
           </MonoLabel>
           <div className="flex gap-2">
             <input type="text" value={feedback} onChange={e => onFeedback(e.target.value)}
@@ -327,7 +327,7 @@ export default function ComposePanel({
         {/* Cost of the last call. Shown because an assistant you can see the
             price of is one you can trust to be cheap. */}
         {lastUsage && (
-          <p className="text-[10px] text-center" style={{ color: T.inkFaint, opacity: 0.75 }}>
+          <p className="text-[10px] text-center" style={{ color: T.inkFaint }}>
             {lastUsage.model} · {lastUsage.input_tokens + lastUsage.cache_read_input_tokens} in
             {lastUsage.cache_read_input_tokens > 0 ? ` (${lastUsage.cache_read_input_tokens} cached)` : ""}
             {" · "}{lastUsage.output_tokens} out · {(lastUsage.duration_ms / 1000).toFixed(1)}s ·{" "}

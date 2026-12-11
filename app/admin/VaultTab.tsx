@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import type { VaultFolder, VaultNote } from "@/app/api/vault/route";
 
 export default function VaultTab() {
@@ -69,8 +70,8 @@ export default function VaultTab() {
     });
   }
 
-  if (loading) return <div style={{ padding: 32, color: "#94a3b8" }}>Loading vault...</div>;
-  if (error) return <div style={{ padding: 32, color: "#ef4444" }}>{error}</div>;
+  if (loading) return <div style={{ padding: 32, color: T.inkFaint }}>Loading vault...</div>;
+  if (error) return <div style={{ padding: 32, color: T.red }}>{error}</div>;
 
   return (
     <div style={{ display: "flex", height: "calc(100vh - 120px)", gap: 0 }}>
@@ -78,11 +79,11 @@ export default function VaultTab() {
       <div style={{
         width: 260,
         flexShrink: 0,
-        borderRight: `1px solid ${C.borderSubtle}`,
+        borderRight: `1px solid ${T.borderStrong}`,
         overflowY: "auto",
         display: "flex",
         flexDirection: "column",
-        background: C.surface,
+        background: T.panelSolid,
       }}>
         {/* Sync */}
         <div style={{ padding: "12px 12px 4px", display: "flex", alignItems: "center", gap: 8 }}>
@@ -92,9 +93,9 @@ export default function VaultTab() {
             style={{
               padding: "5px 12px",
               borderRadius: 6,
-              border: `1px solid ${C.borderSubtle}`,
-              background: syncing ? "#e2e8f0" : C.p1,
-              color: syncing ? "#94a3b8" : "#fff",
+              border: `1px solid ${T.borderStrong}`,
+              background: syncing ? T.inset : T.action,
+              color: syncing ? T.disabled : T.actionText,
               fontSize: 12,
               fontWeight: 600,
               cursor: syncing ? "not-allowed" : "pointer",
@@ -103,7 +104,7 @@ export default function VaultTab() {
             {syncing ? "Syncing…" : "Sync Vault"}
           </button>
           {syncMsg && (
-            <span style={{ fontSize: 12, color: syncMsg.startsWith("Error") ? "#ef4444" : "#22c55e" }}>
+            <span style={{ fontSize: 12, color: syncMsg.startsWith("Error") ? T.red : T.green }}>
               {syncMsg}
             </span>
           )}
@@ -119,9 +120,9 @@ export default function VaultTab() {
               width: "100%",
               padding: "7px 10px",
               borderRadius: 8,
-              border: `1px solid ${C.borderSubtle}`,
-              background: "#fff",
-              color: "#1e293b",
+              border: `1px solid ${T.borderStrong}`,
+              background: T.panelSolid,
+              color: T.ink,
               fontSize: 13,
               outline: "none",
               boxSizing: "border-box",
@@ -141,7 +142,7 @@ export default function VaultTab() {
                 background: "none",
                 border: "none",
                 cursor: "pointer",
-                color: "#94a3b8",
+                color: T.inkFaint,
                 fontSize: 11,
                 fontWeight: 700,
                 letterSpacing: "0.08em",
@@ -165,7 +166,7 @@ export default function VaultTab() {
                   background: selectedNote?.id === note.id ? C.p1_08 : "none",
                   border: "none",
                   cursor: "pointer",
-                  color: selectedNote?.id === note.id ? C.p1 : "#1e293b",
+                  color: selectedNote?.id === note.id ? T.action : T.ink,
                   fontSize: 13,
                   borderRadius: 0,
                 }}
@@ -181,14 +182,14 @@ export default function VaultTab() {
       <div style={{ flex: 1, overflowY: "auto", padding: "24px 32px" }}>
         {selectedNote ? (
           <>
-            <div style={{ marginBottom: 6, fontSize: 11, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            <div style={{ marginBottom: 6, fontSize: 11, color: T.inkFaint, textTransform: "uppercase", letterSpacing: "0.08em" }}>
               {selectedNote.folder}
             </div>
-            <h2 style={{ margin: "0 0 20px", fontSize: 22, color: "#1e293b" }}>{selectedNote.title}</h2>
+            <h2 style={{ margin: "0 0 20px", fontSize: 22, color: T.ink }}>{selectedNote.title}</h2>
             <MarkdownRenderer content={selectedNote.content} />
           </>
         ) : (
-          <div style={{ color: "#94a3b8", paddingTop: 40 }}>Select a note to read it</div>
+          <div style={{ color: T.inkFaint, paddingTop: 40 }}>Select a note to read it</div>
         )}
       </div>
     </div>
@@ -204,24 +205,24 @@ function MarkdownRenderer({ content }: { content: string }) {
     const line = lines[i];
 
     if (line.startsWith("# ")) {
-      elements.push(<h1 key={i} style={{ fontSize: 20, margin: "16px 0 8px", color: "#1e293b" }}>{line.slice(2)}</h1>);
+      elements.push(<h1 key={i} style={{ fontSize: 20, margin: "16px 0 8px", color: T.ink }}>{line.slice(2)}</h1>);
     } else if (line.startsWith("## ")) {
-      elements.push(<h2 key={i} style={{ fontSize: 17, margin: "14px 0 6px", color: "#1e293b" }}>{line.slice(3)}</h2>);
+      elements.push(<h2 key={i} style={{ fontSize: 17, margin: "14px 0 6px", color: T.ink }}>{line.slice(3)}</h2>);
     } else if (line.startsWith("### ")) {
-      elements.push(<h3 key={i} style={{ fontSize: 15, margin: "12px 0 4px", color: "#1e293b" }}>{line.slice(4)}</h3>);
+      elements.push(<h3 key={i} style={{ fontSize: 15, margin: "12px 0 4px", color: T.ink }}>{line.slice(4)}</h3>);
     } else if (line.startsWith("- ") || line.startsWith("* ")) {
       elements.push(
         <div key={i} style={{ display: "flex", gap: 8, marginBottom: 3 }}>
-          <span style={{ color: C.p1, flexShrink: 0 }}>•</span>
-          <span style={{ color: "#1e293b", fontSize: 14, lineHeight: 1.6 }}>{line.slice(2)}</span>
+          <span style={{ color: C.admin.violet, flexShrink: 0 }}>•</span>
+          <span style={{ color: T.ink, fontSize: 14, lineHeight: 1.6 }}>{line.slice(2)}</span>
         </div>
       );
     } else if (line.trim() === "") {
       elements.push(<div key={i} style={{ height: 8 }} />);
     } else if (line.startsWith("---")) {
-      elements.push(<hr key={i} style={{ border: "none", borderTop: `1px solid ${C.borderSubtle}`, margin: "12px 0" }} />);
+      elements.push(<hr key={i} style={{ border: "none", borderTop: `1px solid ${T.borderStrong}`, margin: "12px 0" }} />);
     } else {
-      elements.push(<p key={i} style={{ margin: "0 0 6px", color: "#1e293b", fontSize: 14, lineHeight: 1.6 }}>{line}</p>);
+      elements.push(<p key={i} style={{ margin: "0 0 6px", color: T.ink, fontSize: 14, lineHeight: 1.6 }}>{line}</p>);
     }
     i++;
   }

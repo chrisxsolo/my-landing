@@ -3,6 +3,7 @@
 // behaviour): cover, meta line, Blog link, live-photo manager, AI SEO, Edit,
 // two-step Delete.
 import { C } from "@/lib/colors";
+import { T } from "@/app/admin/adminTheme";
 import BlogPostImages from "@/app/admin/BlogPostImages";
 
 export type BlogCategory = "journal" | "professional";
@@ -39,7 +40,7 @@ export default function BlogPostList(p: Props) {
     <div>
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
         <div className="flex items-center gap-2">
-          <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.p1 }}>Professional Blog Posts</p>
+          <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.admin.violet }}>Professional Blog Posts</p>
           <span className="text-xs font-bold text-slate-400">({posts.length})</span>
         </div>
       </div>
@@ -58,11 +59,11 @@ export default function BlogPostList(p: Props) {
                       </div>
                       <div className="flex gap-2 flex-shrink-0 flex-wrap">
                         {sitesOf(post).includes("professional") && (
-                          <a href={`/blog/${post.slug}`} target="_blank" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p1_08, color: C.p1 }}>Blog →</a>
+                          <a href={`/blog/${post.slug}`} target="_blank" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p1_08, color: C.admin.violet }}>Blog →</a>
                         )}
-                        <button onClick={() => p.onToggleImages(post.id)} title="Every image the live page renders, with remove / replace and revision history" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: p.imagesOpenId === post.id ? C.p1 : C.p1_08, color: p.imagesOpenId === post.id ? C.white : C.p1 }}>{p.imagesOpenId === post.id ? "Hide photos" : "Live photos"}</button>
-                        <button onClick={() => p.onSeo(post)} disabled={p.seoGeneratingId === post.id} title="Analyze photos + text and write SEO metadata" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p3_10, color: C.ink, opacity: p.seoGeneratingId === post.id ? 0.6 : 1 }}>{p.seoGeneratingId === post.id ? "✨ Generating…" : "✨ SEO"}</button>
-                        {p.editingPostId !== post.id && <button onClick={() => p.onEdit(post)} className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p2_08, color: C.p2 }}>Edit</button>}
+                        <button onClick={() => p.onToggleImages(post.id)} title="Every image the live page renders, with remove / replace and revision history" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: p.imagesOpenId === post.id ? T.action : T.inset, color: p.imagesOpenId === post.id ? T.actionText : T.link }}>{p.imagesOpenId === post.id ? "Hide photos" : "Live photos"}</button>
+                        <button onClick={() => p.onSeo(post)} disabled={p.seoGeneratingId === post.id} title="Analyze photos + text and write SEO metadata" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p3_10, color: T.ink, opacity: p.seoGeneratingId === post.id ? 0.6 : 1 }}>{p.seoGeneratingId === post.id ? "✨ Generating…" : "✨ SEO"}</button>
+                        {p.editingPostId !== post.id && <button onClick={() => p.onEdit(post)} className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p2_08, color: C.admin.pink }}>Edit</button>}
                         {p.deleteConfirmId === post.id ? (
                           <div className="flex gap-1.5">
                             <button onClick={() => p.onDelete(post.id)} className="text-xs font-bold text-white px-2.5 py-1.5 rounded-lg" style={{ background: "#be123c" }}>Delete</button>

@@ -38,7 +38,7 @@ export default function ContactCard({ inquiry, status, copiedField, onCopyField,
       <div className="p-5">
         <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-base font-black flex-shrink-0"
-            style={{ background: CONV.gradClient, color: "#fff", boxShadow: "0 6px 16px rgba(122,100,184,0.35)" }}>
+            style={{ background: CONV.gradClient, color: T.actionText, boxShadow: "0 6px 16px rgba(122,100,184,0.35)" }}>
             {initials}
           </div>
           <div className="min-w-0 flex-1">

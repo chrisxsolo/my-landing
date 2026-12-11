@@ -261,7 +261,7 @@ export default function RevenueDashboard({ focusReviewToken = 0, onReviewFocused
             </Link>
             <button type="button" onClick={runClaudeAudit} disabled={syncing}
               className="text-[10px] font-black px-3 py-1.5 rounded-lg hover:opacity-80 disabled:opacity-50"
-              style={{ background: `linear-gradient(135deg, ${REV.violet}, ${REV.pink})`, color: "#fff" }}>
+              style={{ background: `linear-gradient(135deg, ${REV.violet}, ${REV.pink})`, color: REV.actionText }}>
               {syncing ? "Claude checking…" : "✨ Claude audit payments"}
             </button>
           </div>

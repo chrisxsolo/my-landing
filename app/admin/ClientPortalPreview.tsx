@@ -16,6 +16,7 @@ const SHARED_STYLES = `
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Mono:wght@300;400;500&display=swap');
 
   .pd-root {
+    color: var(--ink);
     background: #f8f7f5;
     min-height: 100vh;
     font-family: ui-sans-serif, system-ui, sans-serif;
@@ -221,7 +222,7 @@ export default function ClientPortalPreview({ email, onClose }: Props) {
 
       <style>{SHARED_STYLES}</style>
 
-      <main className="pd-root px-5 py-8 md:px-8 md:py-10">
+      <main data-admin-theme="light" className="pd-root px-5 py-8 md:px-8 md:py-10">
         {loading ? (
           <div className="relative z-10 mx-auto max-w-5xl">
             <div className="pd-skeleton mb-6" style={{ height: 36, width: 192 }} />

@@ -61,7 +61,7 @@ function SessionCard({ s, heroId, busy, others, onHero, onOp }: {
   const publicCount = s.photos.filter((p) => p.state === "public").length;
   const shown = open ? s.photos : s.photos.slice(0, 8);
   return (
-    <div style={{ borderTop: `1px solid ${T.rowBorder}`, padding: "12px 0", opacity: s.excluded ? 0.6 : 1 }}>
+    <div style={{ borderTop: `1px solid ${T.rowBorder}`, padding: "12px 0" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <span style={{ flex: "1 1 220px", minWidth: 0 }}>
           <Link href={`/admin/content-engine/${s.id}`} style={{ color: T.ink, fontWeight: 700, fontSize: 14 }}>{s.name}</Link>

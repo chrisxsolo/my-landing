@@ -7,14 +7,13 @@ import { T } from "@/app/admin/adminTheme";
 
 export default function EngineShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen" style={{ background: T.page, backgroundImage: T.canvasGlow }}>
+    <div data-admin-theme="dark" className="min-h-screen" style={{ background: T.page, backgroundImage: T.canvasGlow }}>
       <style>{`
         @keyframes eng-safelight { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
         @keyframes eng-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         .eng-rise { animation: eng-rise 0.22s cubic-bezier(0.22,1,0.36,1) both; }
         @media (prefers-reduced-motion: reduce) { .eng-rise { animation-duration: 0.01ms; } }
         .eng-shell input, .eng-shell select, .eng-shell textarea { color-scheme: dark; }
-        .eng-shell ::placeholder { color: rgba(184,178,168,0.45); }
         .eng-shell option { background: ${T.panelSolid}; color: ${T.ink}; }
       `}</style>
       <div className="fixed top-0 left-0 right-0 h-[2px] z-50 pointer-events-none"
