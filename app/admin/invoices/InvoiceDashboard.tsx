@@ -10,6 +10,9 @@ import { formatLongDate } from "@/lib/invoices/document";
 import { formatCents } from "@/lib/invoices/money";
 import { DASHBOARD_FILTERS, filterCounts, visibleInvoices, type DashboardFilter, type DashboardSort } from "./editorState";
 import { Button, inputClass, inputStyle, Notice, Panel, StatusChip } from "./ui";
+import { BulkToolbar, SelectionCheckbox } from "../bulk/BulkToolbar";
+import { useBulkSelection } from "../bulk/useBulkSelection";
+import { invoiceBulkActions } from "../bulk/actions";
 
 const SORTS: readonly { key: DashboardSort; label: string }[] = [
   { key: "newest", label: "Newest first" }, { key: "due", label: "Due soonest" },
@@ -40,12 +43,13 @@ function Metrics({ metrics }: { metrics: InvoiceMetrics }) {
   );
 }
 
-function Row({ row, onOpen }: { row: InvoiceSummary; onOpen: (id: string) => void }) {
+function Row({ row, onOpen, checked, disabled, onSelect }: { row: InvoiceSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
   const money = (cents: number, color: string = T.ink) => <span className="tabular-nums" style={{ fontFamily: T.mono, color }}>{formatCents(cents)}</span>;
   return (
-    <li>
-      <button type="button" onClick={() => onOpen(row.id)}
-        className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] md:grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem]"
+    <li className="flex items-center">
+      <SelectionCheckbox label={`Select invoice #${row.number} for ${row.clientName || "No client"}`} checked={checked} disabled={disabled} onChange={onSelect} />
+      <button type="button" disabled={disabled} onClick={() => onOpen(row.id)}
+        className="grid min-w-0 w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] md:grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem]"
         style={{ borderTop: `1px solid ${T.rowBorder}` }}>
         <span className="text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.number}</span>
         <span className="min-w-0">
@@ -94,7 +98,7 @@ function ReportsToReview({ invoices, onOpen }: { invoices: InvoiceSummary[]; onO
 function ListHeader() {
   const cell = "text-[10px] font-black uppercase tracking-[0.14em]";
   return (
-    <div className="hidden grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem] gap-x-4 px-4 pb-2 md:grid" style={{ color: T.inkFaint }}>
+    <div className="ml-11 hidden grid-cols-[4.5rem_minmax(0,1.6fr)_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_7.5rem] gap-x-4 px-4 pb-2 md:grid" style={{ color: T.inkFaint }}>
       <span className={cell}>Invoice</span><span className={cell}>Client</span><span className={cell}>Dates</span>
       <span className={`${cell} text-right`}>Total</span><span className={`${cell} text-right`}>Paid</span><span className={`${cell} text-right`}>Outstanding</span>
       <span className={`${cell} text-right`}>Status</span>
@@ -111,14 +115,17 @@ export interface InvoiceDashboardProps {
   /** Opens the practice client: a rehearsal invoice that only ever goes to the photographer. */
   onPractice: () => void;
   exportUrl: string;
+  onChanged: () => void;
+  showToast: (message: string, ok?: boolean) => void;
 }
 
-export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings, onPractice, exportUrl }: InvoiceDashboardProps) {
+export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings, onPractice, exportUrl, onChanged, showToast }: InvoiceDashboardProps) {
   const [filter, setFilter] = useState<DashboardFilter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<DashboardSort>("newest");
   const counts = useMemo(() => filterCounts(invoices), [invoices]);
   const rows = useMemo(() => visibleInvoices(invoices, filter, query, sort), [invoices, filter, query, sort]);
+  const selection = useBulkSelection(rows, JSON.stringify([filter, query]));
 
   return (
     <div className="space-y-5">
@@ -153,8 +160,10 @@ export function InvoiceDashboard({ invoices, metrics, onOpen, onNew, onSettings,
             </button>
           ))}
         </div>
+        <BulkToolbar noun="invoices" visibleCount={rows.length} selection={selection} actions={invoiceBulkActions}
+          label={row => `#${row.number} · ${row.clientName || "No client"}`} onChanged={onChanged} showToast={showToast} />
         <ListHeader />
-        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} row={row} onOpen={onOpen} />)}</ul> : (
+        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
           <p className="px-4 py-10 text-center text-sm" style={{ color: T.inkSoft, borderTop: `1px solid ${T.rowBorder}` }}>
             {invoices.length ? "No invoices match." : "No invoices yet. Start one from a booking, or a blank one."}
           </p>

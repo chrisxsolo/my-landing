@@ -63,7 +63,7 @@ export default function InvoicesTab({ showToast: parentToast }: { showToast: (ms
       {list.settingsProblems.map((problem) => (
         <div key={problem} className="mb-4"><Notice tone="amber">{problem} <Button small className="ml-2" onClick={toSettings}>Open Payment settings</Button></Notice></div>
       ))}
-      <InvoiceDashboard invoices={list.invoices} metrics={list.metrics} exportUrl={invoicesApi.exportUrl}
+      <InvoiceDashboard invoices={list.invoices} metrics={list.metrics} exportUrl={invoicesApi.exportUrl} onChanged={refresh} showToast={showToast}
         onOpen={openInvoice} onNew={() => setCreating(true)} onSettings={toSettings} onPractice={() => setPracticing(true)} />
       {practicing && <PracticeDialog kind="invoice" onClose={() => setPracticing(false)} onChanged={refresh} showToast={showToast} onOpen={(id) => { setPracticing(false); openInvoice(id); }} />}
       {creating && <NewInvoiceDialog onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); openInvoice(id); refresh(); }} />}

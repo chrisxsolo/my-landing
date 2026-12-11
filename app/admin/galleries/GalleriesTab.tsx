@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { galleryApi, bytesLabel } from "@/lib/galleries/client/api";
@@ -7,6 +6,11 @@ import NewGallery, { type GalleryOptions } from "./NewGallery";
 import details from "./details.module.css";
 import { Shell, s, type Toast } from "./ui";
 import { useGalleryDashboard } from "./useGalleryDashboard";
+import { InvoiceLightTheme } from "../invoices/InvoiceWorkspace";
+import { BulkToolbar } from "../bulk/BulkToolbar";
+import { useBulkSelection } from "../bulk/useBulkSelection";
+import { galleryBulkActions } from "../bulk/actions";
+import { GalleryDashboardCard } from "./GalleryDashboardCard";
 export default function GalleriesTab({
   showToast,
   inquiryId = "",
@@ -36,6 +40,7 @@ export default function GalleriesTab({
     refresh,
     showToast,
   );
+  const selection = useBulkSelection(data?.galleries ?? [], JSON.stringify(filters));
   const change = (key: keyof typeof filters, value: string) => {
     if (filters[key] === value) return;
     reset();
@@ -237,6 +242,10 @@ export default function GalleriesTab({
         </p>
         <span className={s.small}>Most recently updated</span>
       </div>
+      <InvoiceLightTheme.Provider value={true}>
+        <div className="mb-5"><BulkToolbar noun="galleries" visibleCount={data?.galleries.length ?? 0} selection={selection} actions={galleryBulkActions}
+          label={gallery => gallery.title} onChanged={() => setRefresh(n => n + 1)} showToast={showToast} /></div>
+      </InvoiceLightTheme.Provider>
       {!loading && !data?.galleries.length && !error ? (
         <div className={s.empty}>
           <span style={{ fontSize: 35 }}>▧</span>
@@ -258,51 +267,8 @@ export default function GalleriesTab({
       ) : (
         <div className={list ? s.list : s.cards}>
           {data?.galleries.map((gallery) => (
-            <Link
-              key={gallery.id}
-              href={`/admin/galleries/${gallery.id}`}
-              className={s.card}
-            >
-              <div className={s.cover}>
-                {gallery.cover_url ? (
-                  <img src={gallery.cover_url} alt="" loading="lazy" />
-                ) : (
-                  <span className={s.muted} style={{ fontSize: 28 }}>
-                    ▧
-                  </span>
-                )}
-              </div>
-              <div className={s.cardBody}>
-                <div
-                  className={s.actions}
-                  style={{ justifyContent: "space-between", marginBottom: 12 }}
-                >
-                  <span className={s.badge}>
-                    {gallery.status === "published" &&
-                    gallery.expires_at &&
-                    Date.parse(gallery.expires_at) < checkedAt
-                      ? "Expired"
-                      : gallery.status}
-                  </span>
-                  {gallery.is_practice && (
-                    <span className={s.small}>Practice</span>
-                  )}
-                </div>
-                <h2>{gallery.title}</h2>
-                <p className={`${s.muted} ${s.small}`}>
-                  {gallery.client_name || "Standalone gallery"}
-                  {gallery.session_date &&
-                    ` · ${new Date(`${gallery.session_date}T12:00:00`).toLocaleDateString()}`}
-                </p>
-                <p
-                  className={`${s.muted} ${s.small}`}
-                  style={{ marginTop: 14 }}
-                >
-                  {gallery.photo_count ?? 0} photographs ·{" "}
-                  {bytesLabel(gallery.storage_bytes ?? 0)}
-                </p>
-              </div>
-            </Link>
+            <GalleryDashboardCard key={gallery.id} gallery={gallery} checkedAt={checkedAt}
+              checked={selection.has(gallery.id)} disabled={selection.busy} onSelect={() => selection.toggle(gallery.id)} />
           ))}
         </div>
       )}

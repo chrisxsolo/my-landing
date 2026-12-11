@@ -9,6 +9,9 @@ import type { ContractMetrics, ContractSummary } from "@/lib/contracts/adminView
 import { Button, inputClass, inputStyle, Panel } from "../invoices/ui";
 import { CONTRACT_FILTERS, contractFilterCounts, visibleContracts, type ContractFilter } from "./dashboardState";
 import { ContractStatusChip, NONE, shortDate } from "./ui";
+import { BulkToolbar, SelectionCheckbox } from "../bulk/BulkToolbar";
+import { useBulkSelection } from "../bulk/useBulkSelection";
+import { contractBulkActions } from "../bulk/actions";
 
 const WIDE_COLUMNS = "xl:grid-cols-[4rem_minmax(0,1.4fr)_minmax(0,1fr)_4.5rem_4.5rem_6.5rem_6.5rem_6.5rem_9.5rem]";
 const numbered = (value: number | null) => (value === null ? NONE : `#${value}`);
@@ -34,12 +37,13 @@ function Metrics({ metrics }: { metrics: ContractMetrics }) {
   );
 }
 
-function Row({ row, onOpen }: { row: ContractSummary; onOpen: (id: string) => void }) {
+function Row({ row, onOpen, checked, disabled, onSelect }: { row: ContractSummary; onOpen: (id: string) => void; checked: boolean; disabled: boolean; onSelect: () => void }) {
   const wide = "hidden text-xs xl:block";
   return (
-    <li>
-      <button type="button" onClick={() => onOpen(row.id)}
-        className={`grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] ${WIDE_COLUMNS}`}
+    <li className="flex items-center">
+      <SelectionCheckbox label={`Select contract #${row.contract_number} for ${row.client_name || "No client"}`} checked={checked} disabled={disabled} onChange={onSelect} />
+      <button type="button" disabled={disabled} onClick={() => onOpen(row.id)}
+        className={`grid min-w-0 w-full grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] ${WIDE_COLUMNS}`}
         style={{ borderTop: `1px solid ${T.rowBorder}` }}>
         <span className="text-sm" style={{ color: T.amber, fontFamily: T.mono }}>#{row.contract_number}</span>
         <span className="min-w-0">
@@ -70,7 +74,7 @@ function ListHeader() {
   const cell = "text-[10px] font-black uppercase tracking-[0.14em]";
   const titles = ["Contract", "Client", "Service", "Booking", "Invoice", "Created", "Sent", "Signed"];
   return (
-    <div className={`hidden gap-x-4 px-4 pb-2 xl:grid ${WIDE_COLUMNS}`} style={{ color: T.inkFaint }}>
+    <div className={`ml-11 hidden gap-x-4 px-4 pb-2 xl:grid ${WIDE_COLUMNS}`} style={{ color: T.inkFaint }}>
       {titles.map((title) => <span key={title} className={cell}>{title}</span>)}
       <span className={`${cell} text-right`}>Status</span>
     </div>
@@ -86,13 +90,16 @@ export interface ContractDashboardProps {
   onSettings: () => void;
   /** Opens the practice client: a rehearsal contract that only ever goes to the photographer. */
   onPractice: () => void;
+  onChanged: () => void;
+  showToast: (message: string, ok?: boolean) => void;
 }
 
-export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplates, onSettings, onPractice }: ContractDashboardProps) {
+export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplates, onSettings, onPractice, onChanged, showToast }: ContractDashboardProps) {
   const [filter, setFilter] = useState<ContractFilter>("all");
   const [query, setQuery] = useState("");
   const counts = useMemo(() => contractFilterCounts(contracts), [contracts]);
   const rows = useMemo(() => visibleContracts(contracts, filter, query), [contracts, filter, query]);
+  const selection = useBulkSelection(rows, JSON.stringify([filter, query]));
 
   return (
     <div className="space-y-5">
@@ -123,8 +130,10 @@ export function ContractDashboard({ contracts, metrics, onOpen, onNew, onTemplat
             </button>
           ))}
         </div>
+        <BulkToolbar noun="contracts" visibleCount={rows.length} selection={selection} actions={contractBulkActions}
+          label={row => `#${row.contract_number} · ${row.client_name || "No client"}`} onChanged={onChanged} showToast={showToast} />
         <ListHeader />
-        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} row={row} onOpen={onOpen} />)}</ul> : (
+        {rows.length ? <ul>{rows.map((row) => <Row key={row.id} row={row} onOpen={onOpen} checked={selection.has(row.id)} disabled={selection.busy} onSelect={() => selection.toggle(row.id)} />)}</ul> : (
           <p className="px-4 py-10 text-center text-sm" style={{ color: T.inkSoft, borderTop: `1px solid ${T.rowBorder}` }}>
             {contracts.length ? "No contracts match." : "No contracts yet. Start one from a booking, or a blank one."}
           </p>

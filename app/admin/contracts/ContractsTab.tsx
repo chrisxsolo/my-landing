@@ -68,7 +68,7 @@ export default function ContractsTab({ showToast: parentToast }: { showToast: (m
   if (!list) return <p className="py-10 text-center text-sm" style={{ color: T.inkSoft }}>Loading contracts…</p>;
   return (
     <>
-      <ContractDashboard contracts={list.contracts} metrics={list.metrics}
+      <ContractDashboard contracts={list.contracts} metrics={list.metrics} onChanged={refresh} showToast={showToast}
         onOpen={openContract} onNew={() => setCreating(true)} onTemplates={() => setView({ name: "templates" })} onSettings={toSettings} onPractice={() => setPracticing(true)} />
       {practicing && <PracticeDialog kind="contract" onClose={() => setPracticing(false)} onChanged={refresh} showToast={showToast} onOpen={(id) => { setPracticing(false); openContract(id); }} />}
       {creating && <NewContractDialog onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); openContract(id); refresh(); }} />}
