@@ -1,27 +1,24 @@
 import Link from "next/link";
-import { C } from "@/lib/colors";
 import { formatClientSessionDateTime, type ClientSessionDTO } from "@/lib/clientSessions";
 import { selectPortalNextStep } from "@/lib/portalNextStep";
+import styles from "./session-workspace.module.css";
 
-export default function PortalNextStep({ sessions }: { sessions: readonly ClientSessionDTO[] }) {
+export default function PortalNextStep({ sessions, visibleSessionId }: {
+  sessions: readonly ClientSessionDTO[];
+  visibleSessionId?: string;
+}) {
   const next = selectPortalNextStep(sessions);
   if (!next) return null;
   return (
-    <section aria-labelledby="portal-next-step-title" className="gp-panel mb-6 p-6 sm:p-7"
-      style={{ borderColor: C.document.borderStrong, background: C.document.panel }}>
-      <p className="gp-mono" style={{ color: C.document.inkSoft, margin: "0 0 10px" }}>
-        {next.kind === "payment_pending" ? "Payment update" : "Your next step"}
-      </p>
-      <h2 id="portal-next-step-title" className="gp-display"
-        style={{ fontSize: "clamp(1.6rem, 4vw, 2.2rem)", lineHeight: 1.2, margin: 0 }}>
-        {next.title}
-      </h2>
-      <p style={{ color: C.document.inkSoft, margin: "12px 0 6px", lineHeight: 1.6 }}>{next.description}</p>
-      <p className="gp-mono" style={{ margin: "0 0 20px" }}>
+    <section aria-labelledby="portal-next-step-title" className={styles.action}>
+      <p className={styles.actionLabel}>{next.kind === "payment_pending" ? "Payment update" : "Your next step"}</p>
+      <h2 id="portal-next-step-title" className="gp-display">{next.title}</h2>
+      <p>{next.description}</p>
+      {next.session.id !== visibleSessionId && <p>
         {[next.session.sessionType || "Photo session", next.session.sessionDate && formatClientSessionDateTime(next.session.sessionDate)]
           .filter(Boolean).join(" · ")}
-      </p>
-      <Link href={next.href} className="gp-btn">{next.action} <span aria-hidden="true">→</span></Link>
+      </p>}
+      <Link href={next.href} className="gp-btn">{next.action}<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 8h11m-5-5 5 5-5 5" /></svg></Link>
     </section>
   );
 }

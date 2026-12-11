@@ -1,8 +1,5 @@
 .panel {
-  border-top: 1px solid var(--g-border);
-  border-bottom: 1px solid var(--g-border);
-  padding: 24px 0 18px;
-  margin-bottom: 24px;
+  padding: 0 0 18px;
 }
 .row {
   display: flex;
@@ -10,19 +7,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-.eyebrow {
-  color: var(--g-muted);
-  font-size: 10px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-.panel h3 {
-  font-family: Georgia, serif;
-  font-size: 24px;
-  font-weight: 400;
-  margin: 0 0 16px;
 }
 .controls {
   max-width: 100%;

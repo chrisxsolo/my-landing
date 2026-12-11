@@ -14,18 +14,14 @@ const STATUS: Record<ClientContractStatus, string> = {
   awaiting_signature: "Awaiting signature", signature_received: "Signature received", completed: "Signed",
   declined: "Declined", expired: "Expired", void: "Cancelled", replaced: "Replaced",
 };
-/** One sentence on where things stand, in the client's terms. */
-function standing(doc: ContractDocument): { title: string; body: string } {
-  const name = doc.client.firstName || "there";
+function agreementStatusMessage(doc: ContractDocument): string {
   const studio = doc.business.name;
-  if (doc.status === "completed") return { title: `Thank you, ${name}.`, body: "This agreement is signed by everyone. You can download the completed copy at any time from this page." };
-  if (doc.status === "signature_received") return { title: `Thank you, ${name}. Your signature was received.`, body: `The agreement will be complete once ${studio} has signed as well. Come back to this page for the completed copy.` };
-  if (doc.status === "declined") return { title: "This agreement was declined.", body: `Nothing was signed. If that was a mistake, reply to ${studio} and a new one can be sent.` };
-  if (doc.status === "expired") return { title: "The time to sign this agreement has passed.", body: `Reply to ${studio} and a new one can be sent.` };
-  if (doc.status === "void") return { title: "This agreement was cancelled.", body: `It is no longer in effect as sent. If you were expecting something else, reply to ${studio}.` };
-  if (doc.status === "replaced") return { title: "This agreement was replaced by a newer version.", body: `Please use the link in the most recent email from ${studio}.` };
-  const deadline = doc.signBy ? ` Please sign by ${formatLongDate(doc.signBy)}.` : "";
-  return { title: "Please review and sign this contract.", body: `Please read it through. When you are ready, sign at the bottom of this page.${deadline}` };
+  if (doc.status === "signature_received") return `The agreement will be complete once ${studio} has signed as well. Come back to this page for the completed copy.`;
+  if (doc.status === "declined") return `Nothing was signed. If that was a mistake, reply to ${studio} and a new one can be sent.`;
+  if (doc.status === "expired") return `The time to sign this agreement has passed. Reply to ${studio} and a new one can be sent.`;
+  if (doc.status === "void") return `It is no longer in effect as sent. If you were expecting something else, reply to ${studio}.`;
+  if (doc.status === "replaced") return `Please use the link in the most recent email from ${studio}.`;
+  return "Please read through the agreement below.";
 }
 
 function SignatureLine({ label, signature }: { label: string; signature: ContractDocumentSignature | undefined }) {
@@ -50,18 +46,21 @@ interface Props {
 }
 
 function ContractSummary({ doc, pdfHref, children }: Omit<Props, "photographerNote">) {
-  const { body } = standing(doc);
   return <section className="doc-card" aria-label="Where this agreement stands">
     <div className="doc-summary-head"><h1 className="doc-title">{doc.client.name ? `${doc.client.name} Contract` : `Contract #${doc.number}`}</h1>
       <span className="doc-status" data-tone={doc.status === "completed" ? "success" : doc.status === "expired" ? "danger" : undefined}>{doc.draft ? "Draft" : STATUS[doc.status]}</span>
+    </div>
+    <div className="doc-contract-action">
+      {doc.signBy && doc.status === "awaiting_signature" && <p className="doc-deadline">Please sign by <strong>{formatLongDate(doc.signBy)}</strong>.</p>}
+      {children ? <SigningAction />
+        : doc.status === "completed" ? <a href={pdfHref} className="gp-btn sxs-no-print">Download signed copy</a>
+        : <p>{agreementStatusMessage(doc)}</p>}
+    </div>
+    <div className="doc-record">
+      <DocumentFacts business={doc.business.name} client={doc.client.name} date={doc.sentAt ? new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", year: "numeric" }).format(new Date(doc.sentAt)) : ""} />
       <DocumentTools pdfHref={pdfHref} />
     </div>
-    <DocumentFacts business={doc.business.name} client={doc.client.name} date={doc.sentAt ? new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", year: "numeric" }).format(new Date(doc.sentAt)) : ""} />
-    {doc.signBy && doc.status === "awaiting_signature" && <p className="mb-5 text-sm">Please sign by {formatLongDate(doc.signBy)}.</p>}
     <SessionSummary session={doc.session} />
-    {children ? <SigningAction />
-      : doc.status === "completed" ? <a href={pdfHref} className="gp-btn w-full sxs-no-print">Download signed copy</a>
-      : <p>{body}</p>}
   </section>;
 }
 
@@ -79,15 +78,14 @@ function Signatures({ doc, children }: Pick<Props, "doc" | "children">) {
 }
 
 export function ContractView({ doc, pdfHref, photographerNote, children, journey }: Props) {
-  const { title } = standing(doc);
   return <div className="doc-root">
     <DocumentStyles />
     {doc.practice && <PracticeBanner />}
     {photographerNote}
-    <DocumentHero business={doc.business.name} name={doc.client.firstName} image={doc.business.bannerImageUrl}>{title}</DocumentHero>
-    <main className="doc-content">
-      <ContractSummary doc={doc} pdfHref={pdfHref}>{children}</ContractSummary>
+    <DocumentHero business={doc.business.name} image={doc.business.bannerImageUrl} />
+    <main className="doc-content doc-file">
       {journey}
+      <ContractSummary doc={doc} pdfHref={pdfHref}>{children}</ContractSummary>
       <article className="doc-card" aria-label="The agreement"><AgreementText blocks={doc.blocks} /><Signatures doc={doc}>{children}</Signatures></article>
       <DocumentFooter business={doc.business.name} email={doc.business.contactEmail} />
       {doc.sha256 && <details className="sxs-no-print text-xs break-all" style={{ color: C.document.inkFaint }}><summary className="cursor-pointer">Document verification</summary><p className="mt-2">Document fingerprint (SHA-256): {doc.sha256}</p></details>}

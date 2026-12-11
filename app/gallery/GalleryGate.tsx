@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import s from "./gallery.module.css";
 export type GateState = "loading" | "access" | "unavailable" | "error";
 export default function GalleryGate({
@@ -35,11 +36,14 @@ export default function GalleryGate({
             </h1>
             <p>
               {gate === "unavailable"
-                ? "This gallery may have expired or is no longer available. Please contact your photographer."
+                ? "This gallery may have expired or is no longer available."
                 : gate === "access"
                   ? "Open the secure invitation from your photographer, or enter your gallery password below."
                   : "We couldn’t open this gallery. Check your connection and try again."}
             </p>
+            {gate === "unavailable" && (
+              <Link className={s.sessionLink} href="/contact">Contact your photographer <span aria-hidden="true">↗</span></Link>
+            )}
             {gate === "access" ? (
               <form onSubmit={unlock}>
                 <label className={s.field}>

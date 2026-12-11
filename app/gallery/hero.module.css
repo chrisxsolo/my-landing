@@ -8,7 +8,7 @@
   background: var(--cover-background);
   color: var(--cover-text);
   isolation: isolate;
-  padding: 100px clamp(22px, 6vw, 100px);
+  padding: 110px clamp(22px, 6vw, 100px) 64px;
 }
 .image {
   position: absolute;
@@ -27,18 +27,33 @@
   opacity: var(--cover-overlay);
   z-index: -1;
 }
-.brand,
-.eyebrow {
-  font-size: 11px;
-  letter-spacing: 4px;
-  text-transform: uppercase;
+.masthead {
+  position: absolute;
+  top: clamp(20px, 4vw, 45px);
+  inset-inline: clamp(20px, 4vw, 68px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+  padding-bottom: 6px;
 }
 .brand {
-  position: absolute;
-  top: 35px;
-  left: 30px;
-  right: 30px;
-  text-align: center;
+  font: 500 18px/1.25 var(--gallery-heading);
+  letter-spacing: -0.035em;
+}
+.sessionLink {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.masthead .sessionLink:focus-visible {
+  outline: 2px solid var(--cover-text);
+  outline-offset: 3px;
 }
 .title {
   width: 100%;
@@ -46,40 +61,43 @@
 }
 .title h1 {
   font-weight: 400;
-  font-size: clamp(36px, 6.5vw, 86px);
-  letter-spacing: -1px;
-  line-height: 1.15;
-  margin: 25px 0;
+  font-size: clamp(48px, 7vw, 100px);
+  letter-spacing: -0.045em;
+  line-height: 1.03;
+  margin: 12px 0 24px;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .date {
-  font-size: 11px;
-  letter-spacing: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  margin-top: 22px;
 }
 .button {
   display: inline-flex;
-  border: 1px solid currentColor;
-  padding: 14px 30px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  font-size: 10px;
-  margin-top: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 44px;
+  border-radius: 2px;
+  padding: 10px 20px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--cover-background);
+  background: var(--cover-text);
   text-decoration: none;
 }
-.credit {
-  position: absolute;
-  bottom: 30px;
-  left: 22px;
-  right: 22px;
-  text-align: center;
-  font-size: 10px;
-  letter-spacing: 2px;
+.button:focus-visible {
+  outline: 2px solid var(--cover-text);
+  outline-offset: 4px;
 }
 .hero[data-style="split"] {
   justify-content: flex-end;
   padding-left: 55%;
+}
+.hero[data-style="split"] .masthead {
+  left: 55%;
 }
 .hero[data-style="split"] .image {
   width: 50%;
@@ -102,8 +120,12 @@
   padding-top: 120px;
   padding-bottom: 90px;
 }
-.hero[data-style="minimal"] {
+.hero[data-style="minimal"]:has(.image) {
   padding-top: 330px;
+}
+.hero[data-style="minimal"] .button {
+  color: var(--g-panel);
+  background: var(--g-ink);
 }
 .hero[data-style="minimal"] .image {
   top: 80px;
@@ -117,7 +139,13 @@
 }
 @media (max-width: 700px) {
   .hero[data-style="split"] {
-    padding: 52svh 22px 90px;
+    padding: calc(45svh + 80px) 22px 42px;
+  }
+  .hero[data-style="split"] .masthead {
+    top: 45svh;
+    left: 22px;
+    right: 22px;
+    padding: 12px 0;
   }
   .hero[data-style="split"] .image {
     width: 100%;
@@ -128,11 +156,9 @@
     left: 0;
   }
   .title h1 {
-    font-size: clamp(36px, 10vw, 56px);
+    font-size: clamp(44px, 12vw, 62px);
   }
-  .eyebrow {
-    letter-spacing: 2px;
-  }
+
 }
 
 @keyframes coverReveal {
@@ -141,7 +167,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .title { animation: coverReveal 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  .brand, .credit { animation: coverReveal 650ms ease-out both; }
+  .masthead { animation: coverReveal 650ms ease-out both; }
   .button { transition: background 200ms ease, transform 200ms ease; }
-  .button:hover { background: color-mix(in srgb, currentColor 12%, transparent); transform: translateY(-2px); }
+  .button:hover { transform: translateY(-2px); }
 }

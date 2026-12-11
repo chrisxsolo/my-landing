@@ -166,10 +166,12 @@ export function PayInvoice(props: PayInvoiceProps) {
   const pending = reports.pending.length > 0;
   return <section aria-label="Amount due" className="sxs-no-print">
     <div className="doc-payment-summary">
-      <p className="doc-label">{pending || verificationUnavailable ? "Scheduled payment · " : "Due now · "}{next.label}</p>
-      <p className="text-3xl mt-2" style={money}>{formatCents(next.amountCents)}</p>
-      <p className="mt-1">{next.dueDate ? `${props.overdue ? "Overdue since" : "Due by"} ${formatLongDate(next.dueDate)}` : "Due on receipt"}</p>
-      <dl className="mt-4 text-sm"><div className="flex justify-between gap-3"><dt>Outstanding balance{pending ? " · awaiting verification" : ""}</dt><dd style={money}>{formatCents(outstandingCents)}</dd></div>
+      <div>
+        <p className="doc-label">{pending || verificationUnavailable ? "Scheduled payment · " : "Due now · "}{next.label}</p>
+        <p className="doc-due-amount" style={money}>{formatCents(next.amountCents)}</p>
+        <p className="mt-1">{next.dueDate ? `${props.overdue ? "Overdue since" : "Due by"} ${formatLongDate(next.dueDate)}` : "Due on receipt"}</p>
+      </div>
+      <dl className="doc-balance"><div className="flex justify-between gap-3"><dt>Outstanding balance{pending ? " · awaiting verification" : ""}</dt><dd style={money}>{formatCents(outstandingCents)}</dd></div>
         {!pending && !verificationUnavailable && <div className="flex justify-between gap-3 mt-1"><dt>Balance after this payment</dt><dd style={money}>{formatCents(Math.max(0, outstandingCents - next.amountCents))}</dd></div>}</dl>
     </div>
     {verificationUnavailable ? <div role="alert">

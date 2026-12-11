@@ -9,13 +9,6 @@ import { InvoiceItems, InvoiceSchedule } from "./InvoiceDetails";
 import { PayInvoice } from "./PayInvoice";
 import type { PayMode } from "./reportPaymentState";
 
-function Greeting({ doc }: { doc: InvoiceDocument }) {
-  if (doc.next && doc.settlement === "payment_due") return <>Your next payment of {formatCents(doc.next.amountCents)} is due{doc.next.dueDate ? <> on {formatLongDate(doc.next.dueDate)}.</> : " on receipt."}</>;
-  if (doc.settlement === "settled") return <>Thank you for your payment.</>;
-  if (doc.settlement === "void") return <>This invoice has been cancelled.</>;
-  return <>Here are your invoice details.</>;
-}
-
 function Standing({ doc }: { doc: InvoiceDocument }) {
   if (doc.settlement === "void") return <p>This invoice was cancelled and nothing is owed on it. If you were expecting something else, reply to {doc.business.name}.</p>;
   if (doc.settlement === "nothing_due") return <p>{NOTHING_DUE_LABEL}. Nothing is owed on this invoice.</p>;
@@ -43,13 +36,15 @@ function InvoiceSummary({ doc, pdfHref, token, reports, payMode, verificationUna
   return <section className="doc-card" aria-label="Invoice details">
     <div className="doc-summary-head"><h1 className="doc-title">Invoice #{doc.number}</h1>
       <span className="doc-status" data-tone={doc.status === "paid" ? "success" : doc.status === "overdue" ? "danger" : doc.status === "void" ? "quiet" : undefined}>{doc.statusLabel}</span>
-      <DocumentTools pdfHref={pdfHref} />
     </div>
-    <DocumentFacts business={doc.business.name} client={doc.client.name} date={formatLongDate(doc.issueDate)} />
     {doc.settlement === "payment_due" && doc.next
       ? <PayInvoice token={token} next={doc.next} payments={doc.payments} overdue={doc.status === "overdue"} outstandingCents={doc.outstandingCents} invoiceNumber={doc.number}
           businessName={doc.business.name} instructions={doc.instructions} reports={reports} mode={payMode} verificationUnavailable={verificationUnavailable} />
       : <Standing doc={doc} />}
+    <div className="doc-record">
+      <DocumentFacts business={doc.business.name} client={doc.client.name} date={formatLongDate(doc.issueDate)} />
+      <DocumentTools pdfHref={pdfHref} />
+    </div>
   </section>;
 }
 
@@ -59,10 +54,10 @@ export function InvoiceView(props: Props) {
     <DocumentStyles />
     {doc.practice && <PracticeBanner />}
     {previewNote && <p role="status" className="sxs-no-print px-4 py-2 text-center text-xs" style={{ background: C.document.dark, color: C.white }}>{previewNote}</p>}
-    <DocumentHero business={doc.business.name} name={doc.client.firstName} image={doc.business.bannerImageUrl}><Greeting doc={doc} /></DocumentHero>
-    <main className="doc-content">
-      <InvoiceSummary {...props} />
+    <DocumentHero business={doc.business.name} image={doc.business.bannerImageUrl} />
+    <main className="doc-content doc-file">
       {props.journey}
+      <InvoiceSummary {...props} />
       <InvoiceItems doc={doc} />
       <InvoiceSchedule payments={doc.payments} />
       <DocumentFooter business={doc.business.name} email={doc.business.contactEmail} />

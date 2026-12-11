@@ -1,11 +1,13 @@
 import { PrintButton } from "@/app/contract/PrintButton";
 
-export function DocumentHero({ business, name, children, image }: { business: string; name: string; children: React.ReactNode; image?: string }) {
-  return <header className="doc-hero">
+export function DocumentHero({ business, name, children, image }: { business: string; name?: string; children?: React.ReactNode; image?: string }) {
+  return <header className={children ? "doc-hero" : "doc-hero doc-masthead"}>
     {/* eslint-disable-next-line @next/next/no-img-element -- supports the studio's configured banner host */}
     <img src={image || "/images/documents/coast.jpg"} alt="" fetchPriority="high" referrerPolicy="no-referrer" />
-    <p className="doc-brand">{business}</p>
-    <div className="doc-greeting"><strong>Hi {name || "there"},</strong>{children}</div>
+    <div className="doc-cover-copy">
+      <p className="doc-brand">{business}</p>
+      {children && <div className="doc-greeting"><strong>Hi {name || "there"},</strong> {children}</div>}
+    </div>
   </header>;
 }
 
@@ -14,6 +16,7 @@ export function DocumentTools({ pdfHref }: { pdfHref: string }) {
     <PrintButton className="doc-icon" icon />
     <a href={pdfHref} className="doc-icon" aria-label="Download PDF" title="Download PDF">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 3v14m-7-7 7 7 7-7M4 21h16" /></svg>
+      <span>Download PDF</span>
     </a>
   </div>;
 }

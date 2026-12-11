@@ -1,9 +1,9 @@
+import styles from "./session-workspace.module.css";
+import { sessionWorkspaceTheme } from "./session-workspace-theme";
 import Link from "next/link";
 import {
   CLIENT_SESSION_TIME_ZONE,
-  CLIENT_SESSION_STATUS_LABELS,
   formatClientSessionDateTime,
-  getClientSessionProgress,
   type ClientSessionDTO,
 } from "@/lib/clientSessions";
 import type { PortalDocumentTile } from "@/lib/portalDocuments/types";
@@ -14,6 +14,7 @@ import { LIVE_ORIGIN } from "@/lib/invoices/origin";
 
 type SessionCardProps = {
   session: ClientSessionDTO;
+  inWorkspace?: boolean;
 };
 
 function formatDate(value: string | null) {
@@ -42,19 +43,6 @@ function documentTile(label: string, document: PortalDocumentTile | null | undef
   };
 }
 
-function getSessionIntro(session: ClientSessionDTO) {
-  if (session.currentStatus === "delivered") {
-    return "Your gallery is ready — use the button below to view your photos.";
-  }
-  if (session.currentStatus === "inquiry_received") {
-    return "Inquiry received. This tracker will move with you from booking through delivery.";
-  }
-  if (session.currentStatus === "booking_in_progress") {
-    return "Getting the details locked in. Once your date, contract, and invoice are confirmed, you'll move into booked.";
-  }
-  return "This page updates live as your gallery moves through backup, culling, editing, and delivery.";
-}
-
 function sessionGalleryLink(session: ClientSessionDTO): string | null {
   if (session.documents?.galleryHref) return session.documents.galleryHref;
   if (!session.documents || !session.galleryUrl) return session.galleryUrl;
@@ -67,111 +55,49 @@ function sessionGalleryLink(session: ClientSessionDTO): string | null {
   } catch { return null; }
 }
 
-export default function SessionCard({ session }: SessionCardProps) {
-  const statusLabel = CLIENT_SESSION_STATUS_LABELS[session.currentStatus];
-  const steps = getClientSessionProgress(session.currentStatus);
-  const currentIndex = Math.max(0, steps.findIndex((step) => step.state === "current"));
-  const nextStep = steps[currentIndex + 1]?.label ?? "Gallery delivered";
-  const delivered = session.currentStatus === "delivered";
+function SessionFields({ items, documents = false }: { items: DetailTile[]; documents?: boolean }) {
+  return (
+    <dl className={documents ? styles.docs : styles.facts}>
+      {items.map(({ label, value, link }) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value || "—"}</dd>
+          {link && <dd className={styles.docAction}><Link href={link.href} className={styles.docLink}>{link.text}</Link></dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
 
+export default function SessionCard({ session, inWorkspace = false }: SessionCardProps) {
   const galleryUrl = sessionGalleryLink(session);
-
-  const details: DetailTile[] = [
+  const facts = [
     { label: "Date", value: formatClientSessionDateTime(session.sessionDate) },
     { label: "Location", value: session.location },
     { label: "Meeting point", value: session.meetingPoint },
     { label: "Est. delivery", value: formatDate(session.estimatedDeliveryDate) },
-    documentTile("Invoice", session.documents?.invoice, session.invoiceStatus),
+  ];
+  const documents = [
     documentTile("Contract", session.documents?.contract, session.contractStatus),
+    documentTile("Invoice", session.documents?.invoice, session.invoiceStatus),
   ];
 
   return (
-    <article className="gp-panel" style={{ overflow: "hidden" }}>
+    <article className={styles.card} style={sessionWorkspaceTheme}>
       <PortalStyleTag />
-      <div style={{ padding: "24px 26px 28px" }}>
-        <div className="flex flex-wrap gap-3 mb-5">
-          <Link href={`/dashboard/sessions/${session.id}`} className="gp-ghost">Session workspace</Link>
-          {session.documents?.bookingHref && <Link href={session.documents.bookingHref} className="gp-btn">Booking, payments & preparation</Link>}
+      <header className={styles.cardHead}>
+        <h2 className="gp-display">Session details</h2>
+        <div className={styles.links}>
+          {!inWorkspace && <Link href={`/dashboard/sessions/${session.id}`} className={styles.quietLink}>Session workspace</Link>}
+          {session.documents?.bookingHref && <Link href={session.documents.bookingHref} className={styles.quietLink}>Booking, payments &amp; preparation</Link>}
+          {galleryUrl && <Link href={galleryUrl} className={styles.quietLink}>View gallery</Link>}
         </div>
-        {session.documents?.unavailable && <p role="alert" style={{ color: G.red }}>We could not check your documents. Refresh this page to try again.</p>}
-
-        {/* Status row */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="gp-chip" data-done={delivered}>{statusLabel}</span>
-            <span className="gp-mono">Step {currentIndex + 1} of {steps.length}</span>
-            {!delivered && <span className="gp-mono">Next: {nextStep}</span>}
-          </div>
-
-          {galleryUrl && (
-            <Link
-              href={galleryUrl}
-              className="gp-btn"
-            >
-              View gallery
-            </Link>
-          )}
-        </div>
-
-        <p style={{
-          marginTop: "12px",
-          fontSize: "13px",
-          lineHeight: 1.7,
-          color: G.inkSoft,
-          maxWidth: "520px",
-        }}>
-          {getSessionIntro(session)}
-        </p>
-
-        {/* Progress */}
-        <div className="gp-rule" style={{ margin: "22px 0 18px" }} />
-        <div className="gp-mono" style={{ marginBottom: "14px" }}>Inquiry to delivery</div>
-        <SessionProgressTracker status={session.currentStatus} />
-
-        {/* Details */}
-        <div className="gp-rule" style={{ margin: "22px 0 18px" }} />
-        <div className="grid gap-2 sm:grid-cols-3">
-          {details.map(({ label, value, link }) => (
-            <div key={label} className="gp-tile">
-              <div className="gp-mono" style={{ marginBottom: "5px" }}>{label}</div>
-              <div style={{
-                fontSize: "13px",
-                fontWeight: 600,
-                color: value && value !== "—" ? G.inkSoft : G.inkFaint,
-                overflowWrap: "break-word",
-              }}>
-                {value || "—"}
-              </div>
-              {link && (
-                <Link
-                  href={link.href}
-                  className="gp-doc-link"
-                >
-                  {link.text} →
-                </Link>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {session.clientNotes && (
-          <div style={{
-            marginTop: "14px",
-            background: G.accentBg,
-            border: `1px solid ${G.accentBorder}`,
-            borderRadius: "10px",
-            padding: "16px 18px",
-          }}>
-            <div className="gp-mono" style={{ color: G.accent, marginBottom: "7px" }}>
-              Note from Chris
-            </div>
-            <p style={{ fontSize: "13px", lineHeight: 1.7, color: G.inkSoft, margin: 0 }}>
-              {session.clientNotes}
-            </p>
-          </div>
-        )}
-
-      </div>
+      </header>
+      <SessionFields items={facts} />
+      {session.documents?.unavailable && <p role="alert" style={{ color: G.red }}>We could not check your documents. Refresh this page to try again.</p>}
+      <SessionFields items={documents} documents />
+      {session.clientNotes && <div className={styles.note}><strong>Note from Chris</strong><p>{session.clientNotes}</p></div>}
+      <SessionProgressTracker status={session.currentStatus} />
     </article>
   );
 }

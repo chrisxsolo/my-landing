@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PublicGallery } from "@/lib/galleries/types";
 import { designSchema } from "@/lib/galleries/settings";
@@ -7,9 +8,9 @@ import s from "./hero.module.css";
 export default function GalleryHero({ gallery }: { gallery: PublicGallery }) {
   const design = designSchema.parse(gallery.design ?? {});
   if (design.cover_style === "none") return null;
-  const simple = ["minimal", "none"].includes(design.cover_style);
+  const simple = design.cover_style === "minimal";
   const style = {
-    "--cover-height": { full: "100svh", large: "85svh", medium: "60svh" }[
+    "--cover-height": { full: "100svh", large: "60svh", medium: "45svh" }[
       design.cover_height
     ],
     "--cover-align": design.title_align,
@@ -39,10 +40,11 @@ export default function GalleryHero({ gallery }: { gallery: PublicGallery }) {
           fetchPriority="high"
         />
       )}
-      <p className={s.brand}>SoloXSnaps</p>
+      <header className={s.masthead}>
+        <p className={s.brand}>SoloXSnaps</p>
+        <Link className={s.sessionLink} href="/dashboard"><span aria-hidden="true">←</span> Back to your session</Link>
+      </header>
       <div className={s.title}>
-        <p className={s.eyebrow}>A collection of your moments</p>
-        <h1>{gallery.title}</h1>
         {gallery.session_date && (
           <p className={s.date}>
             {new Date(`${gallery.session_date}T12:00:00`).toLocaleDateString(
@@ -51,6 +53,7 @@ export default function GalleryHero({ gallery }: { gallery: PublicGallery }) {
             )}
           </p>
         )}
+        <h1>{gallery.title}</h1>
         <a
           className={s.button}
           href="#photographs"
@@ -58,6 +61,7 @@ export default function GalleryHero({ gallery }: { gallery: PublicGallery }) {
             const photographs = document.getElementById("photographs");
             if (!photographs) return;
             event.preventDefault();
+            photographs.focus({ preventScroll: true });
             photographs.scrollIntoView({
               behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
                 .matches
@@ -66,10 +70,9 @@ export default function GalleryHero({ gallery }: { gallery: PublicGallery }) {
             });
           }}
         >
-          View gallery
+          View gallery <span aria-hidden="true">↓</span>
         </a>
       </div>
-      <p className={s.credit}>Photographs by Chris Solorzano</p>
     </section>
   );
 }

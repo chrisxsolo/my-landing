@@ -11,7 +11,8 @@ import { useClientPhotos } from "./useClientPhotos";
 import { theme } from "./theme";
 import { galleryPresentation } from "./presentation";
 import GalleryHero from "./GalleryHero";
-import { GalleryGuidance } from "./GalleryGuidance";
+import GalleryCollectionHeader from "./GalleryCollectionHeader";
+import { GalleryExpiration, GalleryGuidance } from "./GalleryGuidance";
 import GalleryGate from "./GalleryGate";
 import Lightbox from "./Lightbox";
 import DownloadDialog, { type DownloadSelection } from "./DownloadDialog";
@@ -180,6 +181,10 @@ export default function ClientGallery({
   const canDownload =
     gallery.downloads_enabled &&
     (gallery.original_downloads || gallery.web_downloads);
+  function browseSet(id: string) {
+    setFavoritesOnly(false);
+    changeSet(id);
+  }
   const individual = canDownload && gallery.individual_downloads;
   const bulk = canDownload && gallery.gallery_downloads;
   return (
@@ -196,34 +201,22 @@ export default function ClientGallery({
       )}
       {gallery.is_practice && <div className={s.banner}>Practice gallery</div>}
       <GalleryHero gallery={gallery} />
-      <div className={s.content} id="photographs">
-        <section className={s.intro}>
-          <p className={s.brand}>Made to be remembered</p>
-          <h2>{gallery.title}</h2>
-          {gallery.welcome_message ? (
-            <p>{gallery.welcome_message}</p>
-          ) : (
-            <p>
-              Your moments, beautifully preserved. Take your time and enjoy the
-              collection.
-            </p>
-          )}
-        </section>
-        <GalleryGuidance gallery={gallery} />
+      <div className={s.content} id="photographs" tabIndex={-1}>
+        <GalleryCollectionHeader gallery={gallery} />
         <nav
           className={s.toolbar}
           aria-label="Gallery photographs"
           data-gallery-toolbar
         >
           <div className={s.sets}>
-            <button aria-pressed={!setId} onClick={() => changeSet("")}>
+            <button aria-pressed={!favoritesOnly && !setId} onClick={() => browseSet("")}>
               All photographs
             </button>
             {gallery.sets.map((set) => (
               <button
                 key={set.id}
-                aria-pressed={setId === set.id}
-                onClick={() => changeSet(set.id)}
+                aria-pressed={!favoritesOnly && setId === set.id}
+                onClick={() => browseSet(set.id)}
               >
                 {set.name}
               </button>
@@ -265,24 +258,31 @@ export default function ClientGallery({
           </div>
         </nav>
         {gallery.proofing?.favorites_enabled !== false && (
-          <FavoritesPanel
-            favorites={favorites}
-            only={favoritesOnly}
-            setOnly={setFavoritesOnly}
-            preview={data.preview}
-            download={
-              bulk && favorites.active?.items.some((item) => item.available)
-                ? () =>
-                    setDownload({
-                      photoIds: favorites
-                        .active!.items.filter((item) => item.available)
-                        .map((item) => item.photo_id),
-                      label: `${favorites.active!.name} · favorites`,
-                    })
-                : undefined
-            }
-          />
+          <details className={s.favorites} open={!!(favorites.settings.enabled || favorites.error || favorites.notice)}>
+            <summary>
+              {favorites.settings.enabled ? "Favorites & proofing" : "Favorites"}
+              {!!favorites.active && <span> · {favorites.active.items.length} saved</span>}
+            </summary>
+            <FavoritesPanel
+              favorites={favorites}
+              only={favoritesOnly}
+              setOnly={setFavoritesOnly}
+              preview={data.preview}
+              download={
+                bulk && favorites.active?.items.some((item) => item.available)
+                  ? () =>
+                      setDownload({
+                        photoIds: favorites
+                          .active!.items.filter((item) => item.available)
+                          .map((item) => item.photo_id),
+                        label: `${favorites.active!.name} · favorites`,
+                      })
+                  : undefined
+              }
+            />
+          </details>
         )}
+        {gallery.expires_at && <div className={s.deadline}><GalleryExpiration expiresAt={gallery.expires_at} /></div>}
         {notice && (
           <div className={s.banner} role="status">
             {notice} <button onClick={() => setNotice("")}>Dismiss</button>
@@ -334,7 +334,8 @@ export default function ClientGallery({
         )}
       </div>
       <footer className={s.footer}>
-        SoloXSnaps · With you, in every moment
+        <GalleryGuidance gallery={gallery} showExpiration={false} />
+        <p>SoloXSnaps · Photographs by Chris Solorzano</p>
       </footer>
       {index !== null && (
         <Lightbox

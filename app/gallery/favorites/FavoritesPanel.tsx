@@ -46,10 +46,6 @@ export default function FavoritesPanel({
   return (
     <section className={s.panel} aria-label="Your favorites">
       <div className={s.row}>
-        <div>
-          <p className={s.eyebrow}>Your shortlist</p>
-          <h3>Keep the moments you love.</h3>
-        </div>
         <div className={s.controls}>
           {!!f.lists.length && (
             <label>

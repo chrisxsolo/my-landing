@@ -39,13 +39,13 @@ export function InvoiceSchedule({ payments }: { payments: InvoiceDocumentPayment
   if (!payments.length) return null;
   return <section className="doc-card" aria-labelledby="schedule-heading">
     <h2 id="schedule-heading" className="doc-section-title">Payment Schedule</h2>
-    <table className="doc-table doc-schedule">
-      <thead><tr>{["Payment", "Amount", "Due", "Status"].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-      <tbody>{payments.map((payment, index) => <tr key={index}>
-        <td>{index + 1} of {payments.length}<small className="block mt-1">{payment.label}</small></td>
-        <td>{formatCents(payment.amountCents)}{payment.remainingCents !== payment.amountCents && payment.status !== "paid" && <small className="block">{formatCents(payment.remainingCents)} left</small>}</td>
-        <td>{payment.dueDate ? formatLongDate(payment.dueDate) : "On receipt"}{payment.receivedOn && <small className="block">Received {formatLongDate(payment.receivedOn)}</small>}</td>
-        <td><span className="doc-status" data-tone={payment.status === "paid" ? "success" : payment.status === "overdue" ? "danger" : undefined}>{payment.statusLabel}</span></td>
+    <table className="doc-table doc-schedule" role="table">
+      <thead role="rowgroup"><tr role="row">{["Payment", "Amount", "Due", "Status"].map((label) => <th role="columnheader" scope="col" key={label}>{label}</th>)}</tr></thead>
+      <tbody role="rowgroup">{payments.map((payment, index) => <tr key={index} role="row">
+        <td role="cell"><strong>{payment.label}</strong><small className="block">Payment {index + 1} of {payments.length}</small></td>
+        <td role="cell">{formatCents(payment.amountCents)}{payment.remainingCents !== payment.amountCents && payment.status !== "paid" && <small className="block">{formatCents(payment.remainingCents)} left</small>}</td>
+        <td role="cell"><span className="doc-schedule-due">Due </span>{payment.dueDate ? formatLongDate(payment.dueDate) : "On receipt"}{payment.receivedOn && <small className="block">Received {formatLongDate(payment.receivedOn)}</small>}</td>
+        <td role="cell"><span className="doc-status" data-tone={payment.status === "paid" ? "success" : payment.status === "overdue" ? "danger" : undefined}>{payment.statusLabel}</span></td>
       </tr>)}</tbody>
     </table>
   </section>;

@@ -23,16 +23,16 @@ export function PhoneSavingGuide() {
   </details>;
 }
 
-export function GalleryGuidance({ gallery }: { gallery: GuidanceGallery }) {
+export function GalleryGuidance({ gallery, showExpiration = true }: { gallery: GuidanceGallery; showExpiration?: boolean }) {
   const canDownload = gallery.downloads_enabled && (gallery.web_downloads || gallery.original_downloads);
-  return <section aria-label="Saving your photographs" className="mb-8 text-sm">
-    <a href="/dashboard" className="inline-flex min-h-11 items-center underline underline-offset-4 mb-3">Back to your session</a>
-    {canDownload && <>
-      <h3 className="font-medium mb-2">Keep your photographs</h3>
+  if (!canDownload && !(showExpiration && gallery.expires_at)) return null;
+  return <section aria-label="Saving your photographs" className="mb-7 text-sm">
+    {canDownload && <details>
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">Download and phone-saving guide</summary>
       {gallery.web_downloads && <p>Web size: smaller files for sharing online and on your phone.</p>}
       {gallery.original_downloads && <p>Original: full quality for printing and keeping a lasting copy.</p>}
       <PhoneSavingGuide />
-    </>}
-    <GalleryExpiration expiresAt={gallery.expires_at} />
+    </details>}
+    {showExpiration && <GalleryExpiration expiresAt={gallery.expires_at} />}
   </section>;
 }
