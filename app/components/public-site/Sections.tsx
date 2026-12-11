@@ -33,7 +33,7 @@ export function Hero({ photos = defaults }: { photos?: SitePhotos }) {
     <div className={styles.spread}>
       <figure><OptimizedPhoto {...photos.hero} sizes={PUBLIC_PHOTO_SIZES.homeHero} objectPosition="center 44%" priority />
         <figcaption>{photos.hero.src === defaults.hero.src ? "Couples · San Francisco" : "Featured portrait"}</figcaption></figure>
-      <figure><OptimizedPhoto {...photos.graduation} sizes={PUBLIC_PHOTO_SIZES.homeHeroSecondary} objectPosition="center 36%" loading="eager" />
+      <figure><OptimizedPhoto {...photos.graduation} sizes={PUBLIC_PHOTO_SIZES.homeHeroSecondary} objectPosition="center 36%" loading="eager" quality={75} />
         <figcaption>{photos.graduation.src === defaults.graduation.src ? "Graduation · Berkeley" : "Graduation"}</figcaption></figure>
     </div>
   </section>;
@@ -46,6 +46,13 @@ const sessions = (photos: SitePhotos) => [
   { title: "Intimate Weddings", copy: "Elopements, courthouse vows, and your kind of celebration.", href: "/pricing/elopements", photo: photos.weddings, position: "center" },
 ];
 
+function sessionSizes(photo: SitePhotos["graduation"], photos: SitePhotos) {
+  if (photo === photos.graduation) return PUBLIC_PHOTO_SIZES.homeHeroSecondary;
+  const landscape = photo.src === defaults.families.src || photo.src === defaults.weddings.src;
+  const { sessionLandscape, homeSession } = PUBLIC_PHOTO_SIZES;
+  return landscape ? `${sessionLandscape}, ${homeSession}` : homeSession;
+}
+
 export function Sessions({ photos = defaults }: { photos?: SitePhotos }) {
   return <section id="sessions" className={`${styles.section} ${styles.sessions}`} aria-labelledby="sessions-title">
     <div className={styles.sectionHeading}>
@@ -54,7 +61,10 @@ export function Sessions({ photos = defaults }: { photos?: SitePhotos }) {
     </div>
     <div className={styles.sessionGrid}>{sessions(photos).map(({ title, copy, href, photo, position }) =>
       <Link prefetch={false} href={href} className={styles.sessionCard} key={title}>
-        <div className={styles.sessionPhoto}><OptimizedPhoto {...photo} sizes={PUBLIC_PHOTO_SIZES.homeSession} objectPosition={position} /></div>
+        <div className={styles.sessionPhoto}>
+          <OptimizedPhoto {...photo} quality={75} objectPosition={position}
+            sizes={sessionSizes(photo, photos)} />
+        </div>
         <div className={styles.cardText}><h3>{title}</h3><p>{copy}</p><Arrow /></div>
       </Link>)}
     </div>
@@ -69,6 +79,12 @@ const recent = (photos: SitePhotos) => [
   { photo: photos.recentWedding, label: "Just the two of you", kind: "Intimate weddings", href: "/pricing/elopements", position: "center" },
 ];
 
+function workSizes(src: string, index: number) {
+  const { workLandscape, homeWork, homeWorkSmall } = PUBLIC_PHOTO_SIZES;
+  if (index % 2 !== 0) return homeWorkSmall;
+  return src === defaults.recentFamily.src ? `${workLandscape}, ${homeWork}` : homeWork;
+}
+
 export function RecentWork({ photos = defaults, featured = [] }: { photos?: SitePhotos; featured?: (FeaturedSession | undefined)[] }) {
   const cards = recent(photos).map((card, index) => featured[index] ? { ...card, photo: { src: featured[index].imageUrl, alt: featured[index].imageAlt }, label: featured[index].title, kind: "Featured session", href: featured[index].href } : card);
   return <section id="work" className={`${styles.section} ${styles.work}`} aria-labelledby="work-title">
@@ -78,16 +94,31 @@ export function RecentWork({ photos = defaults, featured = [] }: { photos?: Site
     </div>
     <div className={styles.workGrid}>{cards.map(({ photo, label, kind, href, position }, index) =>
       <Link prefetch={false} key={label} href={href} className={styles.workCard}>
-        <div className={styles.workPhoto}><OptimizedPhoto {...photo} sizes={index % 2 === 0 ? PUBLIC_PHOTO_SIZES.homeWork : PUBLIC_PHOTO_SIZES.homeWorkSmall} objectPosition={position} /></div>
+        <div className={styles.workPhoto}><OptimizedPhoto {...photo} quality={75} sizes={workSizes(photo.src, index)} objectPosition={position} /></div>
         <div className={styles.workCaption}><span>{label}</span><small>{kind}</small></div>
       </Link>)}
     </div>
   </section>;
 }
 
+function AboutPortrait({ src }: { src: string }) {
+  const local = src === ABOUT_PORTRAIT_SRC;
+  const image = <OptimizedPhoto src={src} alt={ABOUT_PORTRAIT_ALT} unoptimized={local}
+    sizes={PUBLIC_PHOTO_SIZES.homePortrait} objectPosition="center 39%" />;
+  if (!local) return image;
+
+  // The storage loader only resizes remote photos. Keep the bundled original
+  // as the high-density candidate and fallback for the local portrait.
+  return <picture>
+    <source sizes={PUBLIC_PHOTO_SIZES.homePortrait}
+      srcSet={`/images/about/portrait-384.webp 384w, /images/about/portrait-720.webp 720w, ${src} 1024w`} />
+    {image}
+  </picture>;
+}
+
 export function About({ portrait = ABOUT_PORTRAIT_SRC }: { portrait?: string }) {
   return <section id="about" className={`${styles.section} ${styles.about}`} aria-labelledby="about-title">
-    <div className={styles.aboutPhoto}><OptimizedPhoto src={portrait} alt={ABOUT_PORTRAIT_ALT} unoptimized sizes="(max-width: 700px) 100vw, 45vw" objectPosition="center 39%" /></div>
+    <div className={styles.aboutPhoto}><AboutPortrait src={portrait} /></div>
     <div className={styles.aboutCopy}>
       <h2 id="about-title">Hi, I’m Chris.</h2>
       <p>I’m the photographer behind SoloXSnaps. I take graduation, couples and family portraits in natural light across San Francisco and the Bay Area.</p>

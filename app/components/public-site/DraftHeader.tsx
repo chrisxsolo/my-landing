@@ -50,7 +50,7 @@ function GuideMenu({ onNavigate, group }: { onNavigate: () => void; group: NavGr
       }
     }}>
       <summary>{group.label} <span aria-hidden="true">⌄</span></summary>
-      <div>{group.href && <Link href={group.href} onClick={() => { onNavigate(); if (details.current) details.current.open = false; }}>Explore {group.label.toLowerCase()}</Link>}{group.children.map((link) => <Link prefetch={false} key={link.href} href={link.href} onClick={() => { onNavigate(); if (details.current) details.current.open = false; }}>{link.label}</Link>)}</div>
+      <div>{group.href && <Link prefetch={false} href={group.href} onClick={() => { onNavigate(); if (details.current) details.current.open = false; }}>Explore {group.label.toLowerCase()}</Link>}{group.children.map((link) => <Link prefetch={false} key={link.href} href={link.href} onClick={() => { onNavigate(); if (details.current) details.current.open = false; }}>{link.label}</Link>)}</div>
     </details>
   );
 }
@@ -73,8 +73,8 @@ export default function PublicHeader({ config = designNav }: { config?: NavConfi
         {config.primary.filter((item) => item.visible).map((item) => item.type === "group"
           ? <GuideMenu key={item.id} group={item} onNavigate={() => setOpen(false)} />
           : <Link prefetch={false} key={item.id} href={item.href} aria-current={pathname === item.href ? "page" : undefined} onClick={() => setOpen(false)}>{item.label}</Link>)}
-        {config.clientLogin.visible && <Link href={config.clientLogin.href} onClick={() => setOpen(false)}>{config.clientLogin.label}</Link>}
-        {config.cta.visible && <Link href={config.cta.href} onClick={() => setOpen(false)} className={styles.button}>{config.cta.label}</Link>}
+        {config.clientLogin.visible && <Link prefetch={false} href={config.clientLogin.href} onClick={() => setOpen(false)}>{config.clientLogin.label}</Link>}
+        {config.cta.visible && <Link prefetch={false} href={config.cta.href} onClick={() => setOpen(false)} className={styles.button}>{config.cta.label}</Link>}
       </nav>
     </header>
   );

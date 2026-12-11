@@ -15,7 +15,7 @@ import { CTA_SELECTOR, ctaMetaFromAnchor } from "@/lib/analytics/ctaMeta";
 // touch, to avoid double-counting.
 const BEACON_COVERED: RegExp[] = [
   /^\/portfolio$/,
-  /^\/portfolio\/couples$/,
+  /^\/portfolio\/(?:couples|grads|families)$/,
   /^\/blog\/(?!category$)[a-z0-9-]+$/,
   /^\/grads\/[a-z0-9-]+$/,
   /^\/family-guide\/locations\/[a-z0-9-]+$/,

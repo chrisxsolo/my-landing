@@ -24,6 +24,8 @@ a.button { background: var(--draft-ink); color: var(--draft-white); }
 .textLink:hover, .sessionNote a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .sessionGrid, .workGrid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(14px,1.8vw,30px); }
 .sessionPhoto, .workPhoto, .aboutPhoto { position: relative; overflow: hidden; }
+/* These frames reserve their own dimensions even when rendering is deferred. */
+.workPhoto, .aboutPhoto, .closingPhoto { content-visibility: auto; }
 .sessionPhoto { aspect-ratio: 4 / 5; }
 .sessionPhoto img, .workPhoto img { transition: transform .55s cubic-bezier(.2,.7,.2,1); }
 .sessionCard:hover img, .workCard:hover img { transform: scale(1.035); }

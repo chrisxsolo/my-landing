@@ -1,9 +1,16 @@
 // Keep download widths aligned with the public site's actual grid breakpoints.
 // Capped desktop widths avoid downloading full-monitor images for small cards.
 export const PUBLIC_PHOTO_SIZES = {
-  homeHero: "(max-width: 760px) calc(59.2vw - 22px), (max-width: 1714px) 62vw, 1059px",
-  homeHeroSecondary: "(max-width: 760px) calc(40.8vw - 16px), (max-width: 1714px) 32.4vw, 552px",
+  homeHero: "(max-width: 760px) calc(59.2vw - 22px), (max-width: 1714px) 61.75vw, 1059px",
+  // Share one download between the two graduation placements. The card is
+  // wider on phones, the hero on desktop. Reserve height for a 2:3 portrait.
+  homeHeroSecondary: "(max-width: 760px) max(168px, 50vw - 24px), (max-width: 1714px) max(294px, 32.2vw), 552px",
+  homePortrait: "(max-width: 760px) calc(100vw - 80px), (max-width: 1714px) 42.3vw, 733px",
   homeSession: "(max-width: 760px) calc(50vw - 24px), (max-width: 1714px) 22.4vw, 383px",
+  // A 3:2 photo needs 1.875 times a 4:5 frame's width to cover its height.
+  // At 2x and above the normal candidates already cover that crop.
+  sessionLandscape: "(max-resolution: 1.5dppx) and (max-width: 760px) calc(94vw - 44px), (max-resolution: 1.5dppx) min(42vw, 720px)",
+  workLandscape: "(max-resolution: 1.5dppx) and (max-width: 760px) calc(91vw - 41px), (max-resolution: 1.5dppx) and (min-width: 1101px) min(49.2vw, 840px)",
   homeWork: "(max-width: 760px) calc(50vw - 23px), (max-width: 1100px) calc(47.25vw - 7px), (max-width: 1714px) 26.2vw, 447px",
   homeWorkSmall: "(max-width: 760px) calc(50vw - 23px), (max-width: 1100px) calc(47.25vw - 7px), (max-width: 1714px) 19.4vw, 331px",
   splitHero: "(max-width: 1000px) calc(100vw - 40px), (max-width: 1360px) 46vw, 612px",

@@ -90,7 +90,9 @@ const nextConfig: NextConfig = {
     loaderFile: "./lib/supabaseImageLoader.ts",
     // Match Storage's 2500px limit: never advertise a 3840w candidate whose
     // actual response is only 2500px. Intermediate sizes keep laptops sharp.
-    deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1600, 1920, 2048, 2500],
+    deviceSizes: [640, 750, 828, 960, 1080, 1200, 1440, 1600, 1920, 2048, 2500],
+    // Fill gaps between small card and phone widths, especially at 2x and 3x.
+    imageSizes: [32, 48, 64, 96, 128, 192, 256, 320, 384, 480, 560],
     qualities: [75, 85, 90],
     remotePatterns: [
       {
