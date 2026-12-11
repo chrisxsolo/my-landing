@@ -35,6 +35,15 @@ function partyBlockers(contract: ContractRow): string[] {
   ].filter((problem): problem is string => problem !== null);
 }
 
+function photographerBlockers(contract: ContractRow, settings: ContractSettings): string[] {
+  if (!contract.countersign_required) return [];
+  const name = settings.photographer_name.trim();
+  return [
+    !name ? missingMessage("PHOTOGRAPHER_NAME") : name.length < 2 ? "Photographer name must have at least two characters. Update it in Contract settings." : null,
+    settings.photographer_email.trim() ? null : missingMessage("PHOTOGRAPHER_EMAIL"),
+  ].filter((problem): problem is string => problem !== null);
+}
+
 function invoiceBlockers(contract: ContractRow, invoice: LinkedInvoice | null | undefined): string[] {
   if (!invoice || invoice.status === "void") return [];
   const stated = parseMoneyToCents(contract.variables.TOTAL_FEE ?? "");
@@ -60,6 +69,7 @@ export function checkContract(contract: ContractRow, settings: ContractSettings,
   const rendered = renderContractText(contract.body, contractValues(contract, settings, today), CONTRACT_FIELD_KEYS);
   const blockers = [
     ...partyBlockers(contract),
+    ...photographerBlockers(contract, settings),
     rendered.text.length < MIN_TEXT_CHARS ? "The contract has no text." : null,
     ...rendered.missing.map(missingMessage),
     ...rendered.unknown.map((key) => `[${key}] is not a field this system fills. Replace it with the words it stands for.`),

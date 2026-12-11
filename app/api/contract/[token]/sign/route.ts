@@ -27,10 +27,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     const [settings, business] = await Promise.all([loadContractSettings(db), loadBranding(db)]);
     const signed = await signViaPrivateLink({ db, today, businessName: business.name }, record, body.data, signingEvidence(req.headers));
     // The signature is recorded. Storing the PDF and the optional confirmation follow, and neither can undo it.
-    const current = signed.completed ? await loadContractRecord(db, record.contract.id) : null;
-    if (current) {
-      await completedContractPdf({ db, today, settings, business }, current)
-        .catch((error: unknown) => console.error("[contracts] completed PDF was not stored yet:", error instanceof Error ? error.name : "error"));
+    if (signed.completed) {
+      try {
+        const current = await loadContractRecord(db, record.contract.id);
+        if (current) await completedContractPdf({ db, today, settings, business }, current);
+      } catch (error) {
+        console.error("[contracts] completed PDF was not stored yet:", error instanceof Error ? error.name : "error");
+      }
     }
     const emailContext = { db, today, origin: siteOriginFor(req) };
     await Promise.all([

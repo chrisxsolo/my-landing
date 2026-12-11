@@ -105,6 +105,19 @@ describe("what stops a contract going out", () => {
     expect(check.blockers.filter((problem) => problem.includes("Contract settings"))).toHaveLength(2);
   });
 
+  it("checks automatic signature identity even when a custom template has no photographer fields", () => {
+    const contract = contractRow({ body: "The client and photographer agree to the photography services described in this agreement. ".repeat(3) });
+    const missing = checkContract(contract, { ...SETTINGS, photographer_name: "", photographer_email: " " }, TODAY);
+    expect(missing.blockers.filter((problem) => problem.includes("Contract settings"))).toHaveLength(2);
+    const shortName = checkContract(contract, { ...SETTINGS, photographer_name: "A" }, TODAY);
+    expect(shortName.blockers).toEqual(["Photographer name must have at least two characters. Update it in Contract settings."]);
+  });
+
+  it("allows a custom contract without photographer identity when no countersignature is required", () => {
+    const contract = contractRow({ countersign_required: false, body: "The client agrees to the photography services described in this agreement. ".repeat(3) });
+    expect(checkContract(contract, { ...SETTINGS, photographer_name: "", photographer_email: "" }, TODAY).blockers).toEqual([]);
+  });
+
   it("blocks open review items, a missing client email, a passed deadline and a field it cannot fill", () => {
     const check = checkContract(contractRow({ review_reasons: ["The session time was not confirmed."], client_email: "not-an-email", sign_by: "2027-03-01", body: `${contractRow().body}\n[SECRET_CLAUSE]` }), SETTINGS, TODAY);
     expect(check.blockers).toEqual(expect.arrayContaining([

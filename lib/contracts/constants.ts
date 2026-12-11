@@ -45,6 +45,8 @@ export const CONTRACT_EMAIL_KINDS = ["contract", "reminder", "signed", "complete
 export type ContractEmailKind = (typeof CONTRACT_EMAIL_KINDS)[number];
 /** The one email a client triggers themselves: their sign-in code. */
 export const CODE_EMAIL_KIND = "code";
+/** Studio copies are separate from the client's completed-copy resend history. */
+export const STUDIO_COMPLETED_EMAIL_KEY_PREFIX = "auto-studio-completed-";
 
 export const MAX_CONTRACT_BODY_CHARS = 60_000;
 export const MAX_VARIABLE_CHARS = 2_000;

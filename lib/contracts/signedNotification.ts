@@ -1,7 +1,7 @@
 // The studio receives a private link to the completed agreement even when
 // optional client confirmations are disabled. Each contract sends once.
 import { getValidTokens } from "../gmailTokens";
-import { CONTRACT_SIGNATURE_NOTIFICATIONS_TABLE } from "./constants";
+import { CONTRACT_SIGNATURE_NOTIFICATIONS_TABLE, STUDIO_COMPLETED_EMAIL_KEY_PREFIX } from "./constants";
 import { contractLinkUrl } from "./clientLink";
 import { buildContractDocument } from "./document";
 import { buildContractEmail } from "./email";
@@ -21,7 +21,7 @@ async function deliverPhotographerSignedCopy(context: ContractEmailContext, cont
   const draft = { kind: "completed" as const, subject: `Signed contract #${doc.number}: ${doc.client.name}`,
     message: `${doc.client.name} has signed ${doc.title}.\n\n${record.contract.countersign_required ? "Your authorized photographer signature has been applied automatically. " : ""}The agreement is complete. Open the signed contract below to view, print, or download your copy.` };
   const email = buildContractEmail(doc, draft, tokens.email, contractLinkUrl(record.contract, context.origin));
-  await claimAndDeliver(context, contractId, { kind: "completed", idempotency_key: `auto-studio-completed-${contractId}`, subject: email.subject },
+  await claimAndDeliver(context, contractId, { kind: "completed", idempotency_key: `${STUDIO_COMPLETED_EMAIL_KEY_PREFIX}${contractId}`, subject: email.subject },
     tokens.email, async () => ({ email, fromName: business.name }), record.contract.is_practice, true);
 }
 

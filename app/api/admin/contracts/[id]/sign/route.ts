@@ -23,8 +23,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const signed = await countersignContract({ db, today, businessName: business.name }, record, settings, body, signingEvidence(req.headers));
     if (signed.completed) {
       // The signature is recorded. Storing the PDF and the optional confirmation follow, and neither can undo it.
-      await completedContractPdf({ db, today, settings, business }, await requireContractRecord(db, id))
-        .catch((error: unknown) => console.error("[contracts] completed PDF was not stored yet:", error instanceof Error ? error.name : "error"));
+      try {
+        await completedContractPdf({ db, today, settings, business }, await requireContractRecord(db, id));
+      } catch (error) {
+        console.error("[contracts] completed PDF was not stored yet:", error instanceof Error ? error.name : "error");
+      }
       await sendAutomaticConfirmation({ db, today, origin: siteOriginFor(req) }, id, "completed");
     }
     return NextResponse.json({ ok: true, completed: signed.completed });

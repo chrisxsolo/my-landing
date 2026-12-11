@@ -7,7 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { deliverThroughGmail, GmailSendRejectedError, gmailTokensFor, type EmailContext } from "../invoices/emailSend";
 import { contractLinkUrl } from "./clientLink";
-import { CONTRACT_EMAILS_TABLE, type ContractEmailKind } from "./constants";
+import { CONTRACT_EMAILS_TABLE, STUDIO_COMPLETED_EMAIL_KEY_PREFIX, type ContractEmailKind } from "./constants";
 import { buildContractDocument } from "./document";
 import { buildContractEmail, contractEmailDraft, type ContractEmail } from "./email";
 import { ContractError } from "./errors";
@@ -54,7 +54,9 @@ async function sendProblems(context: ContractEmailContext, record: ContractRecor
   return [...new Set([...address, ...await kindProblems(context, record, kind, settings)])];
 }
 
-const lastSent = (emails: readonly ContractEmailRow[], kind: ContractEmailKind) => emails.find((email) => email.kind === kind && email.status === "sent")?.sent_at ?? null;
+const lastSent = (emails: readonly ContractEmailRow[], kind: ContractEmailKind) => emails.find((email) =>
+  email.kind === kind && email.status === "sent" && !email.idempotency_key.startsWith(STUDIO_COMPLETED_EMAIL_KEY_PREFIX),
+)?.sent_at ?? null;
 
 async function composed(context: ContractEmailContext, record: ContractRecord, settings: ContractSettings, kind: ContractEmailKind, edits?: { subject: string; message: string }): Promise<{ email: ContractEmail; fromName: string }> {
   const business = await loadBranding(context.db);
