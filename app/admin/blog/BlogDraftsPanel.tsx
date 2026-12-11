@@ -3,6 +3,9 @@
 // completeness, its schedule (if any) and the actions — Edit, Schedule…,
 // Publish now, Reschedule, Cancel, Delete — plus a link to the full queue.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BulkToolbar, SelectionCheckbox } from "../bulk/BulkToolbar";
+import { useBulkSelection } from "../bulk/useBulkSelection";
+import { field, inputStyle } from "./EditorPhotos";
 import Link from "next/link";
 import { C } from "@/lib/colors";
 import { T } from "@/app/admin/adminTheme";
@@ -18,9 +21,8 @@ interface Props {
   /** Bumped by the parent after it saves a draft, so the list reloads. */
   refreshKey: number;
   /** A draft went live from this panel: the parent refreshes its live-post list (and closes its form if open). */
-  onPublished: (draftId: string) => void;
-  /** A draft was deleted here: the parent closes its form if it was open. */
-  onDeleted: (draftId: string) => void;
+  onPublished: (draftId: string, slug: string) => void;
+  maySwitch: () => boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ interface Props {
 export async function prepareDraftForEditing(
   d: BlogPostDraftDto, showToast: Props["showToast"],
 ): Promise<BlogPostDraftDto | null> {
+  if (d.status !== "draft") { showToast("This draft has already been published", false); return null; }
   const s = d.schedule;
   if (s && (s.state === "queued" || s.state === "blocked" || s.state === "failed")) {
     if (!confirm("Editing cancels this draft's schedule. Schedule it again when you are done. Continue?")) return null;
@@ -60,9 +63,9 @@ function describe(d: BlogPostDraftDto): string {
   return d.incomplete ? `Draft · ${d.incomplete}` : "Draft · ready to schedule or publish";
 }
 
-function DraftRow({ draft, editing, onEdit, onChanged, onPublished, onDeleted, showToast }: {
+function DraftRow({ draft, editing, onEdit, onChanged, onPublished, checkbox, showToast }: {
   draft: BlogPostDraftDto; editing: boolean; onEdit: () => void; onChanged: () => void;
-  onPublished: () => void; onDeleted: () => void; showToast: Props["showToast"];
+  onPublished: () => void; checkbox: React.ReactNode; showToast: Props["showToast"];
 }) {
   const [open, setOpen] = useState(false);
   const [when, setWhen] = useState<ScheduleDraft>(() => emptyScheduleDraft());
@@ -77,7 +80,6 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, onDeleted, s
       setOpen(false);
       showToast(`${label} ✓`);
       if (label === "Published") onPublished();
-      if (label === "Deleted") onDeleted();
     }
     catch (err) { showToast(err instanceof PublishingApiError && err.body.code === "already_published" ? "Already published." : err instanceof Error ? err.message : `${label} failed`, false); }
     finally { setBusy(false); onChanged(); }
@@ -87,22 +89,24 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, onDeleted, s
     else setWhen(emptyScheduleDraft());
     setOpen(true);
   };
-  const summary = describeScheduleDraft(when);
+  const summary = open ? describeScheduleDraft(when) : { ok: false };
 
   return (
     <li className="bg-white rounded-2xl border border-slate-100 p-4" style={editing ? { outline: `2px solid ${C.p1}` } : {}}>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0 flex gap-3 items-center">
-          {draft.previewUrls[0] ? <img src={draft.previewUrls[0]} alt="" className="w-14 h-14 rounded-xl object-cover flex-shrink-0" /> : <div className="w-14 h-14 rounded-xl flex-shrink-0" style={{ background: C.p1_06 }} />}
+          {checkbox}
+          {/* eslint-disable-next-line @next/next/no-img-element -- private signed URL */}
+          {draft.previewUrls[0] ? <img loading="lazy" src={draft.previewUrls[0]} alt="" className="w-14 h-14 rounded-xl object-cover flex-shrink-0" /> : <div className="w-14 h-14 rounded-xl flex-shrink-0" style={{ background: C.p1_06 }} />}
           <div className="min-w-0">
-            <p className="text-sm font-black text-slate-900 truncate">{draft.title || "Untitled draft"}</p>
+            <p className="text-sm font-semibold text-slate-900 wrap-anywhere">{draft.title || "Untitled draft"}</p>
             <p className="text-xs text-slate-500">{describe(draft)}{draft.images.length ? ` · ${draft.images.length} photo${draft.images.length === 1 ? "" : "s"}` : ""}</p>
             {s?.last_error && s.state !== "published" && s.state !== "cancelled" && <p role="alert" className="text-xs mt-1" style={{ color: T.amber }}>{s.last_error}</p>}
           </div>
         </div>
-        <div className="flex gap-1.5 flex-wrap">
-          <button className={pill} style={{ background: C.p2_08, color: C.admin.pink }} onClick={onEdit} disabled={busy}>
-            {s ? "Edit (cancels schedule)" : "Edit"}
+        <fieldset disabled={editing} className="flex gap-1.5 flex-wrap min-w-0">
+          <button className={pill} style={{ background: C.p2_08, color: C.admin.pink }} onClick={onEdit} disabled={busy || s?.state === "processing"}>
+            {editing ? "Editing" : s ? "Edit (cancels schedule)" : "Edit draft"}
           </button>
           {!s && (
             <>
@@ -111,7 +115,7 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, onDeleted, s
               <button className={pill} style={{ background: T.action, color: T.actionText, opacity: draft.incomplete ? 0.5 : 1 }} disabled={busy || !!draft.incomplete}
                 title={draft.incomplete ?? "Publish this draft right now"}
                 onClick={() => { if (confirm(`Publish "${draft.title}" now?`)) void run("Published", () => publishingApi.publishDraftNow(draft.id, draft.revision)); }}>Publish now</button>
-              <button className={pill} style={{ color: T.red, background: "rgba(190,18,60,0.08)" }} disabled={busy}
+              <button className={pill} style={{ color: T.red, background: T.redBg }} disabled={busy}
                 onClick={() => { if (confirm(`Delete the draft "${draft.title || "Untitled"}"? This cannot be undone.`)) void run("Deleted", () => publishingApi.deleteDraft(draft.id)); }}>Delete</button>
             </>
           )}
@@ -123,14 +127,14 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, onDeleted, s
               {(s.state === "blocked" || s.state === "failed") && (
                 <button className={pill} style={{ background: C.p1_08, color: C.admin.violet }} disabled={busy} onClick={() => void run("Queued again", () => publishingApi.retry(s.id, s.schedule_version))}>Retry</button>
               )}
-              <button className={pill} style={{ color: T.red, background: "rgba(190,18,60,0.08)" }} disabled={busy}
+              <button className={pill} style={{ color: T.red, background: T.redBg }} disabled={busy}
                 onClick={() => { if (confirm("Cancel this schedule? The post stays a draft.")) void run("Schedule cancelled", () => publishingApi.cancel(s.id, s.schedule_version)); }}>Cancel schedule</button>
             </>
           )}
           {s?.state === "processing" && <span className="text-xs text-slate-500 self-center">Publishing right now…</span>}
-        </div>
+        </fieldset>
       </div>
-      {open && (
+      {open && !editing && (
         <div className="mt-3 pt-3 border-t border-slate-100">
           <ScheduleControl value={when} onChange={setWhen} theme="dark" />
           <div className="flex gap-2 mt-3">
@@ -148,52 +152,83 @@ function DraftRow({ draft, editing, onEdit, onChanged, onPublished, onDeleted, s
   );
 }
 
-export default function BlogDraftsPanel({ showToast, onEdit, editingDraftId, refreshKey, onPublished, onDeleted }: Props) {
+export default function BlogDraftsPanel({ showToast, onEdit, editingDraftId, refreshKey, onPublished, maySwitch }: Props) {
   const [drafts, setDrafts] = useState<BlogPostDraftDto[]>([]);
   const [loaded, setLoaded] = useState(false);
-  // The shell recreates showToast on every render; a ref keeps `load` stable
-  // so the list is fetched on mount and on refreshKey only.
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState("");
+  const [opening, setOpening] = useState(false);
   const toastRef = useRef(showToast);
+  const request = useRef(0);
   useEffect(() => { toastRef.current = showToast; }, [showToast]);
   const load = useCallback(async () => {
+    const key = ++request.current;
     try {
       const { drafts: list } = await publishingApi.listDrafts();
-      setDrafts(list.filter((d) => d.status === "draft"));
+      if (key !== request.current) return;
+      setDrafts(list.filter(d => d.status === "draft"));
+      setFailed(false);
     } catch (err) {
+      if (key !== request.current) return;
+      setFailed(true);
       toastRef.current(err instanceof Error ? err.message : "Could not load drafts", false);
     } finally {
-      setLoaded(true);
+      if (key === request.current) setLoaded(true);
     }
   }, []);
   useEffect(() => { void load(); }, [load, refreshKey]);
 
   const editDraft = async (d: BlogPostDraftDto) => {
-    const ready = await prepareDraftForEditing(d, showToast);
-    void load();
-    if (ready) onEdit(ready);
+    if (!maySwitch()) return;
+    if (!d.schedule) { onEdit(d); return; }
+    setOpening(true);
+    try {
+      const ready = await prepareDraftForEditing(d, showToast);
+      if (ready) { onEdit(ready); void load(); }
+    } finally { setOpening(false); }
   };
-
-  const scheduled = drafts.filter((d) => d.schedule).length;
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.admin.violet }}>Drafts &amp; scheduled</p>
-          <span className="text-xs font-bold text-slate-400">({drafts.length}{scheduled ? ` · ${scheduled} scheduled` : ""})</span>
-        </div>
-        <Link href="/admin/content-engine/schedule" className="text-xs font-bold" style={{ color: C.admin.violet }}>Open publishing queue →</Link>
-      </div>
-      {!loaded ? <div className="rounded-2xl animate-pulse h-16" style={{ background: C.p1_06 }} /> : drafts.length === 0 ? (
-        <p className="text-sm text-slate-400 font-medium">No drafts. Use “Save draft” or “Schedule” on a new post above to keep it private until it is time.</p>
-      ) : (
-        <ul className="space-y-3 p-0 m-0">
-          {drafts.map((d) => (
-            <DraftRow key={d.id} draft={d} editing={editingDraftId === d.id} showToast={showToast} onChanged={() => void load()}
-              onPublished={() => onPublished(d.id)} onDeleted={() => onDeleted(d.id)}
-              onEdit={() => { void editDraft(d); }} />
-          ))}
-        </ul>
-      )}
+  const visible = drafts.filter(d => [d.title, d.body, d.slug, d.meta_keywords].join(" ").toLowerCase().includes(search.trim().toLowerCase()))
+    .filter(d => !state || (state === "draft" ? !d.schedule : d.schedule?.state === state));
+  const selection = useBulkSelection(visible, JSON.stringify([search, state, editingDraftId]));
+  return <fieldset id="blog-drafts" disabled={opening} className="min-w-0 scroll-mt-32">
+    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+      <h2 className="text-xl" style={{ fontFamily: T.display }}>Drafts &amp; scheduled ({visible.length})</h2>
+      <Link href="/admin/content-engine/schedule" className="text-sm font-semibold" style={{ color: T.link }}>Open publishing queue</Link>
     </div>
-  );
+    {failed ? <button className={pill} onClick={() => void load()}>Retry loading drafts</button> :
+      !loaded ? <p role="status">Loading drafts…</p> : !drafts.length ?
+        <p className="text-sm" style={{ color: T.inkSoft }}>No drafts. Save a draft above to keep it private.</p> :
+        <>
+          <div className="grid sm:grid-cols-2 gap-2">
+            <input type="search" className={field} style={inputStyle} aria-label="Search drafts" placeholder="Search drafts"
+              disabled={selection.busy} value={search} onChange={e => setSearch(e.target.value)} />
+            <select className={field} style={inputStyle} aria-label="Draft status" value={state}
+              disabled={selection.busy} onChange={e => setState(e.target.value)}>
+              <option value="">All drafts</option>
+              <option value="draft">Unscheduled</option>
+              {(["queued", "processing", "failed", "blocked"] as const).map(s => <option key={s} value={s}>{STATE_LABEL[s]}</option>)}
+            </select>
+          </div>
+          <BulkToolbar noun="drafts" visibleCount={visible.length} selection={selection} label={d => d.title || "Untitled"}
+            onChanged={() => void load()} showToast={showToast}
+            onCompleted={(_, rows, result) => {
+              const first = rows.find(d => result.succeeded.includes(d.id));
+              if (first) onPublished(first.id, first.slug);
+            }}
+            actions={[{ id: "publish", label: "Publish drafts", confirmation: "PUBLISH",
+              description: "Publish the selected, complete drafts now. Scheduled drafts and the open article are skipped.",
+              eligible: d => !d.schedule && !d.incomplete && d.id !== editingDraftId,
+              perform: d => publishingApi.publishDraftNow(d.id, d.revision),
+            }]} />
+          {!visible.length && <p>No matching drafts.</p>}
+          <fieldset disabled={selection.busy} className="min-w-0">
+            <ul className="space-y-3 p-0 m-0">
+              {visible.map(d => <DraftRow key={d.id} draft={d} editing={editingDraftId === d.id} showToast={showToast}
+                onChanged={() => void load()} onPublished={() => onPublished(d.id, d.slug)} onEdit={() => void editDraft(d)}
+                checkbox={<SelectionCheckbox label={"Select draft " + d.title} checked={selection.has(d.id)} onChange={() => selection.toggle(d.id)} />} />)}
+            </ul>
+          </fieldset>
+        </>}
+  </fieldset>;
 }

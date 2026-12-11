@@ -15,20 +15,10 @@ import { PhotoThumb, type EditorProps } from "./editorsSimple";
 import { PendingGuideLinksNote } from "./editorsLocationGuide";
 import { JournalPhotoTile, MissingPhotoTile, photoDisplayName } from "./journalPhotoTile";
 import { input, label } from "./ui";
-import { metadataWarnings } from "@/lib/seo/metadataChecks";
+import { JournalAssistant } from "@/app/admin/BlogIntelligence";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-// Search-snippet advice only; never blocks a save or publish.
-function MetadataWarnings({ title, description }: { title: string; description: string }) {
-  const warnings = metadataWarnings({ title, description });
-  if (warnings.length === 0) return null;
-  return (
-    <ul style={{ margin: "6px 0 0", paddingLeft: 16, color: T.amber, fontSize: 12 }}>
-      {warnings.map((warning) => <li key={warning}>{warning}</li>)}
-    </ul>
-  );
-}
 const arr = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
 
 export function JournalEditor(props: EditorProps) {
@@ -69,39 +59,46 @@ export function JournalEditor(props: EditorProps) {
   return (
     <div style={{ display: "grid", gap: 8 }}>
       <PendingGuideLinksNote {...props} />
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 8 }}>
+      <div className="grid gap-2 sm:grid-cols-[2fr_1fr]">
         <div>
           <span style={label}>Title</span>
-          <input style={input} value={str(payload.title)} disabled={disabled}
+          <input style={input} aria-label="Journal title" value={str(payload.title)} disabled={disabled}
             onChange={(e) => onEdit({ ...payload, title: e.target.value })} />
         </div>
         <div>
           <span style={label}>Slug</span>
-          <input style={input} value={str(payload.slug)} disabled={disabled}
+          <input style={input} aria-label="Journal slug" value={str(payload.slug)} disabled={disabled}
             onChange={(e) => onEdit({ ...payload, slug: e.target.value })} />
         </div>
       </div>
       <div>
         <span style={label}>Body (markdown)</span>
         <textarea style={{ ...input, minHeight: 220, fontFamily: "monospace" }}
-          value={str(payload.body)} disabled={disabled}
+          aria-label="Journal body" value={str(payload.body)} disabled={disabled}
           onChange={(e) => onEdit({ ...payload, body: e.target.value })} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      <div className="grid gap-2 sm:grid-cols-2">
         <div>
           <span style={label}>Meta description</span>
-          <textarea style={{ ...input, minHeight: 48 }} value={str(payload.meta_description)} disabled={disabled}
+          <textarea style={{ ...input, minHeight: 48 }} aria-label="Meta description" value={str(payload.meta_description)} disabled={disabled}
             onChange={(e) => onEdit({ ...payload, meta_description: e.target.value })} />
-          <MetadataWarnings title={str(payload.title)} description={str(payload.meta_description)} />
+
         </div>
         <div>
-          <span style={label}>Meta keywords (deterministic; editable)</span>
-          <textarea style={{ ...input, minHeight: 48 }} value={str(payload.meta_keywords)} disabled={disabled}
+          <span style={label}>Library tags</span>
+          <textarea style={{ ...input, minHeight: 48 }} aria-label="Library tags" value={str(payload.meta_keywords)} disabled={disabled}
             placeholder={keywordsPlaceholder}
             onChange={(e) => onEdit({ ...payload, meta_keywords: e.target.value })} />
         </div>
       </div>
 
+      {!disabled && <JournalAssistant story={{
+        title:str(payload.title), slug:str(payload.slug), body:str(payload.body),
+        meta_description:str(payload.meta_description), sites:["professional",service],
+        cover_image_url:coverId, cover_image_alt:photos.find(p=>p.id===coverId)?.alt_text,
+        extra_image_urls:photoIds.filter(id=>id!==coverId),
+        extra_image_alts:photoIds.filter(id=>id!==coverId).map(id=>photos.find(p=>p.id===id)?.alt_text??""),
+      }} onBody={body=>onEdit({...payload,body})}/>}
       <div>
         <span style={label}>Journal photos</span>
         <p style={{ margin: "0 0 6px", fontSize: 12, color: T.inkSoft }}>
@@ -139,16 +136,16 @@ export function JournalEditor(props: EditorProps) {
         {links.map((link, i) => (
           <div key={`${link.url}-${i}`} style={{ display: "flex", gap: 6, marginBottom: 4 }}>
             <code style={{ fontSize: 12, alignSelf: "center", whiteSpace: "nowrap" }}>{link.url}</code>
-            <input style={input} value={link.label} disabled={disabled}
+            <input aria-label="Link text" style={input} value={link.label} disabled={disabled}
               onChange={(e) => onEdit({
                 ...payload,
                 internal_links: links.map((l, j) => (j === i ? { ...l, label: e.target.value } : l)),
               })} />
-            <button style={{ border: "none", background: "none", cursor: "pointer", color: "inherit" }} disabled={disabled}
+            <button aria-label={"Remove " + link.label} style={{ border: "none", background: "none", cursor: "pointer", color: "inherit" }} disabled={disabled}
               onClick={() => onEdit({ ...payload, internal_links: links.filter((_, j) => j !== i) })}>✕</button>
           </div>
         ))}
-        <select style={input} disabled={disabled} value=""
+        <select aria-label="Add a canonical link" style={input} disabled={disabled} value=""
           onChange={(e) => {
             if (!e.target.value) return;
             onEdit({

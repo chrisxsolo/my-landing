@@ -11,6 +11,7 @@ import { CONTENT_TYPE_LABELS, type EngineItem, type PublicationScheduleDto } fro
 import { btn } from "./ui";
 
 interface Props {
+  unsaved?: boolean;
   items: EngineItem[];
   schedules?: PublicationScheduleDto[];
   marketingPermission: boolean;
@@ -24,7 +25,7 @@ export function publishableNow(items: EngineItem[], schedules: PublicationSchedu
   return { now: approved.filter((i) => !active.has(i.id)), scheduled: approved.filter((i) => active.has(i.id)) };
 }
 
-export default function ActionBar({ items, schedules = [], marketingPermission, onChanged }: Props) {
+export default function ActionBar({ unsaved=false, items, schedules = [], marketingPermission, onChanged }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -33,7 +34,7 @@ export default function ActionBar({ items, schedules = [], marketingPermission, 
   const failed = items.filter((i) => i.status === "failed");
   const handled = items.length - drafts.length;
   const publishBlocked = !marketingPermission;
-  const publishDisabled = busy !== null || publishBlocked;
+  const publishDisabled = unsaved || busy !== null || publishBlocked;
   if (items.length === 0) return null;
 
   const approveAll = async () => {
@@ -89,6 +90,7 @@ export default function ActionBar({ items, schedules = [], marketingPermission, 
       display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12,
     }}>
       <span style={{ fontSize: 13, color: T.inkSoft }}>
+        {unsaved && <span role="status">Finish saving edits before approval or publication. </span>}
         {handled} of {items.length} handled · {failed.length} failed · {approved.length} approved awaiting publish
         {scheduled.length > 0 && ` · ${scheduled.length} scheduled`}
         {approved.length > 0 && publishBlocked && (
@@ -103,7 +105,7 @@ export default function ActionBar({ items, schedules = [], marketingPermission, 
       </span>
       <span style={{ display: "flex", gap: 8 }}>
         {drafts.length > 0 && (
-          <button style={btn(false)} disabled={busy !== null} onClick={() => void approveAll()}>
+          <button style={btn(false)} disabled={unsaved || busy !== null} onClick={() => void approveAll()}>
             {busy === "approve" ? "Approving…" : `Approve all remaining (${drafts.length})`}
           </button>
         )}

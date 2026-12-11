@@ -2,7 +2,7 @@
 // paragraphs, never carry a generic link list, link each page once, and only
 // link pages that exist.
 import { describe, it, expect } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { fakeSupabase } from "./support/fakeSupabase";
 import {
   dedupeBodyLinks, finalizeJournalBody, prioritizeLinks, stripLinkListSections,
 } from "@/lib/contentEngine/guideLinks";
@@ -135,9 +135,10 @@ describe("detectPostService on the real published slugs", () => {
 });
 
 describe("related-post links must still exist at publish", () => {
-  const client = (live: string[]) => ({
-    from: () => ({ select: () => ({ in: async (_: string, slugs: string[]) => ({ data: slugs.filter((s) => live.includes(s)).map((slug) => ({ slug })), error: null }) }) }),
-  }) as unknown as SupabaseClient;
+  const client = (live: string[]) => fakeSupabase({
+    blog_post_slugs: live.map((slug, post_id) => ({ slug, post_id })),
+    blog_posts: live.map((slug, id) => ({ id, slug, sites: ["professional"], published_at: "2020-01-01", is_unpublished: false })),
+  }).client;
   const body = "See [Montalvo](/blog/golden-hour-couples-session-montalvo-arts-center) and the [blog](/blog).";
 
   it("finds /blog/<slug> links (not the /blog index)", () => {

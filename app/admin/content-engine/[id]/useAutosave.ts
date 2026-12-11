@@ -50,16 +50,17 @@ export function useAutosave(
 
   const runSave = useCallback(async () => {
     const current = stateRef.current;
-    if (current.status === "saving" || current.status === "conflict") return;
+    if (current.status === "saving" || current.conflict || !current.dirty) return;
+    const sent = payloadRef.current;
     dispatch({ type: "save_started" });
     try {
-      const result = await engineApi.autosaveItem(itemId, payloadRef.current, current.revision);
+      const result = await engineApi.autosaveItem(itemId, sent, current.revision);
       dispatch({
         type: "save_succeeded",
         payloadRevision: result.payloadRevision,
         at: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
       });
-      if (!stateRef.current.dirty) clearLocal();
+      if (payloadRef.current === sent) clearLocal();
       onStatusReset?.(); // editing an approved item reverts it to draft server-side
     } catch (err) {
       if (err instanceof EngineApiError && err.status === 409 && err.body.outcome === "conflict") {
@@ -73,6 +74,7 @@ export function useAutosave(
   }, [itemId, dispatch, clearLocal, persistLocal, onStatusReset]);
 
   const edit = useCallback((next: Record<string, unknown>) => {
+    payloadRef.current = next;
     setPayload(next);
     dispatch({ type: "edited" });
     persistLocal(next);
@@ -97,6 +99,21 @@ export function useAutosave(
       timer.current = setTimeout(() => { void runSave(); }, 0);
     }
   }, [dispatch, clearLocal, runSave]);
+
+  // A slow write can outlive the debounce for the next edit. Rearm once
+  // the new revision is available. Never retry failed or conflicted saves.
+  useEffect(() => {
+    if (state.status !== "editing" || state.conflict) return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => { void runSave(); }, AUTOSAVE_DEBOUNCE_MS);
+  }, [state.status, state.revision, state.conflict, runSave]);
+
+  useEffect(() => {
+    if (!state.dirty && state.status !== "saving") return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [state.dirty, state.status]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 

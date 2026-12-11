@@ -1,3 +1,4 @@
+import { isSitePost } from "@/lib/blog/postSlugs";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { cachePublicContent } from "@/lib/publicContentCache";
 import {
@@ -47,6 +48,9 @@ export type BlogPost = {
   title: string;
   body: string;
   published_at: string;
+  content_modified_at?: string | null;
+  seo_title?: string | null;
+  is_unpublished?: boolean;
   slug: string;
   cover_image_url: string | null;
   extra_image_urls: string[];
@@ -69,7 +73,7 @@ const PORTFOLIO_IMAGE_COLUMNS =
 export type BlogPostSummary = Omit<BlogPost, "body">;
 
 const BLOG_SUMMARY_COLUMNS =
-  "id,title,published_at,slug,cover_image_url,extra_image_urls,category,sites,meta_description,meta_keywords,og_image_url,cover_image_alt,extra_image_alts";
+  "id,title,published_at,content_modified_at,seo_title,slug,cover_image_url,extra_image_urls,category,sites,meta_description,meta_keywords,og_image_url,cover_image_alt,extra_image_alts";
 
 type RawCategory = Partial<PortfolioCategory> & {
   order?: number;
@@ -127,10 +131,6 @@ const FALLBACK_IMAGES: PortfolioImage[] = [
     created_at: null,
   },
 ];
-
-function isMissingColumnError(error: { code?: string; message?: string } | null) {
-  return error?.code === "42703" || error?.message?.toLowerCase().includes("category");
-}
 
 function normalizeCategory(raw: RawCategory, index: number): PortfolioCategory {
   const slug = normalizePortfolioCategorySlug(raw.slug);
@@ -314,114 +314,39 @@ export const getSiteSettings = cachePublicContent(async (): Promise<Record<strin
   }
 }, ["site-settings"]);
 
-// Only posts whose publication time has arrived are public. The server client
-// uses the service role (no RLS), so this filter is what keeps a row with a
-// future published_at — the legacy BlogTab allowed setting one — off every
-// list, detail, category and sitemap read. Scheduled drafts never reach
-// blog_posts at all (lib/contentPublishing).
-const livePostCutoff = () => new Date().toISOString();
+// The server uses a service role. Match RLS explicitly on every read and let
+// database errors propagate so ISR can keep its last good page instead of
+// caching a false 404, empty archive or incomplete sitemap.
+const BLOG_TABLE = "blog_posts";
+const PAGE_SIZE = 250;
 
-// Lists posts for a category without the heavy `body` column — for the listing
-// grid and sitemap, which only need metadata + cover images. /blog/[slug] uses
-// getBlogPostBySlug, which still selects the full row including body.
-export const getBlogPostSummaries = cachePublicContent(async (category: "professional" | "journal") => {
-  try {
-    const supabase = createSupabaseServerClient();
-    // Try sites array column first (supports cross-posting)
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select(BLOG_SUMMARY_COLUMNS)
-      .contains("sites", [category])
-      .lte("published_at", livePostCutoff())
-      .order("published_at", { ascending: false });
-
-    if (error) {
-      // Fall back to legacy single-category column
-      const fallback = await supabase
-        .from("blog_posts")
-        .select(BLOG_SUMMARY_COLUMNS)
-        .eq("category", category)
-        .lte("published_at", livePostCutoff())
-        .order("published_at", { ascending: false });
-      if (fallback.error && !isMissingColumnError(fallback.error)) {
-        console.error(`Failed to load ${category} post summaries`, fallback.error);
-      }
-      return (fallback.data ?? []) as unknown as BlogPostSummary[];
-    }
-
-    return (data ?? []) as unknown as BlogPostSummary[];
-  } catch (error) {
-    console.error(`Failed to load ${category} post summaries`, error);
-    return [];
+export const getBlogPostSummaries = cachePublicContent(async (site: "professional" | "journal") => {
+  const client = createSupabaseServerClient();
+  // CI deliberately builds with an unreachable placeholder and no article data.
+  if (process.env.CI && process.env.NEXT_PUBLIC_SUPABASE_URL === "https://placeholder.supabase.co") return [] as BlogPostSummary[];
+  const cutoff = new Date().toISOString();
+  const posts: BlogPostSummary[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await client.from(BLOG_TABLE).select(BLOG_SUMMARY_COLUMNS)
+      .eq("is_unpublished", false).lte("published_at", cutoff)
+      .order("published_at", { ascending: false }).order("id", { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(`Could not load article summaries: ${error.message}`);
+    const page = (data ?? []) as unknown as BlogPostSummary[];
+    posts.push(...page.filter(row => isSitePost(row, site)));
+    if (page.length < PAGE_SIZE) return posts;
   }
-}, ["blog-post-summaries"]);
+}, ["blog-public-summaries-v3"]);
 
-// Generalized version of getBlogPostSummaries for an arbitrary category tag
-// (e.g. "family-photography"). Tries the `sites` array first (cross-posting),
-// then falls back to the legacy single `category` column. Returns [] on error so
-// category archive pages always render.
-export const getBlogPostSummariesForCategory = cachePublicContent(async (category: string) => {
-  try {
-    const supabase = createSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select(BLOG_SUMMARY_COLUMNS)
-      .contains("sites", [category])
-      .lte("published_at", livePostCutoff())
-      .order("published_at", { ascending: false });
+// The listing, archives and sitemap share one cached set of eligible posts.
+export async function getBlogPostSummariesForCategory(category: string) {
+  const posts = await getBlogPostSummaries("professional");
+  return posts.filter(post => post.sites?.includes(category) || post.category === category);
+}
 
-    if (error) {
-      const fallback = await supabase
-        .from("blog_posts")
-        .select(BLOG_SUMMARY_COLUMNS)
-        .eq("category", category)
-        .lte("published_at", livePostCutoff())
-        .order("published_at", { ascending: false });
-      if (fallback.error && !isMissingColumnError(fallback.error)) {
-        console.error(`Failed to load ${category} post summaries`, fallback.error);
-      }
-      return (fallback.data ?? []) as unknown as BlogPostSummary[];
-    }
-
-    return (data ?? []) as unknown as BlogPostSummary[];
-  } catch (error) {
-    console.error(`Failed to load ${category} post summaries`, error);
-    return [];
-  }
-}, ["blog-post-summaries-for-category"]);
-
-// Key renamed to v2 on 2026-10-26 to drop a post left stale by a direct DB
-// edit (Vercel's data cache survives deploys).
-export const getBlogPostBySlug = cachePublicContent(async (category: "professional" | "journal", slug: string) => {
-  try {
-    const supabase = createSupabaseServerClient();
-    // Try sites array column first (supports cross-posting)
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("*")
-      .eq("slug", slug)
-      .contains("sites", [category])
-      .lte("published_at", livePostCutoff())
-      .single();
-
-    if (error) {
-      // Fall back to legacy single-category column
-      const fallback = await supabase
-        .from("blog_posts")
-        .select("*")
-        .eq("slug", slug)
-        .eq("category", category)
-        .lte("published_at", livePostCutoff())
-        .single();
-      if (fallback.error && !isMissingColumnError(fallback.error)) {
-        console.error(`Failed to load ${category} post ${slug}`, fallback.error);
-      }
-      return fallback.data ? (fallback.data as BlogPost) : null;
-    }
-
-    return data as BlogPost;
-  } catch (error) {
-    console.error(`Failed to load ${category} post ${slug}`, error);
-    return null;
-  }
-}, ["blog-post-by-slug-v2"]);
+export const getBlogPostBySlug = cachePublicContent(async (site: "professional" | "journal", slug: string) => {
+  const { data, error } = await createSupabaseServerClient().from(BLOG_TABLE).select("*")
+    .eq("slug", slug).eq("is_unpublished", false).lte("published_at", new Date().toISOString()).maybeSingle();
+  if (error) throw new Error(`Could not load article: ${error.message}`);
+  return data && isSitePost(data, site) ? data as BlogPost : null;
+}, ["blog-public-post-v3"]);

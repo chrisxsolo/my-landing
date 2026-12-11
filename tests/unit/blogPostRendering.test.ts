@@ -15,7 +15,7 @@ import { ALWAYS_ALLOWED_PATHS } from "@/lib/contentEngine/guideLinks";
 import { getAllCouplesLocations } from "@/lib/couplesGuide/locations";
 
 const post = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
-vi.mock("@/lib/professionalData", () => ({ getBlogPostBySlug: async () => post.current }));
+vi.mock("@/lib/professionalData", () => ({ getBlogPostBySlug: async () => post.current, getBlogPostSummaries: async () => [] }));
 // Content Engine service per post id; empty = a legacy post with no session.
 const engineServices = vi.hoisted(() => ({ current: {} as Record<string, string> }));
 vi.mock("@/lib/blog/journalServices", () => ({ getJournalServicesByPostId: async () => engineServices.current }));

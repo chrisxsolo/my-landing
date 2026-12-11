@@ -59,7 +59,11 @@ export function summarizeRevision(row: RevisionRow): RevisionSummary {
 
 /** The columns a restore writes: the snapshot's editable fields, nothing else. */
 export function restoreUpdatesFrom(snapshot: Record<string, unknown>): BlogPostUpdates {
-  return pickEditableFields(snapshot);
+  // Restoring content must not republish a hidden post or alter the original date.
+  const { published_at, is_unpublished, ...content } = pickEditableFields(snapshot);
+  void published_at;
+  void is_unpublished;
+  return content;
 }
 
 export async function listRevisions(client: SupabaseClient, postId: number, limit = DEFAULT_LIMIT): Promise<RevisionSummary[]> {
@@ -89,7 +93,9 @@ export async function restoreRevision(client: SupabaseClient, postId: number, re
   if (pErr) throw new RevisionError(`could not load the post: ${pErr.message}`, 500);
   if (!post) throw new RevisionError("the post no longer exists — a deleted post cannot be restored by update", 404);
 
-  const { error: uErr } = await client.from(BLOG_POSTS_TABLE).update(updates).eq("id", postId);
+  const { data: restored, error: uErr } = await client.from(BLOG_POSTS_TABLE).update(updates).eq("id", postId).select("id").maybeSingle();
+  if (uErr?.code === "23505") throw new RevisionError("This URL belongs to another post.", 409);
   if (uErr) throw new RevisionError(`could not restore the post: ${uErr.message}`, 500);
+  if (!restored) throw new RevisionError("The article was deleted during restore.", 409);
   return { postId, revisionId, slug: typeof updates.slug === "string" ? updates.slug : "" };
 }

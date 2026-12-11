@@ -23,6 +23,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
+import { trustedImage, publicDerivative } from "@/lib/blog/imageSafety";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { buildJournalImageLibraryRows } from "@/lib/imageLibraryShared";
@@ -173,7 +174,7 @@ Output nothing else — just the JSON array.`,
     const parsed = JSON.parse(raw.match(/\[[\d,\s]+\]/)?.[0] ?? raw);
     if (Array.isArray(parsed)) {
       selectedIndices = (parsed as number[])
-        .filter(i => typeof i === "number" && i >= 0 && i < imagesToScore.length)
+        .filter(i => Number.isInteger(i) && i >= 0 && i < imagesToScore.length)
         .slice(0, 10);
     }
   } catch (err) {
@@ -186,6 +187,7 @@ Output nothing else — just the JSON array.`,
     selectedIndices = Array.from({ length: Math.min(10, imagesToScore.length) }, (_, i) => i);
   }
 
+  selectedIndices = [...new Set(selectedIndices)];
   const selectedFiles = selectedIndices.map(i => imagesToScore[i]);
   const selectedBase64 = selectedIndices.map(i => base64Images[i]);
 
@@ -266,7 +268,10 @@ Output ONLY the JSON object — no markdown, no preamble.`,
   const originalUrlsRaw = formData.get("originalUrls") as string | null;
   let originalUrls: string[] | null = null;
   if (originalUrlsRaw) {
-    try { originalUrls = JSON.parse(originalUrlsRaw); } catch {}
+    try { originalUrls = JSON.parse(originalUrlsRaw); } catch { originalUrls = null; }
+    if (!Array.isArray(originalUrls) || originalUrls.length !== files.length || !originalUrls.every(u => trustedImage(u))) {
+      return NextResponse.json({ error: "Every original must be uploaded to the public photo library." }, { status: 400 });
+    }
   }
 
   let cover_image_url: string;
@@ -290,7 +295,7 @@ Output ONLY the JSON object — no markdown, no preamble.`,
     const uploadToStorage = async (file: File, index: number): Promise<string | null> => {
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
       const path = `blog/${ts}_${index}.${ext}`;
-      const buf = await file.arrayBuffer();
+      const buf = await publicDerivative(Buffer.from(await file.arrayBuffer()), path);
       const { error } = await supabase.storage
         .from("grad-photos")
         .upload(path, buf, { upsert: true, contentType: file.type || "image/jpeg" });
@@ -309,8 +314,8 @@ Output ONLY the JSON object — no markdown, no preamble.`,
     ]);
 
     const successUrls = selectedUploadResults.filter((u): u is string => u !== null);
-    if (successUrls.length === 0) {
-      return NextResponse.json({ error: "All image uploads failed" }, { status: 500 });
+    if (!successUrls.length || successUrls.length !== selectedFiles.length) {
+      return NextResponse.json({ error: "Selected photo upload failed. Retry publication." }, { status: 500 });
     }
 
     cover_image_url = successUrls[0];

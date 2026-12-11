@@ -1,87 +1,124 @@
 "use client";
-// The live-post list under the Blog form (extracted from BlogTab unchanged in
-// behaviour): cover, meta line, Blog link, live-photo manager, AI SEO, Edit,
-// two-step Delete.
-import { C } from "@/lib/colors";
-import { T } from "@/app/admin/adminTheme";
-import BlogPostImages from "@/app/admin/BlogPostImages";
+import { memo, useMemo, useState } from "react";
+import { resolvePostCategories } from "@/lib/blog/postCategories";
+import { GRAD_LOCATION_OPTIONS, GRAD_SCHOOL_OPTIONS } from "@/lib/portfolioSeoDescription";
+import { T } from "../adminTheme";
+import BlogPostImages from "../BlogPostImages";
+import { control, field, inputStyle } from "./EditorPhotos";
 
-export type BlogCategory = "journal" | "professional";
 export type BlogPost = {
   id: number; title: string; body: string; published_at: string; slug: string; cover_image_url: string | null;
-  extra_image_urls: string[]; category?: BlogCategory | string | null; sites?: string[] | null; meta_description?: string | null;
+  extra_image_urls: string[]; category?: string | null; sites?: string[] | null; meta_description?: string | null;
   meta_keywords?: string | null; cover_image_alt?: string | null; extra_image_alts?: string[] | null;
+  seo_title?: string | null; is_unpublished?: boolean; updated_at?: string; content_modified_at?: string | null;
 };
-
-const card = "bg-white rounded-2xl border border-slate-100 overflow-hidden";
 
 interface Props {
   posts: BlogPost[];
   loading: boolean;
+  error: boolean;
   editingPostId: number | null;
-  imagesOpenId: number | null;
-  seoGeneratingId: number | null;
-  deleteConfirmId: number | null;
   showToast: (msg: string, ok?: boolean) => void;
-  onToggleImages: (id: number) => void;
-  onSeo: (post: BlogPost) => void;
+  refresh: () => void;
   onEdit: (post: BlogPost) => void;
-  onAskDelete: (id: number | null) => void;
-  onDelete: (id: number) => void;
-  onLiveImagesChanged: (id: number) => void;
+  onAction: (action: PostAction, post: BlogPost) => void;
 }
 
-const sitesOf = (post: BlogPost) =>
-  post.sites && post.sites.length > 0 ? post.sites : [post.category === "professional" ? "professional" : "journal"];
+export type PostAction = "visibility" | "seo" | "duplicate" | "delete";
+const initial = { search: "", school: "", location: "", category: "", status: "", order: "Newest first" };
+type Criteria = typeof initial;
+const status = (post: BlogPost) => post.is_unpublished ? "Unpublished" :
+  new Date(post.published_at).getTime() > Date.now() ? "Future dated" : "Published";
+const updated = (post: BlogPost) => post.content_modified_at || post.updated_at;
+const dateText = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-export default function BlogPostList(p: Props) {
-  const { posts, loading } = p;
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <p className="text-xs font-black uppercase tracking-widest" style={{ color: C.admin.violet }}>Professional Blog Posts</p>
-          <span className="text-xs font-bold text-slate-400">({posts.length})</span>
-        </div>
+function indexPost(p: BlogPost) {
+  const labels = resolvePostCategories(p, null).map(c => c.label);
+  const text = [p.title, p.slug, p.meta_keywords, p.body, ...labels].join(" ").toLowerCase();
+  return { post: p, labels, text };
+}
+
+function matches({ post, labels, text }: ReturnType<typeof indexPost>, filters: Criteria) {
+  if (filters.status && status(post) !== filters.status) return false;
+  if (filters.category && !labels.includes(filters.category)) return false;
+  return [filters.search, filters.location, filters.school].every(s => text.includes(s.trim().toLowerCase()));
+}
+
+function compare(a: BlogPost, b: BlogPost, order: string) {
+  if (order === "Title") return a.title.localeCompare(b.title);
+  if (order === "Last modified") return Date.parse(updated(b) || b.published_at) - Date.parse(updated(a) || a.published_at);
+  return (Date.parse(b.published_at) - Date.parse(a.published_at)) * (order === "Oldest first" ? -1 : 1);
+}
+
+function Filters({ filters, set, categories }: { filters: Criteria; set: (v: Criteria) => void; categories: string[] }) {
+  function options(key: keyof Criteria, label: string, values: readonly string[]) {
+    return <select aria-label={label} className={field} style={inputStyle} value={filters[key]}
+      onChange={e => set({ ...filters, [key]: e.target.value })}>
+      {key !== "order" && <option value="">{label}</option>}
+      {values.map(value => <option key={value}>{value}</option>)}
+    </select>;
+  }
+  return <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-4">
+    <input type="search" className={field} style={inputStyle} aria-label="Search posts" placeholder="Search posts" value={filters.search}
+      onChange={e => set({ ...filters, search: e.target.value })} />
+    {options("status", "All statuses", ["Published", "Unpublished", "Future dated"])}
+    {options("category", "All categories", categories)}
+    {options("school", "All schools", GRAD_SCHOOL_OPTIONS)}
+    {options("location", "All locations", GRAD_LOCATION_OPTIONS)}
+    {options("order", "Sort posts", ["Newest first", "Oldest first", "Last modified", "Title"])}
+  </div>;
+}
+
+function PostRow({ p, post, categories, toggle, expanded }: {
+  p: Props; post: BlogPost; categories: string[]; toggle: () => void; expanded: boolean;
+}) {
+  const editing = post.id === p.editingPostId;
+  const count = Number(!!post.cover_image_url) + (post.extra_image_urls?.length ?? 0);
+  const modified = updated(post);
+  return <li className="py-4 border-t space-y-3" style={{ borderColor: T.border }}>
+    <div className="flex gap-3 items-center">
+      {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
+      {post.cover_image_url && <img loading="lazy" alt="" src={post.cover_image_url} className="w-16 h-20 rounded-md object-cover" />}
+      <div className="min-w-0">
+        <h3 className="text-base font-semibold wrap-anywhere">{post.title}</h3>
+        <p className="text-sm mt-1" style={{ color: T.inkSoft }}>{status(post)} · {dateText(post.published_at)}
+          {modified && " · Modified " + dateText(modified)} · {count} {count === 1 ? "photo" : "photos"}
+          {categories.length > 0 && " · " + categories.join(", ")}</p>
       </div>
-      {loading ? [...Array(2)].map((_, i) => <div key={i} className="rounded-2xl animate-pulse h-20 mb-3" style={{ background: `linear-gradient(135deg,${C.p1_08},${C.p2_06})` }} />) : (
-        posts.length === 0 ? <p className="text-sm text-slate-400 font-medium">No posts yet — write your first one above.</p> : (
-          <div className="space-y-3">
-            {posts.map(post => (
-              <div key={post.id} className={card} style={p.editingPostId === post.id ? { outline: `2px solid ${C.p1}` } : {}}>
-                <div className="flex">
-                  {post.cover_image_url ? <div className="w-20 h-20 flex-shrink-0 overflow-hidden"><img src={post.cover_image_url} className="w-full h-full object-cover" /></div> : <div className="w-20 h-20 flex-shrink-0 flex items-center justify-center text-2xl" style={{ background: C.p1_06 }}>✍️</div>}
-                  <div className="flex-1 p-4 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-black text-slate-900 truncate mb-0.5">{post.title}</p>
-                        <p className="text-xs text-slate-400">{sitesOf(post).map(s => s === "professional" ? "Professional" : "Journal").join(" + ")} · {new Date(post.published_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · {(post.extra_image_urls?.length ?? 0) + 1} photo{(post.extra_image_urls?.length ?? 0) > 0 ? "s" : ""}</p>
-                      </div>
-                      <div className="flex gap-2 flex-shrink-0 flex-wrap">
-                        {sitesOf(post).includes("professional") && (
-                          <a href={`/blog/${post.slug}`} target="_blank" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p1_08, color: C.admin.violet }}>Blog →</a>
-                        )}
-                        <button onClick={() => p.onToggleImages(post.id)} title="Every image the live page renders, with remove / replace and revision history" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: p.imagesOpenId === post.id ? T.action : T.inset, color: p.imagesOpenId === post.id ? T.actionText : T.link }}>{p.imagesOpenId === post.id ? "Hide photos" : "Live photos"}</button>
-                        <button onClick={() => p.onSeo(post)} disabled={p.seoGeneratingId === post.id} title="Analyze photos + text and write SEO metadata" className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p3_10, color: T.ink, opacity: p.seoGeneratingId === post.id ? 0.6 : 1 }}>{p.seoGeneratingId === post.id ? "✨ Generating…" : "✨ SEO"}</button>
-                        {p.editingPostId !== post.id && <button onClick={() => p.onEdit(post)} className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ background: C.p2_08, color: C.admin.pink }}>Edit</button>}
-                        {p.deleteConfirmId === post.id ? (
-                          <div className="flex gap-1.5">
-                            <button onClick={() => p.onDelete(post.id)} className="text-xs font-bold text-white px-2.5 py-1.5 rounded-lg" style={{ background: "#be123c" }}>Delete</button>
-                            <button onClick={() => p.onAskDelete(null)} className="text-xs font-bold text-slate-500 px-2.5 py-1.5 rounded-lg bg-slate-100">✕</button>
-                          </div>
-                        ) : <button onClick={() => p.onAskDelete(post.id)} className="text-xs font-bold text-slate-300 hover:text-red-400 transition-colors px-1">🗑</button>}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                {p.imagesOpenId === post.id && (
-                  <BlogPostImages postId={post.id} showToast={p.showToast} onChanged={() => { p.onLiveImagesChanged(post.id); }} />
-                )}
-              </div>
-            ))}
-          </div>
-        )
-      )}
     </div>
-  );
+    <div className="flex gap-1 flex-wrap items-center">
+      {status(post) === "Published" && <a className={control + " inline-flex items-center"} style={{ color: T.link }} href={"/blog/" + post.slug}
+        target="_blank" rel="noreferrer">View post</a>}
+      <button className={control} style={{ background: T.insetStrong }} disabled={editing} onClick={() => p.onEdit(post)}>{editing ? "Editing" : "Edit"}</button>
+      <button className={control} onClick={() => p.onAction("duplicate", post)}>Duplicate as draft</button>
+      <button className={control} disabled={editing} aria-expanded={expanded && !editing} onClick={toggle}>Photos &amp; history</button>
+      <button className={control} disabled={editing} onClick={() => p.onAction("seo", post)}>Fill missing SEO</button>
+      <button className={control} disabled={editing} onClick={() => p.onAction("visibility", post)}>
+        {post.is_unpublished ? "Republish" : "Unpublish"}</button>
+      <button className={control} style={{ color: T.red }} disabled={editing} onClick={() => p.onAction("delete", post)}>Delete</button>
+    </div>
+    {expanded && !editing && <BlogPostImages postId={post.id} showToast={p.showToast} onChanged={p.refresh} live={status(post) === "Published"} />}
+  </li>;
 }
+
+function BlogPostList(p: Props) {
+  const [open, setOpen] = useState<number | null>(null);
+  const [filters, setFilters] = useState(initial);
+  const indexed = useMemo(() => p.posts.map(indexPost), [p.posts]);
+  const categories = [...new Set(indexed.flatMap(item => item.labels))].sort();
+  const visible = indexed.filter(item => matches(item, filters)).sort((a, b) => compare(a.post, b.post, filters.order));
+  return <section id="blog-library" aria-label="Post library" className="scroll-mt-32">
+    <div className="flex justify-between items-center gap-3 flex-wrap mb-2">
+      <h2 className="text-xl" style={{ fontFamily: T.display }}>Articles ({visible.length} of {p.posts.length})</h2>
+      <button className={control} onClick={() => setFilters(initial)}>Reset filters</button>
+    </div>
+    <Filters filters={filters} set={setFilters} categories={categories} />
+    {p.error ? <p role="alert">Could not refresh posts. <button className={control} onClick={p.refresh}>Try again</button></p> :
+      p.loading ? <p role="status">Loading posts…</p> : !visible.length ?
+        <p>{p.posts.length ? "No posts match these filters." : "No posts yet."}</p> :
+        <ul>{visible.map(({ post, labels }) => <PostRow key={post.id} post={post} p={p} categories={labels}
+          expanded={open === post.id} toggle={() => setOpen(open === post.id ? null : post.id)} />)}</ul>}
+  </section>;
+}
+
+export default memo(BlogPostList);

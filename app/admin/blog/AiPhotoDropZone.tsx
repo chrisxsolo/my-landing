@@ -1,72 +1,116 @@
-"use client";
-// The "AI: drop photos" box of the Blog tab (moved out of BlogTab.tsx). Two
-// explicitly named actions: Generate draft (private, review then schedule or
-// publish) and Generate & publish now (the legacy instant path).
-import { useRef } from "react";
-import { C } from "@/lib/colors";
+import { useEffect, useRef, useState } from "react";
+import { uploadImage } from "@/lib/uploadImage";
+import { uploadToSignedTarget } from "@/lib/adminSignedUpload";
+import type { BlogPostDraftDto } from "@/lib/contentPublishing/types";
+import { T } from "../adminTheme";
+import { publishingApi } from "../publishing/publishingApi";
+import { compressForAI } from "./blogFormHelpers";
+import { control } from "./EditorPhotos";
 
-interface Props {
-  files: File[];
-  previews: string[];
-  dragging: boolean;
-  setDragging: (v: boolean) => void;
-  onFiles: (files: File[]) => void;
-  onRemove: (index: number) => void;
-  onClear: () => void;
-  generating: boolean;
-  onGenerate: (mode: "draft" | "publish") => void;
+const LIMIT = 30;
+type Pick = { preview: string; file: File };
+type Props = {
+  showToast: (text: string, ok?: boolean) => void; busy: boolean;
+  run: (name: string, action: () => Promise<void>) => void;
+  onDraft: (d: BlogPostDraftDto) => void; onPublished: (slug: string) => void;
+  dirty: boolean; onFiles: (count: number) => void;
+};
+
+async function imageInputs(picks: Pick[], id?: string) {
+  const data = new FormData();
+  const originals: string[] = [];
+  for (const [index, { file }] of picks.entries()) {
+    const [small, large] = await Promise.all([compressForAI(file), compressForAI(file, 2000, 0.9)]);
+    if (small.type !== "image/jpeg" || large.type !== "image/jpeg") throw new Error("Could not convert " + file.name + ". Try a JPEG.");
+    const name = "blog-" + index + ".jpg";
+    data.append("images", small, name);
+    const upload = new File([large], name, { type: large.type });
+    if (id) originals.push((await uploadToSignedTarget("blog-draft", id, upload)).path);
+    else {
+      const url = await uploadImage(upload, "blog", () => {});
+      if (!url) throw new Error("Upload failed for " + file.name + ". Nothing published.");
+      originals.push(url);
+    }
+  }
+  data.set("sites", "professional");
+  if (id) data.set("draftId", id);
+  else data.set("originalUrls", JSON.stringify(originals));
+  return { data, originals };
 }
 
-export default function AiPhotoDropZone({ files, previews, dragging, setDragging, onFiles, onRemove, onClear, generating, onGenerate }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  return (
-    <div className="mb-5 rounded-xl p-4" style={{ background: "rgba(111,194,150,0.08)", border: "1.5px dashed rgba(111,194,150,0.45)" }}>
-      <div className="flex items-center gap-2 mb-1.5">
-        <span className="text-base">✨</span>
-        <p className="text-xs font-bold uppercase tracking-widest m-0" style={{ color: C.admin.green }}>AI: Drop Photos → Auto-Post</p>
+export async function generatePhotos(picks: Pick[], id?: string) {
+  const { data, originals } = await imageInputs(picks, id);
+  const result = await fetch("/api/ai-blog-from-photos", { method: "POST", body: data });
+  if (!result.ok) {
+    const detail = await result.json().catch(() => null);
+    throw new Error(detail?.error || "Could not generate the article. Check the library before retrying.");
+  }
+  const copy = await result.json();
+  if (!id) return { slug: copy.slug as string };
+  const selected = (copy.selectedIndices as number[]).filter(i => Number.isInteger(i) && originals[i]);
+  const order = Array.from(new Set([...selected, ...originals.map((_, i) => i)]));
+  const images = order.map(index => ({ path: originals[index], alt: "" }));
+  return { draft: (await publishingApi.updateDraft(id, copy.revision, { images })).draft };
+}
+
+export default function AiPhotoDropZone(props: Props) {
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+  const urls = useRef(new Set<string>());
+  useEffect(() => {
+    const active = urls.current;
+    return () => active.forEach(url => URL.revokeObjectURL(url));
+  }, []);
+  function select(next: Pick[]) {
+    picks.filter(p => !next.includes(p)).forEach(p => { URL.revokeObjectURL(p.preview); urls.current.delete(p.preview); });
+    props.onFiles(next.length);
+    setPicks(next);
+  }
+  function add(files: File[]) {
+    if (props.busy) return;
+    if (files.length + picks.length > LIMIT || files.some(file => !file.type.startsWith("image/")))
+      return props.showToast("Choose up to 30 image files.", false);
+    select([...picks, ...files.map(file => {
+      const preview = URL.createObjectURL(file);
+      urls.current.add(preview);
+      return { file, preview };
+    })]);
+  }
+  function generate(live: boolean) {
+    if (live && !confirm("Upload these photos publicly and publish the generated copy without reviewing it?")) return;
+    if (!live && props.dirty && !confirm("Replace the current unsaved edits with a new private draft?")) return;
+    props.run(live ? "Publishing…" : "Generating…", async () => {
+      const id = live ? undefined : (await publishingApi.createDraft({ title: "", body: "", slug: "" }, "ai_photos")).draft.id;
+      const result = await generatePhotos(picks, id);
+      select([]);
+      if (result.draft) props.onDraft(result.draft);
+      else props.onPublished(result.slug);
+      props.showToast(live ? "Post published" : "Private draft ready to review");
+      if (live) {
+        const refreshed = await fetch("/api/admin/revalidate", { method: "POST" }).catch(error => {
+          console.error("[blog] Cache refresh failed", error);
+          return null;
+        });
+        if (!refreshed?.ok) props.showToast("Published. The public cache did not refresh. Check the article before retrying.", false);
+      }
+    });
+  }
+  return <details>
+    <summary className="cursor-pointer min-h-11 py-3 text-sm font-semibold" style={{ color: T.link }}>Write with AI from photos</summary>
+    <p className="text-sm mb-3" style={{ color: T.inkSoft }}>Use up to 30 approved photos. AI selects up to 10 and writes a separate article.</p>
+    <button className={control + " w-full border border-dashed"} onClick={() => input.current?.click()}
+      onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); add(Array.from(e.dataTransfer.files)); }}>Drop or choose photos</button>
+    <input ref={input} className="hidden" type="file" multiple accept="image/*" onChange={e => { add(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+    {picks.length > 0 && <div className="flex flex-wrap gap-2 mt-3">
+      {picks.map(({ preview }, i) => <button key={preview} aria-label={"Remove AI photo " + (i + 1)} onClick={() => select(picks.filter((_, j) => j !== i))}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- local blob */}
+        <img className="w-16 h-16 object-cover" src={preview} alt="" /><span className="text-sm">Remove</span>
+      </button>)}
+      <div className="w-full flex flex-wrap gap-2">
+        <button className={control} style={{ background: T.green, color: T.actionText }} onClick={() => generate(false)}>Generate draft</button>
+        <button className={control} onClick={() => generate(true)}>Generate &amp; publish now</button>
+        <button className={control} onClick={() => select([])}>Clear</button>
       </div>
-      <p className="text-xs text-slate-400 mb-3">Drop 10–30 photos. Claude picks the best 10 and writes the post — as a private draft to review and schedule, or published instantly.</p>
-      <div className="w-full rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2 cursor-pointer transition-all"
-        style={{ minHeight: "100px", borderColor: dragging ? "#6fc296" : "rgba(111,194,150,0.35)", background: dragging ? "rgba(111,194,150,0.16)" : "rgba(111,194,150,0.06)" }}
-        onClick={() => inputRef.current?.click()}
-        onDragOver={e => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={e => { e.preventDefault(); setDragging(false); onFiles(Array.from(e.dataTransfer.files)); }}>
-        {files.length === 0 ? (
-          <>
-            <span className="text-2xl">📷</span>
-            <span className="text-xs font-bold" style={{ color: C.admin.green }}>Drop photos here or tap to select</span>
-            <span className="text-xs text-slate-400">Up to 30 photos · JPG, PNG, HEIC</span>
-          </>
-        ) : (
-          <div className="w-full p-2">
-            <div className="grid grid-cols-5 gap-1.5 mb-2">
-              {previews.map((url, i) => (
-                <div key={i} className="relative aspect-square rounded-lg overflow-hidden">
-                  <img src={url} alt="" className="w-full h-full object-cover" />
-                  <button onClick={e => { e.stopPropagation(); onRemove(i); }} aria-label={`Remove photo ${i + 1}`} className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/60 text-white text-[9px] font-bold flex items-center justify-center">✕</button>
-                </div>
-              ))}
-              <div className="aspect-square rounded-lg border border-dashed flex items-center justify-center" style={{ borderColor: "#86efac", background: "#dcfce7" }}>
-                <span className="text-lg text-green-400">+</span>
-              </div>
-            </div>
-            <p className="text-xs font-bold text-center" style={{ color: C.admin.green }}>{files.length} photo{files.length !== 1 ? "s" : ""} selected — Claude picks the best 10</p>
-          </div>
-        )}
-      </div>
-      <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={e => onFiles(Array.from(e.target.files ?? []))} />
-      {files.length > 0 && (
-        <div className="flex gap-2 mt-3 flex-wrap">
-          <button onClick={() => onGenerate("draft")} disabled={generating} className="flex-1 py-2.5 rounded-xl font-bold text-sm text-white min-h-[44px] transition-all hover:opacity-90 active:scale-95" style={{ background: C.admin.green, color: C.admin.actionText, opacity: generating ? 0.8 : 1 }}>
-            {generating ? "✨ Working…" : "✨ Generate draft"}
-          </button>
-          <button onClick={() => onGenerate("publish")} disabled={generating} title="Writes the post AND publishes it to the live site immediately" className="py-2.5 px-4 rounded-xl font-bold text-sm min-h-[44px] transition-all hover:opacity-90 active:scale-95" style={{ background: "rgba(22,163,74,0.12)", color: C.admin.green }}>
-            {generating ? "…" : "Generate & publish now"}
-          </button>
-          <button onClick={onClear} disabled={generating} className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-400 bg-slate-100 hover:bg-slate-200 transition-colors min-h-[44px]">Clear</button>
-        </div>
-      )}
-    </div>
-  );
+    </div>}
+  </details>;
 }

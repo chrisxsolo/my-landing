@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
-import { createDraft, DraftError, listDrafts, toDraftDto } from "@/lib/contentPublishing/blogDrafts";
+import { createDraft, DraftError, listDrafts, takenDraftSlugs, toDraftDto } from "@/lib/contentPublishing/blogDrafts";
 import { PUBLICATION_SCHEDULES_TABLE } from "@/lib/contentPublishing/constants";
 import { SCHEDULE_COLUMNS, type PublicationScheduleDto } from "@/lib/contentPublishing/types";
 import { readJson } from "@/lib/contentPublishing/routeHelpers";
@@ -24,13 +24,15 @@ export async function GET(req: NextRequest) {
     const client = createSupabaseAdminClient();
     const drafts = await listDrafts(client);
     const ids = drafts.map((d) => d.id);
-    const { data } = ids.length
+    const { data, error } = ids.length
       ? await client.from(PUBLICATION_SCHEDULES_TABLE).select(SCHEDULE_COLUMNS).in("blog_draft_id", ids)
           .in("state", ["queued", "processing", "blocked", "failed"])
-      : { data: [] };
+      : { data: [], error: null };
+    if (error) throw error;
+    const taken = await takenDraftSlugs(client, drafts.filter(d => d.status === "draft").map(d => d.slug));
     const rows = (data ?? []) as unknown as PublicationScheduleDto[];
     const byDraft = new Map(rows.map((s) => [s.blog_draft_id as string, s]));
-    const dtos = await Promise.all(drafts.map((d) => toDraftDto(client, d, byDraft.get(d.id) ?? null)));
+    const dtos = await Promise.all(drafts.map((d) => toDraftDto(client, d, byDraft.get(d.id) ?? null, taken)));
     return NextResponse.json({ drafts: dtos });
   } catch (err) {
     return fail(err, "could not load drafts");

@@ -213,6 +213,12 @@ describe("scheduling engine items", () => {
     expect(await postCount(a.slug)).toBe(1);
     const cancel = await cancelSchedule(service, s.id, (await row(s.id)).schedule_version);
     expect(cancel.outcome).toBe("already_published");
+    // The worker died after the commit, before acknowledging the refresh.
+    expect((await row(s.id)).refresh_pending).toBe(true);
+    const recovery = await runPublicationWorker({ client: service, source: "test", revalidate: okFns });
+    expect(recovery.refreshed).toBe(1);
+    expect((await row(s.id)).refresh_pending).toBe(false);
+    expect(await postCount(a.slug)).toBe(1);
   });
 
   it("reschedule and cancel are version-guarded; past, nonexistent and ambiguous times are rejected", async () => {

@@ -10,7 +10,7 @@ import {
 } from "@/lib/contentPublishing/constants";
 import { formatWallTime, resolveScheduleInstant, type ScheduleInput } from "@/lib/contentPublishing/localTime";
 import { SCHEDULE_COLUMNS, type PublicationScheduleDto, type PublicationScheduleRow } from "@/lib/contentPublishing/types";
-import { draftIncompleteReason, type DraftCompletenessRow } from "@/lib/contentPublishing/blogDrafts";
+import { draftIncompleteReason, takenDraftSlugs, type DraftCompletenessRow } from "@/lib/contentPublishing/blogDrafts";
 import { publishBlockReason } from "@/lib/contentEngine/publishPreflight";
 
 const ITEMS_TABLE = "session_content_items";
@@ -107,8 +107,8 @@ async function readyBlogDraft(client: SupabaseClient, draftId: string): Promise<
   if (error) throw new Error(`could not load draft: ${error.message}`);
   if (!draft) return { ok: false, result: { outcome: "not_found" } };
   if (draft.status === "published") return { ok: false, result: { outcome: "not_ready", message: "this draft is already published" } };
-  const { data: taken } = await client.from("blog_posts").select("id").eq("slug", draft.slug as string).maybeSingle();
-  const incomplete = draftIncompleteReason(draft as DraftCompletenessRow, taken !== null);
+  const taken = await takenDraftSlugs(client, [draft.slug]);
+  const incomplete = draftIncompleteReason(draft as DraftCompletenessRow, taken.has(draft.slug));
   if (incomplete) return { ok: false, result: { outcome: "not_ready", message: incomplete } };
   return { ok: true, target: { revision: draft.revision as number } };
 }
@@ -236,10 +236,10 @@ export async function cancelActiveSchedulesForItem(client: SupabaseClient, itemI
   return data?.length ?? 0;
 }
 
-export async function cancelActiveSchedulesForDraft(client: SupabaseClient, draftId: string, reason: string): Promise<number> {
+export async function cancelActiveSchedulesForDraft(client: SupabaseClient, draftId: string, revision: number, reason: string): Promise<number> {
   const { data, error } = await client.from(PUBLICATION_SCHEDULES_TABLE)
     .update({ state: "cancelled", last_error: reason.slice(0, 2000), next_attempt_at: null })
-    .eq("blog_draft_id", draftId).in("state", ["queued", "blocked", "failed"]).select("id");
+    .eq("blog_draft_id", draftId).lt("source_revision", revision).in("state", ["queued", "blocked", "failed"]).select("id");
   if (error) {
     if (missingTable(error)) return 0;
     throw new Error(`could not cancel schedules: ${error.message}`);

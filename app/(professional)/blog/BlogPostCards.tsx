@@ -58,7 +58,7 @@ export function FeaturedPostCard({ post, label }: { post: BlogIndexPost; label: 
         <h2 className="blog-featured-title">{post.title}</h2>
         {post.description && <p className="blog-featured-excerpt">{excerpt(post.description, 170)}</p>}
         <div className="blog-featured-meta">
-          <span>{post.dateLabel}</span>
+          <time dateTime={post.publishedAt}>{post.dateLabel}</time>
           {post.photoCount > 1 && (
             <>
               <span className="blog-featured-meta-dot" />
@@ -90,7 +90,7 @@ export function PostCard({ post, priority = false }: { post: BlogIndexPost; prio
       </div>
 
       <div className="blog-card-body">
-        <p className="blog-card-date">{post.dateLabel}</p>
+        <time dateTime={post.publishedAt} className="blog-card-date">{post.dateLabel}</time>
         <h2 className="blog-card-title">{post.title}</h2>
         {post.description && <p className="blog-card-excerpt">{excerpt(post.description, 110)}</p>}
         <span className="blog-card-cta">

@@ -14,7 +14,7 @@ describe("refreshPublicPaths", () => {
     expect(r.ok).toBe(true);
     expect(calls).toEqual([
       `tag:${PUBLIC_CONTENT_CACHE_TAG}:0`, "path:/blog", "path:/blog/golden-hour",
-      `path:${BLOG_CATEGORY_PATTERN}:page`, "path:/sitemap.xml",
+      `path:${BLOG_CATEGORY_PATTERN}:page`, "path:/sitemap.xml", "path:/",
     ]);
   });
 

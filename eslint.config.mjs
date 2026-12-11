@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     // Throwaway evaluation scripts holding real client data. Gitignored, and
     // not worth holding to the app's lint rules.
     ".eval-out/**",
+    // Local screenshot diagnostics are generated outside the application.
+    ".dream-loop/live-public/**",
     ".worktrees/**",
     // Skill/agent tooling scripts — Node CommonJS, not part of the app build.
     ".agents/**",

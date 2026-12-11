@@ -28,6 +28,10 @@ import RunAllBar from "./RunAllBar";
 export default function Workspace({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const [data, setData] = useState<WorkspaceData | null>(null);
+  const [pendingIds,setPendingIds]=useState<string[]>([]);
+  const onPending=useCallback((id:string,blocked:boolean)=>{
+    setPendingIds(prev=>blocked ? [...new Set([...prev,id])] : prev.filter(value=>value!==id));
+  },[]);
   const [photos, setPhotos] = useState<EnginePhoto[]>([]);
   const [error, setError] = useState<string | null>(null);
   // serverNow − Date.now(): generation leases are judged on the server clock.
@@ -147,11 +151,11 @@ export default function Workspace({ sessionId }: { sessionId: string }) {
       <GenerationSection sessionId={sessionId} session={session} activePackage={data.activePackage}
         items={data.items} aiAllowed={session.ai_processing_allowed as boolean}
         photos={photos} clockOffsetMs={clockOffsetMs} onChanged={refresh} onPoll={refreshWorkspace} />
-      <ItemsSection items={data.items} photos={photos} schedules={data.schedules ?? []}
+      <ItemsSection onPending={onPending} items={data.items} photos={photos} schedules={data.schedules ?? []}
         marketingPermission={session.marketing_permission as boolean} onChanged={refresh}
         serviceType={typeof session.service_type === "string" ? session.service_type : undefined} />
       <PublicationHistory published={data.published} onChanged={refresh} viewCounts={analytics?.perItem ?? {}} />
-      <ActionBar items={data.items} schedules={data.schedules ?? []}
+      <ActionBar unsaved={pendingIds.length>0} items={data.items} schedules={data.schedules ?? []}
         marketingPermission={session.marketing_permission as boolean} onChanged={refresh} />
     </main>
     </EngineShell>

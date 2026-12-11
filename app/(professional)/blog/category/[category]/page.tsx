@@ -6,8 +6,11 @@
 // noindex (excluded from the sitemap too); it becomes indexable once posts exist.
 
 import type { Metadata } from "next";
-import { buildPageMetadata } from "@/lib/seo/siteMetadata";
+import { cache } from "react";
+import { absoluteUrl, buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
+import JsonLd from "@/app/components/JsonLd";
+import { webPageEntity } from "@/lib/seo/schema";
 import { notFound } from "next/navigation";
 import { PostCard } from "../../BlogPostCards";
 import { toIndexPost } from "../../toIndexPost";
@@ -15,6 +18,8 @@ import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { getJournalPostsForCategory } from "@/lib/blog/categoryPosts";
 import { getBlogCategory, getBlogCategorySlugs } from "@/lib/blogCategories";
 import { BLOG_INDEX_CSS } from "../../blogIndexStyles";
+
+const loadArchive = cache(getJournalPostsForCategory);
 
 export const revalidate = 3600;
 export const dynamicParams = false;
@@ -32,7 +37,7 @@ export async function generateMetadata({
   const cat = getBlogCategory(category);
   if (!cat) return {};
   const path = `/blog/category/${cat.slug}`;
-  const posts = await getJournalPostsForCategory(cat.slug);
+  const posts = await loadArchive(cat.slug);
   return buildPageMetadata({
     title: cat.title,
     description: cat.description,
@@ -51,18 +56,27 @@ export default async function BlogCategoryPage({
   const cat = getBlogCategory(category);
   if (!cat) notFound();
 
-  const posts = await getJournalPostsForCategory(cat.slug);
+  const posts = await loadArchive(cat.slug);
   const path = `/blog/category/${cat.slug}`;
   const breadcrumbLd = buildBreadcrumbJsonLd([
     { name: "Home", path: "/" },
-    { name: "Blog", path: "/blog" },
+    { name: "Journal", path: "/blog" },
     { name: cat.title, path },
   ]);
+
+  const items = posts.map((post, i) => ({
+    "@type": "ListItem", name: post.title, position: i + 1, url: absoluteUrl(`/blog/${post.slug}`),
+  }));
+  const archive = webPageEntity({
+    type: "CollectionPage", name: cat.title, description: cat.description, path,
+    mainEntity: items.length ? { "@type": "ItemList", itemListElement: items } : undefined,
+  });
 
   return (
     <main className="blog-page">
       <style>{BLOG_INDEX_CSS}</style>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
+      <JsonLd data={archive} />
+      <JsonLd data={breadcrumbLd} />
 
       <div className="blog-shell">
         <nav className="journal-crumbs" aria-label="Breadcrumb">

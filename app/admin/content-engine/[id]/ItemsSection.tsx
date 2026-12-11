@@ -2,7 +2,7 @@
 // Section 4 — Item review (spec §7.4): one card per item with status chip,
 // type-specific editor, Approve / Reject / Un-reject, autosave state line, and
 // the 409 comparison prompt. Published items render display-only.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { T } from "@/app/admin/adminTheme";
 import { engineApi } from "@/app/admin/content-engine/engineApi";
 import { CONTENT_TYPE_LABELS, type EngineItem, type EnginePhoto, type PublicationScheduleDto } from "@/app/admin/content-engine/engineTypes";
@@ -37,14 +37,23 @@ const ITEM_STATUS: Record<EngineItem["status"], { label: string; color: string }
   publishing: { label: "Publishing…", color: T.blue },
 };
 
-function ItemCard({ item, photos, schedule, marketingPermission, onChanged, serviceType }: {
-  item: EngineItem; photos: EnginePhoto[]; schedule: PublicationScheduleDto | null;
+type SaveSignal = (id: string, blocked: boolean) => void;
+
+function ItemCard({ onPending, item, photos, schedule, marketingPermission, onChanged, serviceType }: {
+  onPending?: SaveSignal; item: EngineItem; photos: EnginePhoto[]; schedule: PublicationScheduleDto | null;
   marketingPermission: boolean; onChanged: () => void; serviceType?: string;
 }) {
   const { state, payload, edit, saveNow, resolveConflict } = useAutosave(
     item.id, item.payload, item.payload_revision, onChanged,
   );
   const [notice, setNotice] = useState<string | null>(null);
+  const [busy,setBusy]=useState(false);
+  const pending = busy || state.dirty || state.status === "saving";
+  useEffect(()=>{
+    if (!pending) return;
+    onPending?.(item.id,true);
+    return ()=>onPending?.(item.id,false);
+  },[pending,onPending,item.id]);
   const Editor = EDITORS[item.content_type];
   // A scheduled item is bound to the revision that was reviewed: editing it
   // is an explicit act that cancels the schedule first (never a silent one).
@@ -64,13 +73,15 @@ function ItemCard({ item, photos, schedule, marketingPermission, onChanged, serv
   const act = async (action: "approve" | "reject" | "unreject") => {
     setNotice(null);
     try {
-      if (action === "approve" && state.dirty) saveNow(); // flush before approving
-      const reason = action === "reject" ? (prompt("Rejection reason (optional)") ?? undefined) : undefined;
+      if(pending) return;
+      setBusy(true);
+      const reason = action === "reject" ? (prompt("Rejection reason (optional)")) : undefined;
+      if(reason===null) return;
       await engineApi.itemStatus(item.id, action, reason);
       onChanged();
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "action failed");
-    }
+    } finally { setBusy(false); }
   };
 
   const saveLine =
@@ -82,21 +93,21 @@ function ItemCard({ item, photos, schedule, marketingPermission, onChanged, serv
 
   return (
     <div style={{ border: `1px solid ${T.border}`, borderRadius: 10, padding: 12, marginBottom: 10 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <strong style={{ fontSize: 14 }}>{CONTENT_TYPE_LABELS[item.content_type] ?? item.content_type}</strong>
-        <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <span style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
           <span style={{ fontSize: 11, color: T.inkSoft }}>{saveLine}</span>
           <span style={chip(ITEM_STATUS[item.status].color, T.inset)} title={item.error ?? item.rejection_reason ?? undefined}>
             {ITEM_STATUS[item.status].label}
           </span>
           {(item.status === "draft" || item.status === "failed") && (
-            <button style={btn(true)} onClick={() => void act("approve")}>Approve</button>
+            <button style={btn(true)} disabled={pending} onClick={() => void act("approve")}>Approve</button>
           )}
           {(item.status === "draft" || item.status === "approved" || item.status === "failed") && (
-            <button style={btn(false, true)} onClick={() => void act("reject")}>Reject</button>
+            <button style={btn(false, true)} disabled={pending} onClick={() => void act("reject")}>Reject</button>
           )}
           {item.status === "rejected" && (
-            <button style={btn(false)} onClick={() => void act("unreject")}>Un-reject</button>
+            <button style={btn(false)} disabled={pending} onClick={() => void act("unreject")}>Un-reject</button>
           )}
         </span>
       </div>
@@ -104,7 +115,8 @@ function ItemCard({ item, photos, schedule, marketingPermission, onChanged, serv
         <p style={{ color: T.red, fontSize: 12 }}>{item.error}</p>
       )}
       {notice && <p style={{ color: T.red, fontSize: 12 }}>{notice}</p>}
-      <ItemScheduleControls item={item} schedule={schedule} marketingPermission={marketingPermission} onChanged={onChanged} />
+      {state.status==="save_failed" && <button style={btn()} onClick={saveNow}>Retry save</button>}
+      {!pending && <ItemScheduleControls item={item} schedule={schedule} marketingPermission={marketingPermission} onChanged={onChanged} />}
       {scheduled && (
         <p style={{ fontSize: 12, color: T.inkSoft, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           Locked while scheduled — the reviewed text is what will publish.
@@ -125,7 +137,7 @@ function ItemCard({ item, photos, schedule, marketingPermission, onChanged, serv
       )}
 
       {Editor ? (
-        <Editor payload={payload} photos={photos} onEdit={edit} disabled={locked} serviceType={serviceType} />
+        <Editor payload={payload} photos={photos} onEdit={edit} disabled={locked || busy} serviceType={serviceType} />
       ) : (
         <pre style={{ fontSize: 12, overflowX: "auto" }}>{JSON.stringify(payload, null, 2)}</pre>
       )}
@@ -133,8 +145,8 @@ function ItemCard({ item, photos, schedule, marketingPermission, onChanged, serv
   );
 }
 
-export default function ItemsSection({ items, photos, schedules, marketingPermission, onChanged, serviceType }: {
-  items: EngineItem[]; photos: EnginePhoto[]; schedules: PublicationScheduleDto[];
+export default function ItemsSection({ onPending, items, photos, schedules, marketingPermission, onChanged, serviceType }: {
+  onPending?: SaveSignal; items: EngineItem[]; photos: EnginePhoto[]; schedules: PublicationScheduleDto[];
   marketingPermission: boolean; onChanged: () => void; serviceType?: string;
 }) {
   const scheduleOf = new Map(schedules.map((s) => [s.content_item_id, s]));
@@ -151,7 +163,7 @@ export default function ItemsSection({ items, photos, schedules, marketingPermis
           // focus after each autosave and discard in-flight keystrokes. Own saves
           // adopt the new revision via the reducer; external edits surface as the
           // 409 conflict prompt by design.
-          <ItemCard key={item.id} item={item} photos={photos} schedule={scheduleOf.get(item.id) ?? null}
+          <ItemCard onPending={onPending} key={item.id} item={item} photos={photos} schedule={scheduleOf.get(item.id) ?? null}
             marketingPermission={marketingPermission} onChanged={onChanged} serviceType={serviceType} />
         ))
       )}

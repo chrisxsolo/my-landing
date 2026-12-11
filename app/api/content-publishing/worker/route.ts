@@ -14,6 +14,7 @@
 // Independent of ANTHROPIC_API_KEY: publishing reviewed content needs no model.
 // ─────────────────────────────────────────────────────────────────────────────
 import { NextRequest, NextResponse } from "next/server";
+import { runJournalCheck } from "@/lib/blog/runChecks";
 import { after } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -66,6 +67,12 @@ async function tick(source: string): Promise<NextResponse> {
     after(() => {
       for (const itemId of summary.publishedItemIds) syncItemSessionInBackground(itemId);
       syncCampusSpotPhotosInBackground();
+    });
+  }
+  if (process.env.VERCEL_ENV === "production") {
+    after(async () => {
+      try { await runJournalCheck(); }
+      catch (error) { console.error("[journal] verification failed, lease will expire", error); }
     });
   }
   return NextResponse.json(summary);

@@ -35,7 +35,7 @@ export function autosaveReducer(state: AutosaveState, event: AutosaveEvent): Aut
   switch (event.type) {
     case "edited":
       // a keystroke during an in-flight save must leave dirty=true afterwards
-      return { ...state, dirty: true, status: state.status === "saving" ? "saving" : "editing" };
+      return { ...state, dirty: true, status: state.conflict ? "conflict" : state.status === "saving" ? "saving" : "editing" };
     case "save_started":
       return { ...state, status: "saving", dirty: false, error: null };
     case "save_succeeded":

@@ -5,7 +5,7 @@
 //
 // Reads the blog post, sends its title + body + cover/extra images to Claude
 // Vision, and writes back unique SEO metadata:
-//   - meta_description, meta_keywords
+//   - missing meta_description
 //   - cover_image_alt, extra_image_alts (aligned to extra_image_urls)
 // Returns the generated values.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -14,6 +14,8 @@ import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import { mergeSeo, trustedImage } from "@/lib/blog/imageSafety";
+import { revalidatePublicContent } from "@/lib/publicRevalidation";
 import { fetchImageBlock } from "@/lib/visionImage";
 
 export const dynamic = "force-dynamic";
@@ -29,17 +31,21 @@ type BlogRow = {
   body: string;
   cover_image_url: string | null;
   extra_image_urls: string[] | null;
+  meta_description: string | null;
+  meta_keywords: string | null;
+  cover_image_alt: string | null;
+  extra_image_alts: string[] | null;
+  content_modified_at: string | null;
 };
 type SeoResult = {
   meta_description: string;
-  meta_keywords: string;
   cover_image_alt: string;
   extra_image_alts: string[];
 };
 
 function readPostId(value: unknown) {
-  const parsed = typeof value === "number" ? value : Number(value);
-  if (!Number.isInteger(parsed) || parsed < 1) {
+  const parsed = typeof value === "string" ? Number(value) : value;
+  if (typeof parsed !== "number" || !Number.isSafeInteger(parsed) || parsed < 1) {
     throw new Error("postId must be a positive integer.");
   }
   return parsed;
@@ -58,7 +64,6 @@ Write metadata that is unique and grounded in what is actually visible in the ph
 Return ONLY a JSON object with these keys:
 {
   "meta_description": "compelling 1-2 sentence search snippet, under 155 characters",
-  "meta_keywords": "6-12 comma-separated keywords/phrases (schools, locations, session type, Bay Area grad photography terms)",
   "cover_image_alt": "descriptive alt text for the cover photo, under 125 characters",
   "extra_image_alts": ["alt text for each extra photo, in the same order, under 125 chars each"]
 }
@@ -69,9 +74,10 @@ async function generateSeo(row: BlogRow, extraCount: number): Promise<SeoResult 
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY not configured.");
 
   const urls = [row.cover_image_url, ...(row.extra_image_urls ?? []).slice(0, extraCount)];
-  const imageBlocks = (await Promise.all(urls.map(fetchImageBlock))).filter(
-    (b): b is Anthropic.ImageBlockParam => b !== null,
-  );
+  if (!urls.every(url => trustedImage(url))) throw new Error("Select a public library cover and gallery before generating descriptions.");
+  const blocks = await Promise.all(urls.map(url => fetchImageBlock(url)));
+  const imageBlocks = blocks.filter((b): b is Anthropic.ImageBlockParam => b !== null);
+  if (imageBlocks.length !== urls.length) throw new Error("A photo did not load. No descriptions were changed.");
 
   const anthropic = new Anthropic({ apiKey });
   const response = await anthropic.messages.create({
@@ -107,9 +113,9 @@ async function generateSeo(row: BlogRow, extraCount: number): Promise<SeoResult 
   }
 
   const altsRaw = Array.isArray(parsed.extra_image_alts) ? parsed.extra_image_alts : [];
+  if (altsRaw.length !== extraCount) return null;
   return {
     meta_description: trimTo(parsed.meta_description, META_DESCRIPTION_MAX),
-    meta_keywords: trimTo(parsed.meta_keywords, 300),
     cover_image_alt: trimTo(parsed.cover_image_alt, 125),
     extra_image_alts: altsRaw.slice(0, extraCount).map((a) => trimTo(a, 125)),
   };
@@ -120,31 +126,37 @@ export async function POST(req: NextRequest) {
   if (deny) return deny;
 
   try {
-    const body = (await req.json()) as RequestBody;
+    const body = (await req.json().catch(() => null) ?? {}) as RequestBody;
     const postId = readPostId(body.postId);
 
     const supabase = createSupabaseServerClient();
     const { data: row, error: fetchError } = await supabase
       .from("blog_posts")
-      .select("title, body, cover_image_url, extra_image_urls")
+      .select("title,body,cover_image_url,extra_image_urls,meta_description,meta_keywords,cover_image_alt,extra_image_alts,content_modified_at")
       .eq("id", postId)
       .single();
     if (fetchError || !row) throw new Error("Post not found.");
 
-    const extraCount = Math.min((row.extra_image_urls ?? []).length, MAX_EXTRA_IMAGES);
-    const seo = await generateSeo(row as BlogRow, extraCount);
-    if (!seo) throw new Error("AI returned no usable metadata.");
-
-    const update: Record<string, unknown> = {
-      meta_description: seo.meta_description || null,
-      meta_keywords: seo.meta_keywords || null,
-      cover_image_alt: seo.cover_image_alt || null,
-    };
-    if (seo.extra_image_alts.length > 0) update.extra_image_alts = seo.extra_image_alts;
-
-    const { error: updateError } = await supabase.from("blog_posts").update(update).eq("id", postId);
+    const missing = (row.extra_image_urls ?? []).map((_: string, i: number) => i)
+      .filter((i: number) => !row.extra_image_alts?.[i]?.trim()).slice(0, MAX_EXTRA_IMAGES);
+    if (!missing.length && row.cover_image_alt?.trim() && row.meta_description?.trim()) {
+      return NextResponse.json({ seo: mergeSeo(row, {}), unchanged: true });
+    }
+    const batch = { ...row, extra_image_urls: missing.map((i: number) => row.extra_image_urls[i]) };
+    const generated = await generateSeo(batch, missing.length);
+    if (!generated) throw new Error("AI returned incomplete metadata. No changes saved.");
+    const aligned: string[] = [];
+    missing.forEach((i: number, j: number) => { aligned[i] = generated.extra_image_alts[j]; });
+    const seo = mergeSeo(row, { ...generated, extra_image_alts: aligned });
+    const update = supabase.from("blog_posts").update({
+      meta_description: seo.meta_description, cover_image_alt: seo.cover_image_alt, extra_image_alts: seo.extra_image_alts,
+    }).eq("id", postId);
+    const guarded = row.content_modified_at ? update.eq("content_modified_at", row.content_modified_at)
+      : update.is("content_modified_at", null);
+    const { data, error: updateError } = await guarded.select("id").maybeSingle();
     if (updateError) throw updateError;
-
+    if (!data) return NextResponse.json({ error: "Post changed during analysis. Reload before retrying." }, { status: 409 });
+    revalidatePublicContent();
     return NextResponse.json({ seo });
   } catch (err) {
     console.error("[admin/blog-seo] POST", err);

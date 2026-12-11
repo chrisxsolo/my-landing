@@ -5,7 +5,7 @@
 // committed publication reports published with alreadyPublished=true and
 // creates nothing.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { draftIncompleteReason, loadDraft } from "@/lib/contentPublishing/blogDrafts";
+import { draftIncompleteReason, loadDraft, takenDraftSlugs } from "@/lib/contentPublishing/blogDrafts";
 import { DraftImageError, promoteDraftImages, removePromotedCopies } from "@/lib/contentPublishing/blogDraftImages";
 import { PUBLICATION_SCHEDULES_TABLE } from "@/lib/contentPublishing/constants";
 import { publicPathsForBlogPost } from "@/lib/contentPublishing/refresh";
@@ -28,6 +28,7 @@ export interface PublishBlogDraftArgs {
   client: SupabaseClient;
   draftId: string;
   schedule?: ScheduleClaim;
+  expectedRevision?: number;
   /** Marks one public path for refresh; throwing records the path as pending. */
   revalidate: (path: string) => void;
 }
@@ -46,8 +47,9 @@ const SAFE_TO_CLEAN_PATTERN = /slug conflict|incomplete|content changed|not a pu
 // that is going to be refused must not leave public copies behind.
 async function preflightReason(client: SupabaseClient, draft: BlogPostDraftRow, schedule?: ScheduleClaim): Promise<string | null> {
   if (schedule) {
-    const { data: s } = await client.from(PUBLICATION_SCHEDULES_TABLE)
+    const { data: s, error } = await client.from(PUBLICATION_SCHEDULES_TABLE)
       .select("state,claim_token,source_revision,blog_draft_id").eq("id", schedule.id).maybeSingle();
+    if (error) throw new Error(`could not load schedule: ${error.message}`);
     if (!s) return "schedule not found";
     if (s.state !== "processing" || s.claim_token !== schedule.claimToken) return `schedule claim is not current (state=${s.state})`;
     if (s.blog_draft_id !== draft.id) return "schedule does not target this draft";
@@ -55,8 +57,8 @@ async function preflightReason(client: SupabaseClient, draft: BlogPostDraftRow, 
       return `content changed since it was scheduled (revision ${s.source_revision} was reviewed, ${draft.revision} is current)`;
     }
   }
-  const { data: taken } = await client.from("blog_posts").select("id").eq("slug", draft.slug).maybeSingle();
-  const incomplete = draftIncompleteReason(draft, taken !== null);
+  const taken = await takenDraftSlugs(client, [draft.slug]);
+  const incomplete = draftIncompleteReason(draft, taken.has(draft.slug));
   return incomplete ? `draft is incomplete: ${incomplete}` : null;
 }
 
@@ -69,6 +71,9 @@ export async function publishBlogDraft(args: PublishBlogDraftArgs): Promise<Blog
   if (draft.status === "published") {
     images = [];
   } else {
+    if (args.expectedRevision !== undefined && args.expectedRevision !== draft.revision) {
+      return { status: "blocked", reason: "The draft changed since review. Reload it before publishing." };
+    }
     const reason = await preflightReason(client, draft, schedule);
     if (reason) return { status: "blocked", reason };
     try {
@@ -79,7 +84,8 @@ export async function publishBlogDraft(args: PublishBlogDraftArgs): Promise<Blog
     }
   }
 
-  const { data, error } = await client.rpc("publish_blog_post_draft", {
+  const { data, error } = await client.rpc("publish_reviewed_blog_post_draft", {
+    p_expected_revision: args.expectedRevision ?? draft.revision,
     p_draft_id: draftId,
     p_schedule_id: schedule?.id ?? null,
     p_claim_token: schedule?.claimToken ?? null,
@@ -92,7 +98,7 @@ export async function publishBlogDraft(args: PublishBlogDraftArgs): Promise<Blog
       // another publisher may own them (re-read: still an unpublished draft?).
       if (SAFE_TO_CLEAN_PATTERN.test(error.message)) {
         const again = await loadDraft(client, draftId);
-        if (again?.status === "draft") await removePromotedCopies(client, draft.id);
+        if (again?.status === "draft" && again.revision === draft.revision) await removePromotedCopies(client, draft.id);
       }
       return { status: "blocked", reason: error.message };
     }
@@ -100,6 +106,12 @@ export async function publishBlogDraft(args: PublishBlogDraftArgs): Promise<Blog
   }
   const result = data as { already_published: boolean; post_id: number; slug: string };
 
+  return markPublicPages(result, revalidate);
+}
+
+function markPublicPages(
+  result: { already_published: boolean; post_id: number; slug: string }, revalidate: PublishBlogDraftArgs["revalidate"],
+): BlogDraftPublishOutcome {
   const paths = publicPathsForBlogPost(result.slug);
   const revalidated: string[] = [];
   const revalidationFailures: string[] = [];
@@ -108,7 +120,7 @@ export async function publishBlogDraft(args: PublishBlogDraftArgs): Promise<Blog
       revalidate(path);
       revalidated.push(path);
     } catch (err) {
-      console.error(`revalidation failed for ${path} (recoverable; the worker retries it)`, err);
+      console.error(`revalidation failed for ${path}`, err);
       revalidationFailures.push(path);
     }
   }

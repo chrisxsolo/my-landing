@@ -28,7 +28,7 @@ const BLOG_POSTS_TABLE = "blog_posts";
 const SITE_SETTINGS_TABLE = "site_settings";
 const BAY_AREA_LOCATIONS_TABLE = "bay_area_locations";
 const CASE_STUDIES_TABLE = "portfolio_case_studies";
-const BLOG_POST_COLUMNS = "id,slug,title,published_at,cover_image_url,cover_image_alt,extra_image_urls,extra_image_alts,og_image_url";
+const BLOG_POST_COLUMNS = "id,slug,title,published_at,is_unpublished,cover_image_url,cover_image_alt,extra_image_urls,extra_image_alts,og_image_url";
 const CASE_STUDY_COLUMNS = "id,title,active,cover_image_url,preview_image_urls";
 
 async function rows(query: PromiseLike<{ data: unknown; error: { message: string } | null }>, label: string): Promise<Row[]> {
@@ -132,7 +132,7 @@ function journalFor(batch: Batch, url: string): PlacementFacts["journal"] {
     const roles = [...new Set(live.filter((p) => p.url === url && !p.fallback).map((p) => p.role))];
     return roles.map((role) => ({
       postId: Number(post.id), slug: String(post.slug), title: text(post.title) ?? String(post.slug), role,
-      published: isLivePost({ publishedAt: text(post.published_at) }), engineSessionId: null,
+      published: !post.is_unpublished && isLivePost({ publishedAt: text(post.published_at) }), engineSessionId: null,
     }));
   });
 }

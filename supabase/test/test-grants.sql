@@ -4,6 +4,8 @@
 -- service_role already holds these (Supabase default), so this file is NEVER a
 -- migration — it lives only in the local reset path.
 grant all on public.blog_posts to service_role;
+-- Mirror the public SELECT grant so hidden-post tests exercise production RLS.
+grant select on public.blog_posts to anon;
 grant all on public.portfolio_categories to service_role;
 grant all on public.portfolio_images to service_role;
 grant all on public.testimonials to service_role;

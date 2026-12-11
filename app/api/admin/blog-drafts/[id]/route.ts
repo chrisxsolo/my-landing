@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const body = await readJson(req);
   if (!body) return NextResponse.json({ error: "invalid JSON body" }, { status: 400 });
   const expectedRevision = typeof body.revision === "number" ? body.revision : -1;
-  if (expectedRevision < 1) return NextResponse.json({ error: "revision must be a positive integer" }, { status: 400 });
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) return NextResponse.json({ error: "revision must be a positive integer" }, { status: 400 });
   const { revision: _r, ...fields } = body;
   void _r;
   try {

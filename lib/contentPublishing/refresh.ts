@@ -14,13 +14,7 @@ export interface RefreshResult {
   error: string | null;
 }
 
-/** Marker for "revalidate every /blog/category/<slug> page" (a dynamic segment needs the pattern form). */
-export const BLOG_CATEGORY_PATTERN = "/blog/category/[category]";
-
-/** Every public surface a new blog post appears on. */
-export function publicPathsForBlogPost(slug: string): string[] {
-  return ["/blog", `/blog/${slug}`, BLOG_CATEGORY_PATTERN, "/sitemap.xml"];
-}
+export { BLOG_CATEGORY_PATTERN, publicPathsForBlogPost } from "@/lib/contentEngine/publishRevalidation";
 
 /** Per-path marker for the publishers' `revalidate` callback: busts the tag, handles patterns, throws on failure. */
 export function revalidateOnePath(path: string, fns: RevalidateFns = realFns): void {

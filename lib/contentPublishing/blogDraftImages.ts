@@ -5,6 +5,7 @@
 // public grad-photos bucket at a deterministic path, so a retried publication
 // reuses the same public files instead of making new ones. Already-public
 // images (an existing post's photo, a legacy upload) are kept by URL.
+import { publicDerivative, trustedImage } from "@/lib/blog/imageSafety";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BLOG_DRAFTS_BUCKET, DRAFT_IMAGE_PREVIEW_SECONDS, MAX_DRAFT_IMAGES } from "@/lib/contentPublishing/constants";
 import type { DraftImageRef } from "@/lib/contentPublishing/types";
@@ -19,12 +20,6 @@ export class DraftImageError extends Error {
   }
 }
 
-/** Public URLs this project serves images from (Supabase storage on the configured project). */
-function publicStorageOrigin(): string | null {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return base ? `${base.replace(/\/$/, "")}/storage/v1/object/public/` : null;
-}
-
 /**
  * Normalizes a client-supplied image list: private paths must belong to this
  * draft; public URLs must be https from our own storage; alt text is a string.
@@ -32,7 +27,6 @@ function publicStorageOrigin(): string | null {
 export function normalizeDraftImages(draftId: string, input: unknown): DraftImageRef[] {
   if (!Array.isArray(input)) throw new DraftImageError("images must be a list");
   if (input.length > MAX_DRAFT_IMAGES) throw new DraftImageError(`at most ${MAX_DRAFT_IMAGES} images per post`);
-  const origin = publicStorageOrigin();
   return input.map((raw, i) => {
     const item = (raw ?? {}) as Record<string, unknown>;
     const alt = typeof item.alt === "string" ? item.alt.slice(0, 500) : "";
@@ -43,7 +37,7 @@ export function normalizeDraftImages(draftId: string, input: unknown): DraftImag
       return { path: item.path, alt };
     }
     if (typeof item.url === "string") {
-      if (!item.url.startsWith("https://") || (origin && !item.url.startsWith(origin))) {
+      if (!trustedImage(item.url)) {
         throw new DraftImageError(`image ${i + 1} must be a photo already hosted on this site`);
       }
       return { url: item.url, alt };
@@ -83,7 +77,15 @@ export async function promoteDraftImages(client: SupabaseClient, images: readonl
     if (img.url) { out.push({ url: img.url, alt: img.alt }); continue; }
     if (!img.path) continue;
     const dest = publicPathForDraftImage(img.path);
-    const { error } = await client.storage.from(BLOG_DRAFTS_BUCKET).copy(img.path, dest, { destinationBucket: GRAD_PHOTOS_BUCKET });
+    const { data, error: readError } = await client.storage.from(BLOG_DRAFTS_BUCKET).download(img.path);
+    if (readError || !data) throw new DraftImageError("Cannot read a private draft photo. Reattach it and retry.");
+    const bytes = await publicDerivative(Buffer.from(await data.arrayBuffer()), dest).catch((error) => {
+      console.error("[blog-drafts] image processing failed", error);
+      throw new DraftImageError("Cannot process a draft photo. Reattach a valid still photograph and retry.");
+    });
+    const extension = dest.split(".").pop()!.toLowerCase();
+    const contentType = "image/" + (extension === "jpg" ? "jpeg" : extension);
+    const { error } = await client.storage.from(GRAD_PHOTOS_BUCKET).upload(dest, bytes, { contentType, upsert: false });
     if (error && !/already exists|duplicate/i.test(error.message)) {
       throw new DraftImageError(`could not publish image ${img.path}: ${error.message}`);
     }

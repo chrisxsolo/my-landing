@@ -63,6 +63,7 @@ export interface BlogPostDraftRow {
   slug: string;
   category: string;
   sites: string[];
+  seo_title?: string | null;
   meta_description: string | null;
   meta_keywords: string | null;
   images: DraftImageRef[];

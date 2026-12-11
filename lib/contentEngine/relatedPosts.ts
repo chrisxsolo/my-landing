@@ -1,3 +1,4 @@
+import { liveBlogSlugs } from "@/lib/blog/postSlugs";
 // Existing journal posts a new post may link to, plus a publish check that
 // every /blog/<slug> link in a body still points at a live post.
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -20,8 +21,8 @@ export async function loadRelatedPosts(
   client: SupabaseClient, service: ServiceType,
 ): Promise<RelatedPost[]> {
   const { data, error } = await client.from(BLOG_POSTS_TABLE)
-    .select("slug,title")
-    .lte("published_at", new Date().toISOString()) // never link to a post that is not live yet
+    .select("slug,title").contains("sites", ["professional"])
+    .eq("is_unpublished", false).lte("published_at", new Date().toISOString()) // never link to a post that is not live yet
     .order("published_at", { ascending: false })
     .limit(RECENT_WINDOW);
   if (error) {
@@ -46,8 +47,6 @@ export function blogSlugsInBody(body: string): string[] {
 export async function missingBlogLinks(client: SupabaseClient, body: string): Promise<string[]> {
   const slugs = blogSlugsInBody(body);
   if (slugs.length === 0) return [];
-  const { data, error } = await client.from(BLOG_POSTS_TABLE).select("slug").in("slug", slugs);
-  if (error) throw new Error(`could not check linked blog posts: ${error.message}`);
-  const live = new Set((data ?? []).map((r) => r.slug as string));
+  const live = await liveBlogSlugs(client, slugs);
   return slugs.filter((s) => !live.has(s)).map((s) => `/blog/${s}`);
 }

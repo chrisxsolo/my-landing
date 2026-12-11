@@ -1,60 +1,53 @@
-// Pure helpers for the Blog tab form (moved out of BlogTab.tsx unchanged):
+// Helpers for the Blog tab form:
 // slug derivation, the "paste a journal entry" parser, and browser-side JPEG
 // compression used before photos go to the AI route or to storage.
 export function slugify(s: string) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
-export function parseJournalEntry(raw: string) {
-  const lines = raw.split("\n");
-  const title = lines.find(l => l.trim())?.trim() ?? "";
-
-  const dateRe = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{2,4}/i;
-  const numericDateRe = /\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/;
-  const timeRe = /\b(\d{1,2}:\d{2}\s*(?:am|pm)?)/i;
-
-  let dateStr = "", timeStr = "", dateLine = -1;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const dMatch = line.match(dateRe) || line.match(numericDateRe);
-    if (dMatch) {
-      dateStr = dMatch[0];
-      const tMatch = line.match(timeRe);
-      if (tMatch) timeStr = tMatch[1];
-      dateLine = i;
-      break;
-    }
-  }
-
-  let published_at = new Date().toISOString().slice(0, 16);
-  if (dateStr) {
-    try {
-      const d = new Date(`${dateStr}${timeStr ? " " + timeStr : ""}`);
-      if (!isNaN(d.getTime())) published_at = d.toISOString().slice(0, 16);
-    } catch { /* ignore parse failures */ }
-  }
-
-  const skipLines = new Set([0]);
-  if (dateLine >= 0) skipLines.add(dateLine);
-  const body = lines.filter((_, i) => !skipLines.has(i)).join("\n").replace(/^\n+/, "").trim();
-  return { title, slug: slugify(title), published_at, body };
+export function localDateTime(date: Date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-export async function compressForAI(file: File, maxPx = 900, quality = 0.75): Promise<Blob> {
-  return new Promise(resolve => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      let { width, height } = img;
-      if (width > maxPx || height > maxPx) {
-        if (width > height) { height = Math.round(height * (maxPx / width)); width = maxPx; }
-        else { width = Math.round(width * (maxPx / height)); height = maxPx; }
-      }
-      const canvas = document.createElement("canvas");
-      canvas.width = width; canvas.height = height;
-      canvas.getContext("2d")!.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(blob => resolve(blob ?? file), "image/jpeg", quality);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
-    img.src = url;
-  });
+export function parseJournalEntry(raw: string) {
+  const [first, ...lines] = raw.trim().split(/\r?\n/);
+  const title = first.trim();
+  const dateLine = lines.findIndex(line => line.trim());
+  const candidate = lines[dateLine]?.trim() ?? "";
+  const match = candidate.match(/^((?:[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{2,4}|\d{1,2}\/\d{1,2}\/\d{2,4}))(?:\s*(?:·|,|at)?\s*(\d{1,2}:\d{2}\s*(?:am|pm)?))?$/i);
+  const date = match && new Date(match[1].replace(/(\d)(st|nd|rd|th)/i, "$1") + " " + (match[2] ?? ""));
+  const valid = date && Number.isFinite(date.getTime());
+  const body = lines.filter((_, i) => !valid || i !== dateLine).join("\n").trim();
+  return { title, slug: slugify(title), published_at: localDateTime(valid ? date : new Date()), body };
+}
+
+// Canvas exports only decoded pixels, never the source EXIF, GPS or XMP.
+// Decode with orientation first. Fail closed rather than uploading the input.
+async function encode(file: File, maxPx: number, quality: number, type: string): Promise<Blob> {
+  const image = await createImageBitmap(file, { imageOrientation: "from-image" })
+    .catch(() => { throw new Error("Could not read " + file.name + ". Please choose another photo."); });
+  const canvas = document.createElement("canvas");
+  try {
+    const scale = Math.min(1, maxPx / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d", { colorSpace: "srgb" });
+    if (!context) throw new Error("Photo processing is unavailable. Try another browser.");
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality));
+    if (!blob?.size) throw new Error("Could not prepare " + file.name + ". Try a smaller photo.");
+    return blob;
+  } finally {
+    image.close();
+    canvas.width = canvas.height = 0;
+  }
+}
+
+export function compressForAI(file: File, maxPx = 900, quality = 0.75) {
+  return encode(file, maxPx, quality, "image/jpeg");
+}
+
+export async function prepareLivePhoto(file: File) {
+  const type = file.type === "image/jpeg" || file.type === "image/png" ? file.type : "image/webp";
+  const bytes = await encode(file, 4608, 0.96, type);
+  return new File([bytes], file.name, { type: bytes.type });
 }

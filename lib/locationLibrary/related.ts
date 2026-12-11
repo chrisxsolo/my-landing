@@ -41,7 +41,7 @@ async function loadJournalPosts(client: SupabaseClient, sessionIds: string[]): P
   if (sessionByPost.size === 0) return [];
   const { data: posts, error: pErr } = await client.from("blog_posts")
     .select("id,title,slug,published_at").in("id", [...sessionByPost.keys()].map(Number))
-    .not("published_at", "is", null).lte("published_at", new Date().toISOString());
+    .not("published_at", "is", null).eq("is_unpublished", false).lte("published_at", new Date().toISOString());
   if (pErr) throw new Error(`could not load journal posts: ${pErr.message}`);
   return (posts ?? []).filter((p) => p.slug).map((p) => ({
     sessionId: sessionByPost.get(String(p.id))!,

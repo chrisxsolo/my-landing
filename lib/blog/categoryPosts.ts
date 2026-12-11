@@ -1,21 +1,30 @@
-// Posts for a curated journal archive (/blog/category/<slug>): posts explicitly
-// tagged with the category, plus — when the category names a `service` — journal
-// posts whose title/slug reads as that service. Newest first, no duplicates.
-import { getBlogPostSummaries, getBlogPostSummariesForCategory, type BlogPostSummary } from "@/lib/professionalData";
-import { getBlogCategory } from "@/lib/blogCategories";
-import { detectPostService } from "@/lib/blog/postService";
+// Editorial archives are curated, unlike the filter pills. Match explicit
+// archive tags first. Only archives with a service include untagged stories.
+import { getBlogPostSummaries, type BlogPostSummary } from "@/lib/professionalData";
+import { getBlogCategory, type BlogCategory } from "@/lib/blogCategories";
+import type { ServiceType } from "@/lib/contentEngine/taxonomy";
+import { getJournalServicesByPostId } from "./journalServices";
+import { normalizeCategoryTag } from "./postCategories";
+import { resolvePostService } from "./postService";
+
+export function belongsToArchive(post: BlogPostSummary, category: BlogCategory, services: Record<string, ServiceType>) {
+  const tags = [...(post.sites ?? []), post.category];
+  if (tags.includes(category.slug)) return true;
+  if (!category.service) return false;
+  return category.service === resolvePostService({
+    categoryTags: tags,
+    engineService: services[String(post.id)],
+    tagToCategory: tag => normalizeCategoryTag(tag)?.slug ?? null,
+    text: `${post.title} ${post.slug}`,
+  });
+}
 
 export async function getJournalPostsForCategory(slug: string): Promise<BlogPostSummary[]> {
   const category = getBlogCategory(slug);
-  const [tagged, journal] = await Promise.all([
-    getBlogPostSummariesForCategory(slug),
-    category?.service ? getBlogPostSummaries("professional") : Promise.resolve([] as BlogPostSummary[]),
+  if (!category) return [];
+  const [journal, services] = await Promise.all([
+    getBlogPostSummaries("professional"),
+    category.service ? getJournalServicesByPostId() : {},
   ]);
-  const detected = journal.filter(
-    (post) => detectPostService(`${post.title} ${post.slug}`) === category?.service,
-  );
-  const seen = new Set<number>();
-  return [...tagged, ...detected]
-    .filter((post) => (seen.has(post.id) ? false : (seen.add(post.id), true)))
-    .sort((a, b) => b.published_at.localeCompare(a.published_at));
+  return journal.filter(post => belongsToArchive(post, category, services));
 }

@@ -10,7 +10,7 @@ const post = {
   og_image_url: null, meta_description: "", meta_keywords: null, category: null, sites: [],
 };
 
-vi.mock("@/lib/professionalData", () => ({ getBlogPostBySlug: async () => post }));
+vi.mock("@/lib/professionalData", () => ({ getBlogPostBySlug: async () => post, getBlogPostSummaries: async () => [] }));
 vi.mock("@/lib/blog/journalServices", () => ({ getJournalServicesByPostId: async () => ({}) }));
 vi.mock("@/lib/blog/journalLocations", () => ({ getJournalLocationLinksByPostId: async () => ({}) }));
 vi.mock("@/app/components/ContentEventBeacon", () => ({ default: () => null }));

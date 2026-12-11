@@ -3,7 +3,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { Metadata } from "next";
-import { buildPageMetadata } from "@/lib/seo/siteMetadata";
+import Link from "next/link";
+import { belongsToArchive } from "@/lib/blog/categoryPosts";
+import { BLOG_CATEGORIES } from "@/lib/blogCategories";
+import { absoluteUrl, buildPageMetadata } from "@/lib/seo/siteMetadata";
 import { getBlogPostSummaries } from "@/lib/professionalData";
 import { getJournalServicesByPostId } from "@/lib/blog/journalServices";
 import { buildCategoryFilters, resolvePostCategories } from "@/lib/blog/postCategories";
@@ -37,13 +40,17 @@ export default async function ProfessionalBlogPage() {
   const posts = summaries.map((post, i) => toIndexPost(post, postCategories[i]));
   const filters = buildCategoryFilters(postCategories);
 
+  const archives = Object.values(BLOG_CATEGORIES).filter(category =>
+    summaries.some(post => belongsToArchive(post, category, engineServices)));
+  const journal = webPageEntity({
+    type: "Blog", name: "SoloXSnaps Journal", path: "/blog", description: String(metadata.description),
+  });
+  const articles = posts.map(post => ({ "@id": absoluteUrl(`/blog/${post.slug}`) }));
+
   return (
     <main className="blog-page">
       <style>{BLOG_INDEX_CSS + BLOG_FILTER_CSS}</style>
-      <JsonLd data={webPageEntity({
-        type: "Blog", name: "SoloXSnaps Journal", path: "/blog",
-        description: String(metadata.description),
-      })} />
+      <JsonLd data={{ ...journal, blogPost: articles.length ? articles : undefined }} />
 
       <header className="journal-heading blog-shell">
         <h1>Photography <em>journal</em></h1>
@@ -54,6 +61,13 @@ export default async function ProfessionalBlogPage() {
       <section className="blog-list">
         <div className="blog-shell">
           <BlogIndex posts={posts} filters={filters} />
+          {archives.length > 0 && (
+            <nav aria-label="Journal archives" className="journal-related">
+              {archives.map(category => (
+                <Link key={category.slug} href={`/blog/category/${category.slug}`}>{category.title}</Link>
+              ))}
+            </nav>
+          )}
         </div>
       </section>
     </main>

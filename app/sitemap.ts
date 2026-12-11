@@ -1,11 +1,13 @@
+import { getJournalServicesByPostId } from "@/lib/blog/journalServices";
+import { SITE_URL } from "@/lib/seo/siteMetadata";
 import type { MetadataRoute } from "next";
-import { getBlogPostSummaries } from "@/lib/professionalData";
-import { getJournalPostsForCategory } from "@/lib/blog/categoryPosts";
+import { getBlogPostSummaries, type BlogPostSummary } from "@/lib/professionalData";
+import { belongsToArchive } from "@/lib/blog/categoryPosts";
 import { getPublishedFamilyLocations } from "@/lib/familyGuide/locations";
 import { getPublishedCouplesLocations } from "@/lib/couplesGuide/locations";
 import { getPublishedPortraitLocations } from "@/lib/portraitGuide/locations";
 import { indexableDbGuidePaths } from "@/lib/locations/guideListings";
-import { getBlogCategorySlugs } from "@/lib/blogCategories";
+import { BLOG_CATEGORIES } from "@/lib/blogCategories";
 import { getSchoolSpotsGuidePhotos } from "@/lib/pagePhotos/publicPages";
 import { BUILT_IN_SCHOOLS } from "@/lib/contentEngine/schools";
 import { SCHOOL_SLUGS, type SchoolSlug } from "@/lib/contentEngine/taxonomy";
@@ -20,12 +22,10 @@ import { SCHOOL_SLUGS, type SchoolSlug } from "@/lib/contentEngine/taxonomy";
 // Revalidates hourly so newly published journal entries appear without a redeploy.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SITE_URL = "https://www.soloxsnaps.com";
-
 export const revalidate = 3600;
 
 // Static public routes with their relative SEO weight.
-// priority is a hint only; Google treats it loosely, but it documents intent.
+// Google ignores priority and changeFrequency. Retain the site’s existing hints for other engines.
 const STATIC_ROUTES: Array<{
   path: string;
   changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
@@ -109,6 +109,33 @@ async function spotsGuideEntries(): Promise<MetadataRoute.Sitemap> {
   })));
 }
 
+// Next emits image URLs verbatim. Limit entries to permanent, public assets
+// from this site and its storage bucket. Never expose signed gallery URLs.
+function sitemapImages(post: BlogPostSummary): string[] {
+  const urls = [post.cover_image_url, ...(post.extra_image_urls ?? [])];
+  const images = new Set<string>();
+  for (const raw of urls) {
+    if (!raw || !URL.canParse(raw, SITE_URL)) continue;
+    const url = new URL(raw, SITE_URL);
+    if (url.search || url.hash || url.username || url.password || url.href.includes("&")) continue;
+    const local = url.origin === SITE_URL && url.pathname.startsWith("/images/");
+    const storage = url.origin === process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")
+      && url.pathname.startsWith("/storage/v1/object/public/grad-photos/");
+    if (local || storage) images.add(url.href);
+  }
+  return [...images].slice(0, 1000);
+}
+
+function blogEntry(post: BlogPostSummary): MetadataRoute.Sitemap[number] {
+  const timestamp = Math.max(Date.parse(post.published_at) || 0, Date.parse(post.content_modified_at ?? "") || 0);
+  return {
+    url: `${SITE_URL}/blog/${encodeURIComponent(post.slug)}`,
+    lastModified: timestamp ? new Date(timestamp) : undefined,
+    images: sitemapImages(post),
+    changeFrequency: "yearly", priority: 0.6,
+  };
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static routes intentionally omit lastModified: we have no real
   // per-page modification timestamps, and stamping "now" on every hourly
@@ -118,19 +145,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   }));
-  const spotsEntries = await spotsGuideEntries();
-
-  // Pull dynamic posts. /blog/[slug] is the server-rendered, canonical version
-  // of every published entry. (The former /journal section has been retired.)
-  const professional = await getBlogPostSummaries("professional");
-
-  const blogEntries: MetadataRoute.Sitemap = professional.map((post) => ({
-    url: `${SITE_URL}/blog/${post.slug}`,
-    // Real publish timestamp; only fall back to "now" if it's genuinely missing.
-    lastModified: post.published_at ? new Date(post.published_at) : new Date(),
-    changeFrequency: "yearly",
-    priority: 0.6,
-  }));
+  const [spotsEntries, posts, guidePaths, services] = await Promise.all([
+    spotsGuideEntries(), getBlogPostSummaries("professional"), indexableDbGuidePaths(), getJournalServicesByPostId(),
+  ]);
+  const blogEntries = posts.map(blogEntry);
 
   // Individual family-location pages — generated from the published location
   // registry, so new locations appear in the sitemap automatically.
@@ -158,7 +176,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Database location guides (approved Content Engine proposals) — only the
   // ones marked indexable (a credible set of photos), like the static pages.
-  const dbGuideEntries: MetadataRoute.Sitemap = (await indexableDbGuidePaths()).map((path) => ({
+  const dbGuideEntries: MetadataRoute.Sitemap = guidePaths.map((path) => ({
     url: `${SITE_URL}${path}`,
     changeFrequency: "monthly",
     priority: 0.7,
@@ -166,22 +184,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Blog category archives (e.g. the family journal) — included only once a
   // category has at least one post, so empty/thin archives stay out of the index.
-  const categoryResults = await Promise.all(
-    getBlogCategorySlugs().map(async (slug) => ({
-      slug,
-      count: (await getJournalPostsForCategory(slug)).length,
-    })),
-  );
-  const categoryEntries: MetadataRoute.Sitemap = categoryResults
-    .filter((c) => c.count > 0)
+  const categoryEntries: MetadataRoute.Sitemap = Object.values(BLOG_CATEGORIES)
+    .filter(category => posts.some(post => belongsToArchive(post, category, services)))
     .map((c) => ({
       url: `${SITE_URL}/blog/category/${c.slug}`,
       changeFrequency: "weekly",
       priority: 0.6,
     }));
 
-  return [
+  const entries = [
     ...staticEntries, ...spotsEntries, ...familyLocationEntries, ...couplesLocationEntries,
     ...portraitLocationEntries, ...dbGuideEntries, ...categoryEntries, ...blogEntries,
   ];
+  return [...new Map(entries.map(entry => [entry.url, entry])).values()];
 }

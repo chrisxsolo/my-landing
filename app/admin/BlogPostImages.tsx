@@ -4,7 +4,7 @@
 // replaceable in place, plus the post's revision history with restore. The
 // same data the Content Engine shows for its journals, so a post edited in
 // either place is traceable here.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { C } from "@/lib/colors";
 import { blogPostsApi } from "@/app/admin/blogPostsApi";
 import type { PostImageInventory } from "@/lib/blog/publishedImages";
@@ -13,12 +13,13 @@ import type { RevisionSummary } from "@/lib/blog/postRevisions";
 
 type Props = {
   postId: number;
+  live?: boolean;
   showToast: (msg: string, ok?: boolean) => void;
   /** The live row changed (cover, gallery or a restore); the caller refetches its list. */
   onChanged: () => void;
 };
 
-const smallBtn = "text-xs font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-50";
+const smallBtn = "min-h-11 text-xs font-bold px-2.5 py-1.5 rounded-lg disabled:opacity-50";
 const SHOW_AT_FIRST = 5;
 
 function roleLabel(p: LiveJournalPhoto): string {
@@ -85,22 +86,28 @@ function RevisionList({ revisions, busy, onRestore }: {
   );
 }
 
-export default function BlogPostImages({ postId, showToast, onChanged }: Props) {
+export default function BlogPostImages({ postId, showToast, onChanged, live = true }: Props) {
   const [inventory, setInventory] = useState<PostImageInventory | null>(null);
   const [revisions, setRevisions] = useState<RevisionSummary[]>([]);
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState<"replace" | "remove" | null>(null);
 
+  const toast = useRef(showToast);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { toast.current = showToast; }, [showToast]);
+
   const load = useCallback(async () => {
     try {
       const [inv, revs] = await Promise.all([blogPostsApi.images(postId), blogPostsApi.revisions(postId)]);
+      setFailed(false);
       setInventory(inv);
       setRevisions(revs.revisions);
     } catch (err) {
       console.error("[blog] could not load the post's images", err);
-      showToast(err instanceof Error ? err.message : "Could not load the post's images", false);
+      setFailed(true);
+      toast.current(err instanceof Error ? err.message : "Could not load the post's images", false);
     }
-  }, [postId, showToast]);
+  }, [postId]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -132,19 +139,20 @@ export default function BlogPostImages({ postId, showToast, onChanged }: Props) 
     void run(async () => { await blogPostsApi.restoreRevision(postId, r.id); return "Revision restored"; });
   };
 
+  if (failed) return <button className={smallBtn} onClick={() => void load()}>Retry loading photos and revisions</button>;
   if (!inventory) return <p className="text-xs text-slate-400 px-4 pb-4">Loading published images…</p>;
   const tiles = inventory.photos.filter((p) => p.role !== "og");
   const og = inventory.photos.find((p) => p.role === "og");
   return (
     <div className="px-4 pb-4 space-y-3 border-t border-slate-100 pt-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Published images ({tiles.length}) — what the page renders</p>
-        <a href={`/blog/${inventory.slug}`} target="_blank" rel="noreferrer" className="text-xs font-bold" style={{ color: C.admin.violet }}>Open live page ↗</a>
+        <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Article images ({tiles.length})</p>
+        {live && <a href={`/blog/${inventory.slug}`} target="_blank" rel="noreferrer" className="text-xs font-bold" style={{ color: C.admin.violet }}>Open live page ↗</a>}
       </div>
       {inventory.engine && (
         <p className="text-xs text-slate-500">Published by the Content Engine — the engine workspace manages this post too.</p>
       )}
-      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
         {tiles.map((p, i) => (
           <div key={`${p.url}-${i}`} className="rounded-xl overflow-hidden border border-slate-100 bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail */}
@@ -152,18 +160,18 @@ export default function BlogPostImages({ postId, showToast, onChanged }: Props) 
             <div className="p-1.5 space-y-1">
               <p className="text-[10px] font-bold text-slate-500 truncate" title={p.url}>{roleLabel(p)}{p.filename ? ` · ${p.filename}` : ""}</p>
               {p.role === "cover" ? (
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   <button type="button" disabled={busy} onClick={() => setPicker("replace")} className={`${smallBtn} bg-slate-100 text-slate-700`}>Replace</button>
-                  <button type="button" disabled={busy} onClick={() => setPicker("remove")} className={`${smallBtn} text-white`} style={{ background: "#be123c" }}>Remove</button>
+                  <button type="button" disabled={busy} onClick={() => setPicker("remove")} className={`${smallBtn} text-white`} style={{ background: C.danger }}>Remove</button>
                 </div>
               ) : (
-                <button type="button" disabled={busy} onClick={() => remove(p)} className={`${smallBtn} text-white`} style={{ background: "#be123c" }}>Remove</button>
+                <button type="button" disabled={busy} onClick={() => remove(p)} className={`${smallBtn} text-white`} style={{ background: C.danger }}>Remove</button>
               )}
             </div>
           </div>
         ))}
       </div>
-      {og && <p className="text-xs text-slate-500">{roleLabel(og)}: {og.fallback ? "the cover is used" : og.url === tiles[0]?.url ? "set to the cover" : og.url}. Replacing the cover updates it.</p>}
+      {og && <p className="text-xs text-slate-500 wrap-anywhere">{roleLabel(og)}: {og.fallback ? "the cover is used" : og.url === tiles[0]?.url ? "set to the cover" : og.url}. Replacing the cover updates it.</p>}
       {picker && (
         <CoverPickerRow gallery={tiles.filter((p) => p.role === "gallery")} mode={picker} busy={busy} onPick={pickCover} onCancel={() => setPicker(null)} />
       )}

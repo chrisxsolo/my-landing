@@ -118,9 +118,10 @@ export async function sweepPendingRefreshes(client: SupabaseClient, fns: Revalid
     const paths = Array.isArray(row.refresh_paths) ? (row.refresh_paths as string[]) : [];
     const result = refreshPublicPaths(paths, fns);
     if (!result.ok) continue;
-    await client.from(PUBLICATION_SCHEDULES_TABLE)
-      .update({ refresh_pending: false, refresh_paths: [] }).eq("id", row.id).eq("refresh_pending", true);
-    refreshed += 1;
+    const { data: saved, error: writeError } = await client.from(PUBLICATION_SCHEDULES_TABLE)
+      .update({ refresh_pending: false, refresh_paths: [] }).eq("id", row.id).eq("refresh_pending", true).select("id");
+    if (writeError) throw new Error(`could not acknowledge refreshed paths: ${writeError.message}`);
+    refreshed += saved?.length ?? 0;
   }
   return refreshed;
 }

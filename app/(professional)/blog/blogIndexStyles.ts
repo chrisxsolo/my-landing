@@ -19,7 +19,7 @@ export const BLOG_INDEX_CSS = `
   .blog-featured:hover h2, .blog-card:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
   .blog-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2vw, 32px); }
   .blog-page .blog-card { display: block; padding-bottom: 14px; }
-  .blog-card-date { margin: 0 0 8px; }
+  .blog-card-date { display: block; margin: 0 0 8px; }
   main.blog-page .blog-grid h2.blog-card-title { font-size: clamp(26px, 2.4vw, 35px) !important; margin: 0; }
   .blog-card-excerpt { font-size: 15px; }
   .blog-card-cta { margin-top: 16px; }

@@ -150,3 +150,36 @@ describe("revisions", () => {
     expect(mocks.revalidated).toBe(0);
   });
 });
+
+describe("publication integrity", () => {
+  it.each([{ slug: "../path" }, { title: " " }, { is_unpublished: "false" }, { extra_image_urls: ["javascript:bad"] }, {}])("rejects malformed updates %j", async (updates) => {
+    const res = await posts.PATCH(json("PATCH", "/api/admin/blog-posts", { id: 3, updates }));
+    expect(res.status).toBe(400);
+    expect(fake.ops).toEqual([]);
+  });
+  it("keeps the original instant on edits and a restore leaves an unpublished post offline", async () => {
+    const published_at = "2025-01-01T10:07:09Z";
+    Object.assign(fake.tables.blog_posts[0], { published_at });
+    const updates = { published_at: "2026-01-01T10:07:00Z", seo_title: "Maya’s graduation", is_unpublished: true };
+    const res = await posts.PATCH(json("PATCH", "/api/admin/blog-posts", { id: 3, updates }));
+    expect(res.status).toBe(200);
+    expect(fake.tables.blog_posts[0]).toMatchObject({ ...updates, published_at });
+    Object.assign(fake.tables.blog_post_revisions[0].snapshot as object, { published_at: updates.published_at, is_unpublished: false });
+    const restored = await revisions.POST(json("POST", "/api/admin/blog-posts/revisions", { postId: 3, revisionId: 10 }));
+    expect(restored.status).toBe(200);
+    expect(fake.tables.blog_posts[0]).toMatchObject({ published_at, is_unpublished: true, body: "Old story." });
+  });
+  it("reports missing deletes instead of a false success", async () => {
+    expect((await posts.DELETE(json("DELETE", "/api/admin/blog-posts?id=44"))).status).toBe(404);
+    expect(mocks.revalidated).toBe(0);
+  });
+});
+
+it("accepts explicit date corrections, while future dates must use scheduling", async () => {
+  const correct = (published_at: string) => posts.PATCH(json("PATCH", "/api/admin/blog-posts", {
+    id: 3, updates: { published_at }, correctPublicationDate: true,
+  }));
+  expect((await correct("2023-01-01T14:22:11Z")).status).toBe(200);
+  expect((await correct("2100-01-01T14:22:11Z")).status).toBe(400);
+  expect(fake.tables.blog_posts[0].published_at).toBe("2023-01-01T14:22:11Z");
+});

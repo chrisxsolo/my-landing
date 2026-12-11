@@ -11,6 +11,7 @@ import { engineApi, EngineApiError } from "./engineApi";
 import { STATE_BADGES, sortByActionability } from "./stateBadge";
 import EngineShell from "./EngineShell";
 import TaggingHealthCard from "@/app/admin/photoTagging/TaggingHealthCard";
+import { JournalDashboard } from "../JournalDashboard";
 import ContentHealthCard from "./ContentHealthCard";
 import { WORKFLOW_STEPS, stepFromState } from "./WorkflowStepper";
 import { SERVICE_TYPES } from "@/lib/contentEngine/taxonomy";
@@ -188,6 +189,7 @@ export default function EngineDashboard() {
         })}
       </div>
 
+      <JournalDashboard />
       <ContentHealthCard />
       <TaggingHealthCard />
 
