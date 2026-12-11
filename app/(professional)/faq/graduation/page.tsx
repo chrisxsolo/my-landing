@@ -1,5 +1,4 @@
 // GRADUATION FAQ PAGE  →  soloxsnaps.com/faq/graduation
-// Server component — exports metadata. Client interactivity lives in GraduationFAQClient.tsx.
 
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";

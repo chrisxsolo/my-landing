@@ -1,20 +1,19 @@
+import { BookingDetails, ServiceHeader } from "../ServiceHeader";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import styles from "@/app/(professional)/pricing/Pricing.module.css";
 import CouplesRateEstimator from "@/app/components/CouplesRateEstimator";
 import ContextualTestimonials from "@/app/components/ContextualTestimonials";
 import { getContextualTestimonials } from "@/lib/testimonialsData";
 import { formatCurrency } from "@/lib/pricing";
 import { PRICING_CATALOG, getBookingPolicyItems } from "@/lib/pricingCatalog";
-import { PRICING_PHOTO_SIZES } from "@/lib/pricingPhotos";
 import JsonLd from "@/app/components/JsonLd";
 import { serviceEntity } from "@/lib/seo/schema";
 import { couplesInquiryHref, couplesPackageInquiryHref } from "@/lib/couplesInquiry";
 import {
-  COUPLES_ENGAGEMENT_ANCHOR, COUPLES_PACKAGES_ANCHOR, COUPLES_PROPOSAL_PATH,
+  COUPLES_ENGAGEMENT_ANCHOR, COUPLES_PACKAGES_ANCHOR, COUPLES_PROPOSAL_ANCHOR, COUPLES_PROPOSAL_PATH,
 } from "@/lib/couplesRoutes";
 import ProposalSection from "./ProposalSection";
 import proposalStyles from "./ProposalSection.module.css";
@@ -110,8 +109,8 @@ const addOns = [
 
 const infoCards = [
   { heading: "Booking",      items: getBookingPolicyItems() },
-  { heading: "Session flow", items: ["Guided posing throughout every session.", "Location and timing planned before shoot day.", "Proposal sessions include pre-shoot coordination."],                                                                   delay: 0.40 },
-  { heading: "Travel",       items: ["San Francisco locations are included.", "Locations outside San Francisco may include a travel fee based on distance."],                                                                                         delay: 0.52 },
+  { heading: "Session flow", items: ["Guided posing throughout every session.", "Location and timing planned before shoot day.", "Proposal sessions include pre-shoot coordination."] },
+  { heading: "Travel",       items: ["San Francisco locations are included.", "Locations outside San Francisco may include a travel fee based on distance."] },
 ] as const;
 
 export default async function CouplesPricingPage() {
@@ -130,52 +129,22 @@ export default async function CouplesPricingPage() {
         })),
       })} />
 
-      <section className={styles.pricingHeroDark}>
-        {heroImage && (
-          <div className={styles.pricingHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto
-              src={heroImage}
-              alt=""
-              sizes={PRICING_PHOTO_SIZES.hero}
-              priority
-              quality={90}
-            />
-          </div>
-        )}
-        <div className={styles.pricingShell}>
-          <p className={styles.pricingKicker}>Couples photography</p>
-          <h1 className={styles.pricingTitle}>Couples photos that actually feel like you</h1>
-          <p className={styles.pricingCopy}>
-            Bay Area couples photography for anniversaries, engagements, proposals, and lifestyle sessions. I&rsquo;ll guide the posing so everything feels natural, relaxed, and easy from start to finish.
-          </p>
-          <div className={styles.pricingHeroDarkFooter}>
-            <div className={styles.pricingHeroPriceBlock}>
-              <span className={styles.pricingHeroPriceLabel}>starting at</span>
-              <span className={styles.pricingHeroPriceBig}>{formatCurrency(couplesPricing.packages.mini.price)}</span>
-            </div>
-            <span className={styles.pricingHeroDivider} aria-hidden="true" />
-            <div className={styles.pricingChipRow} style={{ marginTop: 0 }}>
-              <span className={styles.pricingChip}>Starting at {formatCurrency(couplesPricing.packages.mini.price)}</span>
-              <span className={styles.pricingChip}>{couplesPricing.packages.mini.minimumImages}+ edited images</span>
-              <span className={styles.pricingChip}>Guided posing</span>
-              <span className={styles.pricingChip}>{PRICING_CATALOG.standardTurnaroundDays / 7}-week turnaround</span>
-            </div>
-            <Link href={couplesInquiryHref(CTA_SOURCE)} className={styles.pricingLink}>Book a Couples Session</Link>
-          </div>
-          <p className={styles.pricingHeroFineprint}>
-            Starting at {formatCurrency(couplesPricing.packages.mini.price)} for a {couplesPricing.packages.mini.durationLabel.toLowerCase()}.
-          </p>
-        </div>
-      </section>
-
-      <section className={`${styles.pricingShell} ${draftStyles.bookingDetails}`} aria-label="Booking details">
-        {infoCards.map(({ heading, items }) => (
-          <details key={heading}>
-            <summary>{heading}<span aria-hidden="true">⌄</span></summary>
-            <div>{items.map((item) => <p key={item}>{item}</p>)}</div>
-          </details>
-        ))}
-      </section>
+      <ServiceHeader
+        title="Couples session pricing"
+        image={heroImage}
+        imageAlt={heroImage === draftPhotos.couplesPricing.src ? draftPhotos.couplesPricing.alt : "Couples session by SoloXSnaps"}
+        description="Bay Area couples photography for anniversaries, engagements, proposals, and lifestyle sessions. I’ll guide the posing so everything feels natural, relaxed, and easy from start to finish."
+        price={couplesPricing.packages.mini.price}
+        priceDetail={couplesPricing.packages.mini.durationLabel}
+        options={[
+          { href: `#${COUPLES_PACKAGES_ANCHOR}`, label: "Couples portraits", detail: "Mini, one-hour and signature sessions" },
+          { href: `#${COUPLES_ENGAGEMENT_ANCHOR}`, label: "Engagement photos", detail: formatCurrency(couplesPricing.packages.engagement.price) },
+          { href: `#${COUPLES_PROPOSAL_ANCHOR}`, label: "Surprise proposals", detail: `${formatCurrency(couplesPricing.packages.proposal.price)} base` },
+        ]}
+        bookingHref={couplesInquiryHref(CTA_SOURCE)}
+        bookingLabel="Book a Couples Session"
+      />
+      <BookingDetails items={infoCards} />
 
       <section className={`${styles.pricingShell} ${styles.couplesIntro}`}>
         <h2 className={styles.couplesIntroHeading}>Couples Photography</h2>

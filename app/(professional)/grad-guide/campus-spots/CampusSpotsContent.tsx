@@ -9,12 +9,12 @@ import { GRAD_SCHOOL_LINKS, type GradSchoolLink } from "@/lib/portfolioCategoryC
 
 const SCHOOL_ORDER = ["sjsu", "berkeley", "sfsu", "csueb", "usf"];
 
-const SCHOOL_META: Record<string, { emoji: string; tagline: string }> = {
-  sjsu:     { emoji: "🏫", tagline: "The SJSU sign, Tower Hall, and the 7th Street palms" },
-  berkeley: { emoji: "🐻", tagline: "Sather Gate, Doe Library, and the Campanile" },
-  sfsu:     { emoji: "🌉", tagline: "The entrance sign at 19th and Holloway" },
-  csueb:    { emoji: "🦅", tagline: "The East Bay letters sign" },
-  usf:      { emoji: "⛪", tagline: "St. Ignatius, Gleeson Library, and a sunset finish at Lone Mountain" },
+const SCHOOL_TAGLINES: Record<string, string> = {
+  sjsu:     "The SJSU sign, Tower Hall, and the 7th Street palms",
+  berkeley: "Sather Gate, Doe Library, and the Campanile",
+  sfsu:     "The entrance sign at 19th and Holloway",
+  csueb:    "The East Bay letters sign",
+  usf:      "St. Ignatius, Gleeson Library, and a sunset finish at Lone Mountain",
 };
 
 // Maps this guide's internal school_id to the live /grads/<slug> route segment
@@ -85,14 +85,13 @@ export default function CampusSpotsContent({ spots }: { spots: LocationSpot[] })
         </div>
         <div className="gg-shell" style={{ position: "relative", zIndex: 1 }}>
           <p className="gg-kicker gg-afu1"><span className="gg-kicker-dot gg-dot" /> 04 — Campus Spots</p>
-          <h1 className="gg-h1 gg-afu2">The best places to</h1>
-          <p className="gg-h1-script gg-afu3"><span className="gg-h1-accent">shoot at.</span><span className="gg-cursor gg-blink" /></p>
+          <h1 className="gg-h1">The best places to <em>shoot at.</em></h1>
           <p className="gg-sub gg-afu4">Bay Area campuses, broken down spot by spot: where I shoot, what each spot is good for, and my tip for it. Pick your favorites and we&rsquo;ll plan the whole session around them.</p>
-          <div className="gg-actions gg-afu4">
+          <nav className="gg-actions gg-afu4" aria-label="Choose a campus">
             {schools.map((s) => (
-              <a key={s.id} href={`#${s.id}`} className="gg-btn gg-btn--ghost" style={{ minHeight: 38, padding: "0 14px", fontSize: 13 }}>{s.short}</a>
+              <a key={s.id} href={`#${s.id}`} aria-label={s.name} className="gg-btn gg-btn--ghost" style={{ minHeight: 38, padding: "0 14px", fontSize: 13 }}>{s.short}</a>
             ))}
-          </div>
+          </nav>
         </div>
       </section>
 
@@ -107,7 +106,7 @@ export default function CampusSpotsContent({ spots }: { spots: LocationSpot[] })
 
       {/* ── SCHOOLS ────────────────────────────────────────────────────────── */}
       {schools.map((school, si) => {
-        const meta = SCHOOL_META[school.id];
+        const tagline = SCHOOL_TAGLINES[school.id];
         return (
           <section key={school.id} id={school.id} className="gg-section" style={{ scrollMarginTop: 80 }}>
             <div className="gg-shell">
@@ -115,8 +114,8 @@ export default function CampusSpotsContent({ spots }: { spots: LocationSpot[] })
                 <span className="gg-cat-label">{String(si + 1).padStart(2, "0")} — {school.spots.length} {school.spots.length === 1 ? "spot" : "spots"}</span>
                 <span className="gg-cat-line" />
               </div>
-              <p className="gg-sec-kicker" data-reveal>{meta?.emoji} {meta?.tagline}</p>
               <h2 className="gg-sec-title" data-reveal>{school.name}</h2>
+              <p className="gg-sec-sub" data-reveal>{tagline}</p>
               {SCHOOL_SLUGS[school.id] && (
                 <p className="gg-sec-sub" data-reveal>
                   <Link href={`/grads/${SCHOOL_SLUGS[school.id]}`} className="gg-inline-link">

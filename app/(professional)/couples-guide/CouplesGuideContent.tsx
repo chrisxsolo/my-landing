@@ -23,7 +23,7 @@ export default function CouplesGuideContent({
     <main className="fg-page">
       <style>{COUPLES_GUIDE_CSS}</style>
       <style>{COUPLES_HUB_CSS}</style>
-      <GuideHero />
+      <GuideHero photo={photos[0]} />
       <ApproachSection photos={photos} />
       <ExpectSection />
       <LocationsSection locations={locations} />

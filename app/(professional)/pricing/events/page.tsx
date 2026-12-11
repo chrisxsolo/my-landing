@@ -2,15 +2,15 @@
 // EVENT PRICING PAGE  →  soloxsnaps.com/pricing/events
 // ─────────────────────────────────────────────────────────────────────────────
 // WHAT'S ON THIS PAGE (top to bottom):
-//   1. Hero        — full-bleed dark photo header
-//   2. Info cards  — Booking / Coverage flow / Travel
+//   1. Header      — portrait, current rate, and session choices
+//   2. Details     — Booking / Coverage flow / Travel
 //   3. Package     — Small Event (text left, photo right)
 //   4. Package     — Half-Day / Full-Day (photo left, text right)
 //   5. CTA strip   — "Ready to book?" at the bottom
 //
-// ALL SHARED STYLES live in lib/proStyles.ts
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { BookingDetails, ServiceHeader } from "../ServiceHeader";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -18,7 +18,6 @@ import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { getEventPricingPhotos, PRICING_PHOTO_SIZES } from "@/lib/pricingPhotos";
 import { getPortfolioData, getSiteSettings } from "@/lib/professionalData";
 import type { CSSProperties } from "react";
-import { anim } from "@/lib/proStyles";
 import styles from "@/app/(professional)/pricing/Pricing.module.css";
 import { formatCurrency } from "@/lib/pricing";
 import { PRICING_CATALOG, getBookingPolicyItems } from "@/lib/pricingCatalog";
@@ -67,7 +66,6 @@ const infoCards = [
   {
     heading: "Booking",
     items: getBookingPolicyItems(),
-    delay: 0.28,
   },
   {
     heading: "Coverage flow",
@@ -76,7 +74,6 @@ const infoCards = [
       "Group photos and key moments captured.",
       "Edited high-resolution gallery delivered privately.",
     ],
-    delay: 0.40,
   },
   {
     heading: "Travel",
@@ -85,7 +82,6 @@ const infoCards = [
       `Outside San Francisco: ${eventPricing.addOns.travel.displayPrice}.`,
       "Overnight or out-of-region events: custom quote for lodging and logistics.",
     ],
-    delay: 0.52,
   },
 ];
 
@@ -106,65 +102,27 @@ export default async function EventPricingPage() {
         ],
       })} />
 
-      {/* ── DARK PHOTO HERO ─────────────────────────────────────────────────── */}
-      <section
-        className={styles.pricingHeroDark}
-      >
-        {primaryImage && (
-          <div className={styles.pricingHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto
-              src={primaryImage}
-              alt=""
-              sizes={PRICING_PHOTO_SIZES.hero}
-              priority
-              quality={90}
-            />
-          </div>
-        )}
-        <div className={styles.pricingShell}>
-          <p className={styles.pricingKicker}>Event pricing</p>
-
-          <h1 className={styles.pricingTitle}>
-            Coverage that keeps up with the room.
-          </h1>
-
-          <p className={styles.pricingCopy}>
-            Candid event photography for reunions, mixers, corporate events, school gatherings, and private celebrations — with edited galleries and a smooth delivery.
-          </p>
-
-          <div className={styles.pricingHeroDarkFooter}>
-            <div className={styles.pricingHeroPriceBlock}>
-              <span className={styles.pricingHeroPriceLabel}>starting at</span>
-              <span className={styles.pricingHeroPriceBig}>{formatCurrency(eventPricing.smallEvent.hourlyRate)}</span>
-              <span className={styles.pricingHeroPriceUnit}>/ hr</span>
-            </div>
-
-            <span className={styles.pricingHeroDivider} aria-hidden="true" />
-
-            <div className={styles.pricingChipRow} style={{ marginTop: 0 }}>
-              <span className={styles.pricingChip}>{eventPricing.smallEvent.minimumHours}-hour minimum</span>
-              <span className={styles.pricingChip}>Edited gallery</span>
-              <span className={styles.pricingChip}>Private online delivery</span>
-            </div>
-
-            <Link href="/contact" className={styles.pricingLink}>Send an Event Inquiry</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── INFO CARDS ──────────────────────────────────────────────────────── */}
-      <section className={`${styles.pricingShell} ${styles.pricingInfoGrid}`} aria-label="Booking details">
-        {infoCards.map(({ heading, items, delay }) => (
-          <div key={heading} className={styles.pricingInfoCard} style={anim.fadeUp(delay)}>
-            <h2>{heading}</h2>
-            {items.map((item) => <p key={item}>{item}</p>)}
-          </div>
-        ))}
-      </section>
+      <ServiceHeader
+        title="Event photography pricing"
+        image={primaryImage}
+        imageAlt={images.find((photo) => photo.image_url === primaryImage)?.alt || "Event photograph by SoloXSnaps"}
+        description="Candid event photography for reunions, mixers, corporate events, school gatherings, and private celebrations — with edited galleries and a smooth delivery."
+        priceLabel="Small events"
+        price={eventPricing.smallEvent.hourlyRate}
+        priceDetail={`per hour · ${eventPricing.smallEvent.minimumHours}-hour minimum`}
+        options={[
+          { href: "#small-events", label: "Small event coverage", detail: "Candid and posed photos for smaller gatherings" },
+          { href: "#medium-events", label: "Medium event coverage", detail: `${formatCurrency(eventPricing.mediumEvent.hourlyRate)} per hour · ${eventPricing.mediumEvent.minimumHours}-hour minimum` },
+          { href: "#large-events", label: "Half-day and full-day coverage", detail: `Half-day ${formatCurrency(eventPricing.largeEvent.halfDayPrice)} · Full-day from ${formatCurrency(eventPricing.largeEvent.fullDayStartingPrice)}` },
+        ]}
+        bookingHref="/contact"
+        bookingLabel="Send an Event Inquiry"
+      />
+      <BookingDetails items={infoCards} />
 
       {/* ── SMALL EVENT PACKAGE ─────────────────────────────────────────────── */}
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`}>
-        <div className={styles.pricingPackageContent}>
+        <div id="small-events" className={styles.pricingPackageContent}>
           <p className={styles.pricingKicker}>Smaller gatherings</p>
           <h2>Small Event Coverage</h2>
           <p className={styles.pricingCopy}>
@@ -225,7 +183,7 @@ export default async function EventPricingPage() {
           </div>
         )}
 
-        <div className={styles.pricingPackageContent}>
+        <div id="large-events" className={styles.pricingPackageContent}>
           <p className={styles.pricingKicker}>Larger events</p>
           <h2>Half-Day &amp; Full-Day Coverage</h2>
           <p className={styles.pricingCopy}>
@@ -233,7 +191,7 @@ export default async function EventPricingPage() {
           </p>
 
           {/* Medium event hourly examples */}
-          <p className={styles.pricingKicker} style={{ marginBottom: 8 }}>
+          <p id="medium-events" className={styles.pricingKicker} style={{ marginBottom: 8 }}>
             Medium event examples ({formatCurrency(eventPricing.mediumEvent.hourlyRate)}/hr · {eventPricing.mediumEvent.minimumHours}-hr min)
           </p>
           <div className={styles.pricingGroupTable}>

@@ -6,6 +6,7 @@
 import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
+import GuideJumpLinks from "@/app/components/GuideJumpLinks";
 import Link from "next/link";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { FAMILY_GUIDE_CSS } from "@/lib/familyGuide/styles";
@@ -92,6 +93,10 @@ export default async function FamilyLocationsHubPage() {
         <div className="fg-shell" style={{ position: "relative", zIndex: 1 }}>
           <p className="fg-kicker fg-afu1"><span className="fg-kicker-dot fg-dot" /> Family Photo Locations</p>
           <h1 className="fg-h1 fg-afu2">Best Family Photo Locations in San Francisco and the Bay Area</h1>
+          <GuideJumpLinks
+            label="Choose a location"
+            links={locations.map((location) => ({ title: locationDisplayName(location), href: location.canonicalPath }))}
+          />
           <p className="fg-sub fg-afu3">
             The right spot depends on your family — the ages of your kids, how much walking feels
             comfortable, any accessibility needs, the scenery you love, and the time of year. Weather,

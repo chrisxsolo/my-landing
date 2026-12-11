@@ -1,12 +1,9 @@
-// "Recent grad shoots" gallery — async server component. Photos come from the
-// cached grad_photos read (lib/gradGuideData.ts), so they're in the initial
-// HTML instead of arriving after hydration + a browser-side Supabase fetch.
+// Renders the same server-fetched photos used by the guide cover.
 import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
-import { getGradPhotos } from "@/lib/gradGuideData";
+import type { GradPhoto } from "@/lib/gradGuideData";
 
-export default async function GradGallery() {
-  const photos = await getGradPhotos();
+export default function GradGallery({ photos }: { photos: GradPhoto[] }) {
 
   if (photos.length === 0) {
     return (

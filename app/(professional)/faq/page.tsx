@@ -1,5 +1,4 @@
 // FAQ PAGE  →  soloxsnaps.com/faq
-// Server component — exports metadata. Client interactivity lives in FAQClient.tsx.
 
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";

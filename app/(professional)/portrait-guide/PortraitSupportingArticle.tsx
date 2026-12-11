@@ -6,6 +6,7 @@
 
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
+import GuideJumpLinks from "@/app/components/GuideJumpLinks";
 import Link from "next/link";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { PORTRAIT_GUIDE_CSS } from "@/lib/portraitGuide/styles";
@@ -76,18 +77,18 @@ export default function PortraitSupportingArticle({ topic }: { topic: Supporting
           <p className="fg-kicker"><span className="fg-kicker-dot" /> {topic.kicker}</p>
           <h1 className="fg-h1">{topic.h1}</h1>
           <p className="fg-sub">{topic.intro}</p>
-          <div className="fg-actions">
-            <Link href={PORTRAIT_CONTACT} className="fg-btn fg-btn--primary">Book a Session →</Link>
-            <Link href="/portrait-guide" className="fg-btn fg-btn--ghost">Back to the portrait guide</Link>
-          </div>
+          <GuideJumpLinks
+            label="In this article"
+            links={topic.sections.map((section, index) => ({ title: section.h2, href: `#section-${index + 1}` }))}
+          />
         </div>
       </section>
 
       <section className="fg-section fg-section--alt">
         <div className="fg-shell">
           <div className="fg-prose">
-            {topic.sections.map((s) => (
-              <div key={s.h2} className="fg-topic" data-reveal>
+            {topic.sections.map((s, index) => (
+              <div key={s.h2} id={`section-${index + 1}`} className="fg-topic" data-reveal>
                 <h2>{s.h2}</h2>
                 {s.paras?.map((p, i) => <p key={i}>{p}</p>)}
                 {s.list && (
@@ -97,6 +98,10 @@ export default function PortraitSupportingArticle({ topic }: { topic: Supporting
                 )}
               </div>
             ))}
+          </div>
+          <div className="fg-actions">
+            <Link href={PORTRAIT_CONTACT} className="fg-btn fg-btn--primary">Book a Session →</Link>
+            <Link href="/portrait-guide" className="fg-btn fg-btn--ghost">Back to the portrait guide</Link>
           </div>
         </div>
       </section>

@@ -1,6 +1,7 @@
 // Couples guide hub — hero, table of contents, approach (section 1), and what to
 // expect (section 2). Server component; copy lives in lib/couplesGuide/hubContent.
 
+import GuideHubHeader from "@/app/components/GuideHubHeader";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { APPROACH_POINTS, EXPECT_STEPS, GUIDE_SECTIONS } from "@/lib/couplesGuide/hubContent";
@@ -8,34 +9,21 @@ import { COUPLES_BOOKING_PATH, COUPLES_PORTFOLIO_PATH } from "@/lib/couplesRoute
 
 export type GuidePhoto = { image_url: string; alt: string };
 
-export function GuideHero() {
+export function GuideHero({ photo }: { photo?: GuidePhoto }) {
   return (
-    <section className="fg-hero">
-      <div className="fg-shell" style={{ position: "relative", zIndex: 1 }}>
-        <p className="fg-kicker fg-afu1">
-          <span className="fg-kicker-dot fg-dot" /> Bay Area Couples Photography Guide
-        </p>
-        <h1 className="fg-h1 fg-afu2">
-          The Ultimate Bay Area <span className="fg-h1-accent">Couples Photography</span> Guide
-        </h1>
-        <p className="fg-sub fg-afu3">
-          Everything you need to plan relaxed, natural couples photos in San Francisco and across the Bay Area — where to
+    <GuideHubHeader
+      title={<>The Ultimate Bay Area <span className="fg-h1-accent">Couples Photography</span> Guide</>}
+      intro={<>Everything you need to plan relaxed, natural couples photos in San Francisco and across the Bay Area — where to
           go, what to wear, when the light is best, how posing actually works, and what it costs. Whether it&rsquo;s an
-          anniversary, an engagement, or just because, this is how I&rsquo;d plan it with you.
-        </p>
-        <div className="fg-actions fg-afu4">
-          <Link href={COUPLES_BOOKING_PATH} className="fg-btn fg-btn--primary">Book a couples session →</Link>
-          <Link href={COUPLES_PORTFOLIO_PATH} className="fg-btn fg-btn--ghost">See the couples portfolio</Link>
-        </div>
-        <nav aria-label="In this guide">
-          <ol className="cg-toc">
-            {GUIDE_SECTIONS.map((section) => (
-              <li key={section.id}><a href={`#${section.id}`}>{section.label}</a></li>
-            ))}
-          </ol>
-        </nav>
-      </div>
-    </section>
+          anniversary, an engagement, or just because, this is how I&rsquo;d plan it with you.</>}
+      chapterHeading="In this guide"
+      chapters={GUIDE_SECTIONS.map(({ id, label }) => ({ href: `#${id}`, title: label }))}
+      actions={<>
+        <Link href={COUPLES_BOOKING_PATH} className="fg-btn fg-btn--primary">Book a couples session →</Link>
+        <Link href={COUPLES_PORTFOLIO_PATH} className="fg-btn fg-btn--ghost">See the couples portfolio</Link>
+      </>}
+      photo={photo}
+    />
   );
 }
 

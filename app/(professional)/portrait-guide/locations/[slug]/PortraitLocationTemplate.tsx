@@ -91,13 +91,11 @@ export default function PortraitLocationTemplate({
             <Link href="/portrait-guide/locations" className="fg-btn fg-btn--ghost">All portrait locations</Link>
           </div>
 
-          <div className="fg-lhero-media">
-            {hero ? (
-              <OptimizedPhoto src={hero.image_url} alt={hero.alt_text || data.heroAlt} sizes="(max-width: 960px) 92vw, 960px" priority quality={85} />
-            ) : (
-              <div className="fg-lhero-ph"><span aria-hidden="true">📷</span><p>A featured portrait from this location appears here soon.</p></div>
-            )}
-          </div>
+          {hero && (
+            <div className="fg-lhero-media">
+              <OptimizedPhoto src={hero.image_url} alt={hero.alt_text || data.heroAlt} sizes="(max-width: 760px) 90vw, (max-width: 1200px) 42vw, 490px" priority quality={85} />
+            </div>
+          )}
 
           <div className="fg-info">
             <div className="fg-info-item"><p className="fg-info-label">Where</p><p className="fg-info-value">{data.area}</p></div>

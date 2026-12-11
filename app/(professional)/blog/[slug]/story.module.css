@@ -1,0 +1,33 @@
+.story { color: var(--draft-ink); }
+.heading, .story :global(.slug-cover), .gallery { width: min(1280px, calc(100% - 80px)); margin-inline: auto; }
+.heading { padding: clamp(18px, 3vw, 44px) 0 clamp(18px, 2.6vw, 38px); }
+.masthead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--draft-line); color: var(--draft-muted); font-size: 13px; }
+.masthead a, .explore a { display: inline-flex; align-items: center; min-height: 44px; color: var(--draft-ink); text-underline-offset: 4px; }
+.heading h1 { max-width: 25ch; margin: 18px 0 0; text-wrap: balance; }
+.story :global(.slug-cover-frame) { position: relative; }
+.story :global(.slug-body-grid) { width: min(1040px, calc(100% - 80px)); margin-inline: auto; display: grid; grid-template-columns: minmax(140px, 0.32fr) minmax(0, 1fr); gap: clamp(28px, 7vw, 100px); padding-bottom: clamp(40px, 6vw, 88px); }
+.byline { border-top: 1px solid var(--draft-line); color: var(--draft-copy); }
+.byline p { font-size: 14px; margin: 12px 0 0; }
+.byline a { color: var(--draft-ink); text-underline-offset: 3px; }
+.article { min-width: 0; max-width: 68ch; overflow-wrap: anywhere; }
+.story .article > :first-child { margin-top: 0; }
+.gallery { padding-block: 32px 48px; border-top: 1px solid var(--draft-line); }
+.gallery h2, .explore h2, .inquiry h2 { margin: 0 0 18px; }
+.galleryGrid { columns: 3; column-gap: 10px; }
+.explore, .inquiry { width: min(1040px, calc(100% - 80px)); margin-inline: auto; padding: 30px 0; border-top: 1px solid var(--draft-line); }
+.explore ul { display: flex; flex-wrap: wrap; gap: 2px 24px; list-style: none; margin: 0; padding: 0; }
+.inquiry { padding-bottom: 56px; }
+.inquiry a { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 20px; background: var(--draft-ink); color: var(--draft-white); text-decoration: none; }
+@media (max-width: 960px) {
+  .galleryGrid { columns: 2; }
+}
+@media (max-width: 720px) {
+  .heading, .story :global(.slug-cover), .story :global(.slug-body-grid), .gallery, .explore, .inquiry { width: calc(100% - 40px); }
+  .heading { padding: 8px 0 16px; }
+  .masthead { padding-bottom: 2px; }
+  .story :global(.slug-body-grid) { display: block; }
+  .byline { margin-bottom: 22px; }
+  .byline p { margin-top: 8px; }
+  .galleryGrid { columns: 1; }
+  .gallery { padding: 24px 0; }
+}

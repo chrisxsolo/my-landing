@@ -1,6 +1,3 @@
-// Featured + grid cards for the /blog index. Markup is unchanged from the
-// original server-rendered page; it now renders inside the client-side
-// filter (BlogIndex), so dates arrive pre-formatted from the server.
 import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
@@ -20,7 +17,9 @@ export type BlogIndexPost = {
 };
 
 function excerpt(body: string, max: number) {
-  return body.length > max ? `${body.slice(0, max).trim()}…` : body;
+  if (body.length <= max) return body;
+  const end = body.lastIndexOf(" ", max);
+  return `${body.slice(0, end > 0 ? end : max).trimEnd()}…`;
 }
 
 function ArrowIcon({ size }: { size: number }) {
@@ -43,7 +42,7 @@ function PhotoPlaceholder({ size }: { size: number }) {
 
 export function FeaturedPostCard({ post, label }: { post: BlogIndexPost; label: string }) {
   return (
-    <Link href={`/blog/${post.slug}`} className="blog-featured glass-shimmer" data-reveal>
+    <Link href={`/blog/${post.slug}`} className="blog-featured">
       <div className="blog-featured-media">
         {post.coverUrl ? (
           <OptimizedPhoto src={post.coverUrl} alt={post.coverAlt} sizes={PUBLIC_PHOTO_SIZES.blogFeatured} priority quality={90} />
@@ -54,11 +53,10 @@ export function FeaturedPostCard({ post, label }: { post: BlogIndexPost; label: 
 
       <div className="blog-featured-body">
         <span className="blog-featured-label">
-          <span className="blog-featured-label-dot" />
           {label}
         </span>
         <h2 className="blog-featured-title">{post.title}</h2>
-        <p className="blog-featured-excerpt">{excerpt(post.description, 170)}</p>
+        {post.description && <p className="blog-featured-excerpt">{excerpt(post.description, 170)}</p>}
         <div className="blog-featured-meta">
           <span>{post.dateLabel}</span>
           {post.photoCount > 1 && (
@@ -77,17 +75,15 @@ export function FeaturedPostCard({ post, label }: { post: BlogIndexPost; label: 
   );
 }
 
-export function PostCard({ post, index }: { post: BlogIndexPost; index: number }) {
+export function PostCard({ post, priority = false }: { post: BlogIndexPost; priority?: boolean }) {
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="blog-card glass-shimmer"
-      data-reveal
-      data-delay={String(Math.min((index % 3) + 1, 5))}
+      className="blog-card"
     >
       <div className="blog-card-media">
         {post.coverUrl ? (
-          <OptimizedPhoto src={post.coverUrl} alt={post.coverAlt} sizes={PUBLIC_PHOTO_SIZES.blogCard} loading="lazy" />
+          <OptimizedPhoto src={post.coverUrl} alt={post.coverAlt} sizes={PUBLIC_PHOTO_SIZES.blogCard} priority={priority} />
         ) : (
           <div className="blog-card-media-empty"><PhotoPlaceholder size={34} /></div>
         )}
@@ -96,7 +92,7 @@ export function PostCard({ post, index }: { post: BlogIndexPost; index: number }
       <div className="blog-card-body">
         <p className="blog-card-date">{post.dateLabel}</p>
         <h2 className="blog-card-title">{post.title}</h2>
-        <p className="blog-card-excerpt">{excerpt(post.description, 110)}</p>
+        {post.description && <p className="blog-card-excerpt">{excerpt(post.description, 110)}</p>}
         <span className="blog-card-cta">
           Read the story
           <ArrowIcon size={13} />

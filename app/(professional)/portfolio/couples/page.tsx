@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Photos: portfolio_images (category "couples", published) in the order set in
 // Admin → Couples Portfolio, where the hero, order, sessions, and publishing are
-// managed. Sections: hero → intro → gallery → next steps → approach → locations →
+// managed. Sections: hero → gallery → intro → next steps → approach → locations →
 // journal → proof → CTA.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -14,7 +14,7 @@ import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import ContentEventBeacon from "@/app/components/ContentEventBeacon";
 import CategoryProof from "@/app/(professional)/portfolio/_components/CategoryProof";
-import portfolioStyles from "@/app/(professional)/portfolio/Portfolio.module.css";
+import cover from "./CouplesCover.module.css";
 import { C } from "@/lib/colors";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { getFeaturedTestimonialsForCategory } from "@/lib/testimonialsData";
@@ -155,29 +155,37 @@ export default async function CouplesPortfolioPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(galleryLd).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
 
-      <section className={portfolioStyles.portHero} aria-labelledby="couples-portfolio-title">
+      <header className={cover.feature} data-has-photo={Boolean(hero)}>
+        <div className={cover.title}>
+          <Link href="/portfolio" className={cover.back}>All portfolios</Link>
+          <h1>Bay Area Couples Photography</h1>
+        </div>
         {hero && (
-          <div className={portfolioStyles.portHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto src={hero.image_url} alt="" sizes={PUBLIC_PHOTO_SIZES.splitHero} priority quality={90} />
+          <div className={cover.photo}>
+            <OptimizedPhoto src={hero.image_url} alt={hero.alt} sizes={PUBLIC_PHOTO_SIZES.splitHero} priority quality={90} />
           </div>
         )}
-        <div className={portfolioStyles.portHeroInner}>
-          <p className={portfolioStyles.portEyebrow}>
-            <Link href="/portfolio" style={{ color: "inherit" }}>Portfolio</Link> · Couples
-          </p>
-          <h1 id="couples-portfolio-title" className={styles.heroTitle}>Bay Area Couples Photography</h1>
-          <p className={styles.heroText}>
-            Capturing genuine connections, playful moments, and everything that makes your relationship uniquely yours.
-          </p>
-          <div className={styles.heroActions}>
-            <Link href={COUPLES_BOOKING_PATH} className={styles.btnPrimary}>Book a Couples Session</Link>
-            <Link href={COUPLES_GUIDE_PATH} className={styles.btnGhost}>Read the couples guide</Link>
+        <div className={cover.caption}>
+          <p>Capturing genuine connections, playful moments, and everything that makes your relationship uniquely yours.</p>
+          <div className={cover.actions}>
+            <a href="#couples-gallery" className={styles.btnPrimary}>View the gallery</a>
+            <Link href={COUPLES_PRICING_PATH} className={cover.rates}>Sessions from {formatCurrency(STARTING_PRICE)}</Link>
           </div>
+          <Link href={COUPLES_BOOKING_PATH} className={cover.book}>Book a Couples Session</Link>
+        </div>
+      </header>
+
+      <section aria-labelledby="couples-gallery">
+        <div className={styles.galleryMeta}>
+          <h2 id="couples-gallery" className={styles.subheading}>Recent couples sessions</h2>
+          {photos.length > 0 && <span className={styles.galleryCount}>{photos.length} photos · select a photo to view full screen</span>}
+        </div>
+        <div className={styles.galleryWrap}>
+          <CouplesGallery photos={photos} />
         </div>
       </section>
 
       <section className={styles.intro} aria-labelledby="couples-intro">
-        <p className={styles.kicker}>How I photograph couples</p>
         <h2 id="couples-intro" className={styles.heading}>Photos that feel like the two of you</h2>
         <p className={styles.lead}>
           No modeling experience needed. I guide you the whole way with simple, playful prompts, then get out of the way
@@ -185,16 +193,6 @@ export default async function CouplesPortfolioPage() {
           <Link href={COUPLES_GUIDE_PATH} className={styles.inlineLink}>Bay Area couples photography guide</Link>{" "}
           covers locations, outfits, timing, and posing.
         </p>
-      </section>
-
-      <section aria-labelledby="couples-gallery">
-        <div className={styles.galleryMeta}>
-          <h2 id="couples-gallery" className={styles.subheading}>Recent couples sessions</h2>
-          <span className={styles.galleryCount}>{photos.length} photos · tap any photo to view full screen</span>
-        </div>
-        <div className={styles.galleryWrap}>
-          <CouplesGallery photos={photos} />
-        </div>
       </section>
 
       <CouplesNextSteps />

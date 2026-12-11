@@ -66,20 +66,31 @@ function FilterBar({ filters, total, view, onChange }: FilterBarProps) {
   return (
     <div className="blog-filters">
       {filters.length > 0 && (
-        <div className="blog-filter-pills" role="group" aria-label="Filter posts by category">
-          {pills.map((pill) => (
-            <button
-              key={pill.slug}
-              type="button"
-              className="blog-filter-pill"
-              aria-pressed={view.category === pill.slug}
-              onClick={() => onChange({ ...view, category: pill.slug })}
-            >
-              {pill.label}
-              <span className="blog-filter-count" aria-hidden="true">{pill.count}</span>
-            </button>
-          ))}
-        </div>
+        <>
+          <select
+            className="journal-category-select"
+            aria-label="Filter posts by category"
+            value={view.category}
+            onChange={event => onChange({ ...view, category: event.target.value })}
+          >
+            {!pills.some(pill => pill.slug === view.category) && <option value={view.category}>Unknown category</option>}
+            {pills.map(pill => <option key={pill.slug} value={pill.slug}>{pill.label} ({pill.count})</option>)}
+          </select>
+          <div className="blog-filter-pills" role="group" aria-label="Filter posts by category">
+            {pills.map((pill) => (
+              <button
+                key={pill.slug}
+                type="button"
+                className="blog-filter-pill"
+                aria-pressed={view.category === pill.slug}
+                onClick={() => onChange({ ...view, category: pill.slug })}
+              >
+                {pill.label}
+                <span className="blog-filter-count" aria-hidden="true">{pill.count}</span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
       <JournalSort value={view.sort} onChange={(sort) => onChange({ ...view, sort })} />
     </div>
@@ -88,7 +99,7 @@ function FilterBar({ filters, total, view, onChange }: FilterBarProps) {
 
 function EmptyState({ filtered, onReset }: { filtered: boolean; onReset: () => void }) {
   return (
-    <div className="blog-empty" data-reveal>
+    <div className="blog-empty">
       <svg width="44" height="44" viewBox="0 0 44 44" fill="none" style={{ margin: "0 auto" }} aria-hidden="true">
         <rect x="5" y="10" width="34" height="26" rx="4" stroke={C.proAccent} strokeWidth="1.5" fill="none" />
         <path d="M14 21h16M14 27h10" stroke={C.proAccent} strokeWidth="1.5" strokeLinecap="round" />
@@ -130,7 +141,7 @@ export default function BlogIndex({ posts, filters }: { posts: BlogIndexPost[]; 
           <FeaturedPostCard key={featured.id} post={featured} label={view.sort === "newest" ? "Latest story" : "First story"} />
           {rest.length > 0 && (
             <div className="blog-grid">
-              {rest.map((post, index) => <PostCard key={post.id} post={post} index={index} />)}
+              {rest.map(post => <PostCard key={post.id} post={post} />)}
             </div>
           )}
         </>

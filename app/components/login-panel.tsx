@@ -36,16 +36,18 @@ const LOGIN_STYLES = `
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
 
+  .lp-label { font-size: 14px; font-weight: 600; color: ${G.inkSoft}; }
+  .lp-card .gp-input { font-size: 16px; }
   .lp-pw-wrap { position: relative; width: 100%; }
   .lp-pw-wrap .gp-input { padding-right: 44px; }
   .lp-pw-toggle {
     position: absolute;
-    right: 12px;
+    right: 2px;
     top: 50%;
     transform: translateY(-50%);
     background: none;
     border: none;
-    padding: 4px;
+    width: 44px; height: 44px; justify-content: center;
     cursor: pointer;
     color: ${G.inkFaint};
     display: flex;
@@ -188,10 +190,6 @@ export default function LoginPanel() {
           <Link href="/" className="gp-mono" style={{ color: G.accent, textDecoration: "none" }}>
             SoloXSnaps
           </Link>
-          <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
-            <div className="gp-dot" />
-            <span className="gp-mono">Secure</span>
-          </div>
         </div>
 
         {/* Heading */}
@@ -201,10 +199,7 @@ export default function LoginPanel() {
           fontSize: "clamp(1.9rem, 5vw, 2.4rem)",
           lineHeight: 1.1,
         }}>
-          {email ? "You're signed" : signup ? "Create your" : "Welcome"}<br />
-          <em style={{ fontStyle: "italic", color: G.inkSoft }}>
-            {email ? "in." : signup ? "account." : "back."}
-          </em>
+          {email ? "Your client portal" : signup ? "Create your account" : "Client sign in"}
         </h1>
         <p style={{ marginTop: "12px", fontSize: "13px", lineHeight: 1.7, color: G.inkSoft, maxWidth: "300px" }}>
           {email
@@ -239,7 +234,9 @@ export default function LoginPanel() {
           </div>
         ) : (
           <form onSubmit={handleEmailAuth} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            <label className="lp-label" htmlFor="login-email">Email address</label>
             <input
+              id="login-email" name="email"
               className="gp-input"
               type="email"
               placeholder="your@email.com"
@@ -252,11 +249,13 @@ export default function LoginPanel() {
             <p id="login-email-note" style={{ margin: "-2px 2px 4px", fontSize: "12px", lineHeight: 1.55, color: G.inkSoft }}>
               Use the same email you put on your inquiry so your session shows up here.
             </p>
+            <label className="lp-label" htmlFor="login-password">Password</label>
             <div className="lp-pw-wrap">
               <input
+                id="login-password" name="password"
                 className="gp-input"
                 type={showPassword ? "text" : "password"}
-                placeholder="Password (min 8 characters)"
+                placeholder={signup ? "At least 8 characters" : undefined}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
@@ -267,20 +266,23 @@ export default function LoginPanel() {
               </button>
             </div>
             {signup && (
-              <div className="lp-pw-wrap">
-                <input
-                  className="gp-input"
-                  type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Confirm password"
-                  value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
-                  required
-                  autoComplete="new-password"
-                />
-                <button type="button" className="lp-pw-toggle" onClick={() => setShowConfirmPassword(v => !v)} aria-label={showConfirmPassword ? "Hide password" : "Show password"}>
-                  <EyeIcon off={showConfirmPassword} />
-                </button>
-              </div>
+              <>
+                <label className="lp-label" htmlFor="login-confirm">Confirm password</label>
+                <div className="lp-pw-wrap">
+                  <input
+                    className="gp-input"
+                    type={showConfirmPassword ? "text" : "password"}
+                    id="login-confirm" name="confirmPassword"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    required
+                    autoComplete="new-password"
+                  />
+                  <button type="button" className="lp-pw-toggle" onClick={() => setShowConfirmPassword(v => !v)} aria-label={showConfirmPassword ? "Hide password" : "Show password"}>
+                    <EyeIcon off={showConfirmPassword} />
+                  </button>
+                </div>
+              </>
             )}
             <button type="submit" className="gp-btn" disabled={submitting}>
               {submitting ? "Please wait…" : signup ? "Create account" : "Sign in"}
@@ -303,7 +305,7 @@ export default function LoginPanel() {
               </p>
             )}
             {error && (
-              <p style={{ fontSize: "12px", fontWeight: 600, color: G.red, margin: 0 }}>
+              <p role="alert" style={{ fontSize: "12px", fontWeight: 600, color: G.red, margin: 0 }}>
                 {error}
               </p>
             )}

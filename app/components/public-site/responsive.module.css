@@ -21,3 +21,19 @@
 @media (max-width: 600px) {
   .responsive :global(.blog-filter-pills) { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; mask-image: none; -webkit-mask-image: none; }
 }
+
+/* Reduced motion also skips the wait before a staggered entrance starts. */
+@media (prefers-reduced-motion: reduce) {
+  .responsive *, .responsive *::before, .responsive *::after {
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* Give the confirmation and submitted details a single reading column. */
+.responsive :global(.thanks-shell) { max-width: 820px; padding-block: clamp(32px, 5vw, 72px); }
+.responsive :global(.thanks-panel), .responsive :global(.thanks-inner) { border: 0; padding: 0; }
+.responsive :global(.thanks-actions) { margin-block: 24px; }
+.responsive :global(.thanks-actions) a:first-child { background: var(--draft-ink); color: var(--draft-white); }
+.responsive :global(.detail-row) { min-width: 0; }
+.responsive :global(.detail-value) { min-width: 0; overflow-wrap: anywhere; }

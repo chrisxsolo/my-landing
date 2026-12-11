@@ -94,6 +94,7 @@ function GuideHero({ data, guide, hero, contactHref }: Props & { hero: PagePhoto
             <span> / Photo Locations</span>
           </p>
           <h1 className="sp-h1" style={{ marginBottom: 20 }}>{guide.h1}</h1>
+          <a href="#campus-spots" className="spg-guide-link">Browse the photo spots <span aria-hidden="true">↓</span></a>
           {guide.intro.map((p) => <p key={p}>{p}</p>)}
           <div className="sp-actions">
             <Link href={contactHref} className="sp-btn sp-btn--primary">Book your {data.schoolShort} session</Link>
@@ -112,7 +113,7 @@ function GuideHero({ data, guide, hero, contactHref }: Props & { hero: PagePhoto
 
 function JumpNav({ spots, guide }: { spots: SchoolSpot[]; guide: SchoolSpotsGuide }) {
   return (
-    <nav className="spg-jump" aria-label="On this page">
+    <nav id="campus-spots" className="spg-jump" aria-label="On this page">
       <div className="sp-shell">
         <ul className="spg-jump-list">
           {spots.map((spot) => (

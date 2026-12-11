@@ -37,8 +37,7 @@ export default function PosingContent({ poses: posesFromDb }: { poses: Pose[] })
         </div>
         <div className="gg-shell" style={{ position: "relative", zIndex: 1 }}>
           <p className="gg-kicker gg-afu1"><span className="gg-kicker-dot gg-dot" /> 01 — Posing Guide</p>
-          <h1 className="gg-h1 gg-afu2">Poses that actually</h1>
-          <p className="gg-h1-script gg-afu3"><span className="gg-h1-accent">look good.</span><span className="gg-cursor gg-blink" /></p>
+          <h1 className="gg-h1">Poses that actually <em>look good.</em></h1>
           <p className="gg-sub gg-afu4">No stiff yearbook poses here. These are natural, flattering positions that work for real people — not just models. Study them before your shoot and we&rsquo;ll nail every single one.</p>
         </div>
       </section>

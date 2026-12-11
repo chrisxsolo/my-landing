@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { editorial } from "@/app/components/public-site/theme";
 import TestimonialForm from "./TestimonialForm";
 
 export const metadata: Metadata = {
@@ -18,10 +19,12 @@ function firstValue(value: string | string[] | undefined): string {
 export default async function TestimonialPage({ searchParams }: Props) {
   const params = await searchParams;
   return (
-    <TestimonialForm
-      source={firstValue(params.source)}
-      galleryId={firstValue(params.galleryId)}
-      sessionType={firstValue(params.sessionType)}
-    />
+    <div className={editorial.variable}>
+      <TestimonialForm
+        source={firstValue(params.source)}
+        galleryId={firstValue(params.galleryId)}
+        sessionType={firstValue(params.sessionType)}
+      />
+    </div>
   );
 }

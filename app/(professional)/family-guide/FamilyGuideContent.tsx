@@ -6,9 +6,10 @@
 // each with its own cover, and the gallery section renders only with photos.
 
 import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
+import GuideHubHeader from "@/app/components/GuideHubHeader";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
-import { FAMILY_GUIDE_CSS, FG_MARQUEE } from "@/lib/familyGuide/styles";
+import { FAMILY_GUIDE_CSS } from "@/lib/familyGuide/styles";
 import { locationDisplayName } from "@/lib/familyGuide/types";
 import type { PhotographedFamilyLocation } from "@/lib/familyGuide/photographedLocations";
 import { SUPPORTING_TOPICS } from "@/lib/familyGuide/supporting";
@@ -30,14 +31,14 @@ type HubImage = { image_url: string; alt: string };
 // Guide cards — each routes to a dedicated, indexable page (no anchor-only nav).
 // The journal card is dropped while the archive is empty (it renders noindex then).
 const cards = [
-  { href: "/family-guide/locations", title: "Family Photo Locations", desc: "San Francisco and Bay Area spots where I've photographed families, with the fit, light, and access for each.", emoji: "📍" },
-  { href: "/family-guide/what-to-wear", title: "What to Wear", desc: "Coordinate without matching — colors, layers, and comfort that photograph well outdoors.", emoji: "👕" },
-  { href: "/family-guide/how-to-prepare", title: "How to Prepare", desc: "Simple steps with kids, snacks, and timing so the session feels easy from the start.", emoji: "✅" },
-  { href: "/family-guide/what-to-expect", title: "What to Expect", desc: "From inquiry to gallery delivery — the guided, relaxed way a session actually flows.", emoji: "🧭" },
-  { href: "/family-guide/best-time-for-family-photos", title: "Best Time for Family Photos", desc: "Golden hour, fog, fall light, and working around young kids' schedules.", emoji: "🌅" },
-  { href: "/family-guide/faq", title: "Family Session FAQ", desc: "Booking, kids, grandparents, delivery, and fall timing — answered.", emoji: "❓" },
-  { href: FAMILY_JOURNAL_PATH, title: "Family Photography Journal", desc: "Notes, location guides, and seasonal tips for Bay Area families.", emoji: "📓" },
-  { href: FAMILY_CONTACT, title: "Book a Family Session", desc: "Send your date, location, and who's joining — I reply with availability and next steps.", emoji: "📅" },
+  { href: "/family-guide/locations", title: "Family Photo Locations", desc: "San Francisco and Bay Area spots where I've photographed families, with the fit, light, and access for each." },
+  { href: "/family-guide/what-to-wear", title: "What to Wear", desc: "Coordinate without matching — colors, layers, and comfort that photograph well outdoors." },
+  { href: "/family-guide/how-to-prepare", title: "How to Prepare", desc: "Simple steps with kids, snacks, and timing so the session feels easy from the start." },
+  { href: "/family-guide/what-to-expect", title: "What to Expect", desc: "From inquiry to gallery delivery — the guided, relaxed way a session actually flows." },
+  { href: "/family-guide/best-time-for-family-photos", title: "Best Time for Family Photos", desc: "Golden hour, fog, fall light, and working around young kids' schedules." },
+  { href: "/family-guide/faq", title: "Family Session FAQ", desc: "Booking, kids, grandparents, delivery, and fall timing — answered." },
+  { href: FAMILY_JOURNAL_PATH, title: "Family Photography Journal", desc: "Notes, location guides, and seasonal tips for Bay Area families." },
+  { href: FAMILY_CONTACT, title: "Book a Family Session", desc: "Send your date, location, and who's joining — I reply with availability and next steps." },
 ];
 
 // Why a family session is different — the specialist skills behind the photos,
@@ -49,8 +50,6 @@ const differentiators = [
   { emoji: "🔄", title: "Shorter pose cycles", text: "We work in quick sets with built-in breaks, so the session stays fun and the photos stay relaxed." },
   { emoji: "🧰", title: "Backup strategies", text: "A meltdown, a surprise nap, or fog rolling in — I always have a plan B so the session still delivers." },
 ];
-
-const marquee = [...FG_MARQUEE, ...FG_MARQUEE];
 
 export default function FamilyGuideContent({
   locations,
@@ -66,56 +65,20 @@ export default function FamilyGuideContent({
     <main className="fg-page">
       <style>{FAMILY_GUIDE_CSS}</style>
 
-      {/* ── HERO ───────────────────────────────────────────────────────────── */}
-      <section className="fg-hero">
-        <span className="fg-dot" style={{ position: "absolute", top: 28, right: 30, width: 8, height: 8, borderRadius: 999, background: "#5b8a7a" }} aria-hidden="true" />
-        <div className="fg-shell" style={{ position: "relative", zIndex: 1 }}>
-          <p className="fg-kicker fg-afu1">
-            <span className="fg-kicker-dot fg-dot" /> San Francisco &amp; Bay Area Family Photography
-          </p>
-          <h1 className="fg-h1 fg-afu2">
-            San Francisco <span className="fg-h1-accent">Family Photography</span> Guide
-          </h1>
-          <p className="fg-sub fg-afu3">
-            Everything you need to plan a relaxed, natural family photo session in San Francisco and
+      <GuideHubHeader
+        title={<>San Francisco <span className="fg-h1-accent">Family Photography</span> Guide</>}
+        intro={<>Everything you need to plan a relaxed, natural family photo session in San Francisco and
             across the Bay Area — location ideas, what to wear, how to prepare, the best light, and
             how a guided session actually flows. I direct posing and pacing throughout, so the day
-            feels easy and the photos feel like you.
-          </p>
-          <div className="fg-actions fg-afu4">
-            <Link href={FAMILY_CONTACT} className="fg-btn fg-btn--primary">Book a Session →</Link>
-            <Link href="/family-guide/locations" className="fg-btn fg-btn--ghost">Explore family photo locations</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── MARQUEE ────────────────────────────────────────────────────────── */}
-      <div className="fg-marquee" aria-hidden="true">
-        <div className="fg-marquee-track">
-          {marquee.map((item, i) => (
-            <span key={i} className="fg-marquee-item">{item}<span className="fg-marquee-sep" /></span>
-          ))}
-        </div>
-      </div>
-
-      {/* ── GUIDE CARDS ────────────────────────────────────────────────────── */}
-      <section className="fg-section">
-        <div className="fg-shell">
-          <p className="fg-sec-kicker" data-reveal>The guide</p>
-          <h2 className="fg-sec-title" data-reveal>Plan your family session</h2>
-          <div className="fg-cards">
-            {visibleCards.map((c, i) => (
-              <Link key={c.title} href={c.href} className="fg-card glass-shimmer" data-reveal data-delay={String((i % 5) + 1)}>
-                <span className="fg-card-bar" />
-                <span className="fg-card-arrow" aria-hidden="true">↗</span>
-                <span className="fg-card-emoji" aria-hidden="true">{c.emoji}</span>
-                <h3 className="fg-card-title">{c.title}</h3>
-                <p className="fg-card-desc">{c.desc}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+            feels easy and the photos feel like you.</>}
+        chapters={visibleCards}
+        chapterHeading="Plan your family session"
+        actions={<>
+          <Link href={FAMILY_CONTACT} className="fg-btn fg-btn--primary">Book a Session →</Link>
+          <Link href="/family-guide/locations" className="fg-btn fg-btn--ghost">Explore family photo locations</Link>
+        </>}
+        photo={galleryImages[0] ?? locations[0]?.cover}
+      />
 
       {/* ── WRITTEN GUIDE (topical sections) ───────────────────────────────── */}
       <section className="fg-section fg-section--alt">

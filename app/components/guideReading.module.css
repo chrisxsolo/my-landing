@@ -1,0 +1,160 @@
+.guide {
+  --guide-width: 1152px;
+  --guide-gutter: clamp(20px, 4vw, 60px);
+}
+
+.hub { padding: clamp(32px, 5vw, 76px) 0; border-bottom: 1px solid var(--draft-line); }
+.coverSpread, .textSpread {
+  width: min(var(--guide-width), calc(100% - var(--guide-gutter) * 2));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  column-gap: clamp(36px, 6.5vw, 104px);
+  align-items: start;
+}
+.coverSpread { grid-template-areas: "intro photo" "index photo"; }
+.textSpread { grid-template-areas: "intro index"; }
+.intro { grid-area: intro; }
+.guide main .hub .intro h1 {
+  margin: 0; font-size: clamp(44px, 4.9vw, 72px) !important; text-wrap: balance;
+}
+.intro em, .intro :global(.fg-h1-accent), .intro :global(.gg-h1-accent) { font-style: italic; }
+.guide main .intro > p { margin: 18px 0 0; max-width: 60ch; color: var(--draft-copy); line-height: 1.6; font-size: 16px; }
+.index { grid-area: index; margin-top: 28px; }
+.textSpread .index { margin-top: 0; }
+.guide main .index h2 {
+  margin: 0 0 7px; padding-block-start: 15px; border-top: 1px solid var(--draft-line);
+  font: 600 11px/1.5 var(--font-dm-sans), sans-serif !important;
+  letter-spacing: .15em !important; text-transform: uppercase;
+}
+.chapters { list-style: none; margin: 0; padding: 0; }
+.chapters li { border-bottom: 1px solid var(--draft-line); }
+.chapters a { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; padding: 12px 0; text-decoration: none; color: var(--draft-ink); }
+.chapterTitle { font: 400 clamp(22px, 2.1vw, 28px)/1.1 var(--font-editorial), Georgia, serif; }
+.chapterDescription { grid-column: 1; max-width: 54ch; margin-top: 5px; font-size: 14px; line-height: 1.45; color: var(--draft-copy); }
+.arrow { grid-row: 1; grid-column: 2; align-self: center; }
+.chapters a:hover .chapterTitle, .more summary:hover { text-decoration: underline; text-underline-offset: .17em; }
+.more summary, .jump summary { min-height: 44px; padding: 12px 0; cursor: pointer; color: var(--draft-ink); font-size: 14px; font-weight: 600; }
+.guide summary:focus-visible { outline: 2px solid var(--draft-ink); outline-offset: 3px; }
+.actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+.guide main .hub .actions a { min-height: 44px; padding: 10px 18px; }
+.cover { position: relative; min-width: 0; grid-area: photo; margin: 0; align-self: center; display: flex; justify-content: center; }
+.guide .cover img {
+  position: static !important; width: auto !important; height: auto !important; max-width: 100%;
+  max-height: min(690px, 78svh); object-fit: contain !important;
+}
+
+.guide main:global(.fg-page) :is(:global(.fg-shell), :global(.fg-shell--wide)),
+.guide main:global(.gg-page) :global(.gg-shell) {
+  width: min(var(--guide-width), calc(100% - var(--guide-gutter) * 2));
+}
+.guide main:global(.fg-page) :global(.fg-crumbs) { padding-top: 14px; }
+.guide main:global(.fg-page) :global(.fg-crumbs) ol { gap: 4px 8px; }
+.guide main:global(.fg-page) :global(.fg-crumbs) li { font-size: 12px; font-weight: 500; }
+.guide main:global(.fg-page) :global(.fg-crumbs) a { display: inline-flex; align-items: center; min-height: 30px; }
+.guide main:global(.fg-page) :global(.fg-crumbs) + :global(.fg-hero),
+.guide main:global(.fg-page) :global(.fg-lhero) { padding: 26px 0 38px !important; }
+.guide main:global(.fg-page) :global(.fg-crumbs) + :global(.fg-hero) :global(.fg-kicker),
+.guide main:global(.fg-page) :global(.fg-lhero) :global(.fg-kicker) { display: none; }
+.guide main:global(.fg-page) :global(.fg-sub) { font-size: 16px; line-height: 1.65; margin-bottom: 18px; }
+.guide main:global(.fg-page) :global(.fg-section) { padding-block: clamp(34px, 5vw, 68px); }
+.guide main:global(.fg-page) :global(.fg-topic) { max-width: 72ch; }
+.guide main:global(.fg-page) :global(.fg-topic) :is(p,li) { font-size: 16px; line-height: 1.72; }
+.guide main:global(.fg-page) :global(.fg-prose) { margin-top: 0; }
+.jump { max-width: 66ch; margin-top: 18px; border-block: 1px solid var(--draft-line); }
+.jump ol { margin: 0; padding: 0 0 10px 22px; }
+.jump a { display: inline-block; padding: 5px 0; text-underline-offset: 3px; }
+.guide :global(.fg-topic)[id] { scroll-margin-top: 100px; }
+.guide main:global(.fg-page) :global(.fg-info-item) {
+  border: 0; border-top: 1px solid var(--draft-line); padding: 14px 0 4px; background: transparent;
+}
+.guide main:global(.fg-page) :global(.fg-info-value) { font-weight: 400; }
+.guide main:global(.fg-page) :global(.fg-info-label) { color: var(--draft-muted); }
+.guide main:global(.fg-page) :global(.fg-lhero-media) {
+  background: transparent; aspect-ratio: auto; margin: 0; display: flex; justify-content: center;
+}
+.guide main:global(.fg-page) :global(.fg-lhero-media) img {
+  position: relative !important; width: auto !important; height: auto !important;
+  max-width: 100%; max-height: min(500px, 68svh); object-fit: contain !important;
+}
+.guide main:global(.fg-page) :global(.fg-lhero) :global(.fg-info) { grid-area: facts; }
+.guide main:global(.fg-page) :global(.fg-lhero) :global(.fg-shell):has(:global(.fg-lhero-media)) {
+  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+  column-gap: clamp(30px, 5vw, 70px); grid-template-areas: "title photo" "copy photo" "actions photo" "facts facts";
+}
+.guide :global(.fg-lhero) :global(.fg-h1) { grid-area: title; align-self: end; }
+.guide :global(.fg-lhero) :global(.fg-sub) { grid-area: copy; align-self: center; }
+.guide :global(.fg-lhero) :global(.fg-actions) { grid-area: actions; align-self: start; }
+.guide :global(.fg-lhero) :global(.fg-lhero-media) { grid-area: photo; align-self: center; }
+.guide :global(.fg-loc-media):has(:global(.fg-loc-ph)) { display: none; }
+.guide main:global(.sp-page) :global(.sp-hero), .guide main:global(.school-page) :global(.school-hero) {
+  padding: clamp(30px, 4.5vw, 64px) 0 !important;
+}
+.guide main:global(.school-page) :global(.school-hero-title) span { display: block; font-style: italic; }
+.guide :global(.school-hero-frame), .guide :global(.spg-hero-frame) { background: transparent; }
+.guide :is(:global(.school-hero-frame), :global(.spg-hero-frame)) img { object-fit: contain !important; object-position: center !important; }
+.guide main:global(.sp-page) :global(.sp-crumb) a { color: var(--draft-ink); }
+.guide :global(.spg-jump-link) { min-height: 44px; }
+.guide main:global(.gg-page) :global(.gg-section) { padding-block: clamp(34px, 5vw, 68px); }
+.guide main:global(.gg-page) :global(.gg-hero) { padding-block: clamp(28px, 4vw, 56px) !important; }
+.guide :global(.gg-hero) h1 em { font-style: italic; }
+.guide main:global(.gg-page) :global(.gg-actions) a { min-height: 44px !important; }
+.guide :global(.gg-hero) :global(.gg-sub) { margin-block: 15px 20px; font-size: 16px; }
+.guide :global(.gg-cat-head) + :global(.gg-sec-title) { margin-top: 5px; }
+.guide :global(.gg-pose-grid):not(:has(img)) { grid-template-columns: 1fr; }
+.guide :global(.gg-pose-media):not(:has(img)) { display: none; }
+
+@media (max-width: 760px) {
+  .coverSpread, .textSpread {
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "index" "photo";
+  }
+  .guide main .hub .intro h1 { font-size: clamp(39px, 9.5vw, 54px) !important; }
+  .guide main .intro > p { margin-top: 12px; }
+  .index, .textSpread .index { margin-top: 19px; }
+  .cover { margin-top: 25px; }
+  .guide .cover img { max-height: min(480px, 64svh); }
+  .guide main:global(.fg-page) :global(.fg-lhero) :global(.fg-shell):has(:global(.fg-lhero-media)) {
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "photo" "copy" "actions" "facts";
+  }
+  .guide main:global(.fg-page) :global(.fg-lhero-media) { margin-top: 18px; }
+  .guide main:global(.fg-page) :global(.fg-lhero-media) img { max-height: min(340px, 43svh); }
+  .guide main:global(.fg-page) :global(.fg-crumbs) + :global(.fg-hero), .guide main:global(.fg-page) :global(.fg-lhero) {
+    padding: 14px 0 28px !important;
+  }
+  .guide main:global(.fg-page) :global(.fg-crumbs) li[aria-current] { display: none; }
+  .guide main:global(.fg-page) :global(.fg-crumbs) li:nth-last-child(2) :global(.fg-crumb-sep) { display: none; }
+  .guide :global(.school-hero--photo) :global(.school-hero-grid), .guide :global(.spg-hero--photo) :global(.spg-hero-grid) {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+  }
+  .guide :global(.school-hero--photo) :global(.school-hero-grid) > div,
+  .guide :global(.spg-hero--photo) :global(.spg-hero-copy) { display: contents; }
+  .guide :global(.school-hero--photo) :global(.school-kicker), .guide :global(.spg-hero--photo) :global(.sp-crumb) { order: 1; margin: 0; }
+  .guide :global(.school-hero--photo) h1, .guide :global(.spg-hero--photo) h1 { order: 2; margin: 0 !important; }
+  .guide :global(.school-hero--photo) figure, .guide :global(.spg-hero--photo) figure { order: 3; width: 100%; margin: 0; }
+  .guide :global(.school-hero--photo) :global(.school-hero-frame), .guide :global(.spg-hero--photo) figure { max-height: min(340px, 43svh); }
+  .guide :global(.school-hero--photo) :global(.school-hero-sub), .guide :global(.spg-hero--photo) :global(.spg-hero-copy) > p:not(:global(.sp-crumb)) { order: 4; margin: 0; }
+  .guide :global(.school-hero--photo) :global(.school-hero-actions), .guide :global(.spg-hero--photo) :global(.sp-actions) { order: 5; margin: 4px 0 0; }
+}
+
+.guide :global(.spg-guide-link) {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  margin-bottom: 12px; color: var(--draft-ink); text-underline-offset: 4px;
+}
+.guide :global(.spg-jump) { scroll-margin-top: 20px; }
+@media (max-width: 760px) {
+  .guide :global(.spg-hero--photo) :global(.spg-guide-link) { order: 2; margin: 0; }
+}
+
+@media (min-width: 880px) {
+  .guide main:global(.fg-page) :global(.fg-hero) :global(.fg-shell):has(.jump) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
+    column-gap: clamp(36px, 6vw, 96px);
+    align-items: start;
+  }
+  .guide :global(.fg-hero) :global(.fg-shell):has(.jump) h1 { grid-column: 1; grid-row: 1 / 4; }
+  .guide :global(.fg-hero) :global(.fg-shell):has(.jump) > :is(p, details, div) { grid-column: 2; }
+  .guide main:global(.fg-page) :global(.fg-hero) :global(.fg-shell):has(.jump) > :global(.fg-sub) { margin-top: 8px; }
+  .guide :global(.fg-hero) .jump:first-of-type { margin-top: 4px; }
+  .guide :global(.fg-page):has(:global(.fg-topic)[id^="section-"]) :global(.fg-section--alt) :global(.fg-shell) { max-width: 76ch; }
+}

@@ -31,10 +31,11 @@ type Props = {
   aliases?: string[];
   tagline: string;
   contactHref: string;
+  spotsHref: string;
   photo: PagePhoto | null;
 };
 
-export default function SchoolHero({ school, aliases, tagline, contactHref, photo }: Props) {
+export default function SchoolHero({ school, aliases, tagline, contactHref, spotsHref, photo }: Props) {
   // The full name leads the H1; an acronym that is ambiguous on its own
   // ("USF" is also South Florida) follows as a secondary cue.
   const kicker = aliases?.length
@@ -46,10 +47,11 @@ export default function SchoolHero({ school, aliases, tagline, contactHref, phot
       <div className="school-shell school-hero-grid">
         <div>
           <p className="school-kicker">{kicker}</p>
-          <h1 className="school-hero-title">{school} Graduation Photographer</h1>
+          <h1 className="school-hero-title">{school} <span>Graduation Photographer</span></h1>
           <p className="school-hero-sub">{tagline}</p>
           <div className="school-hero-actions">
             <Link href={contactHref} className="school-link school-link--primary">Book your session</Link>
+            <Link href={spotsHref} className="school-link school-link--ghost">Campus photo spots</Link>
             <Link href="/pricing/grads" className="school-link school-link--ghost">See pricing</Link>
           </div>
         </div>

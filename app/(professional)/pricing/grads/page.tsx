@@ -2,8 +2,8 @@
 // GRAD PRICING PAGE  →  soloxsnaps.com/pricing/grads
 // ─────────────────────────────────────────────────────────────────────────────
 // WHAT'S ON THIS PAGE (top to bottom):
-//   1. Hero        — full-bleed dark photo header (like portfolio page)
-//   2. Info cards  — Booking / Session flow / Travel
+//   1. Header      — portrait, current rate, and session choices
+//   2. Details     — Booking / Session flow / Travel
 //   3. Package     — Graduation Package (text left, photo right)
 //   4. Package     — Group Grad Package (photo left, text right)
 //   5. CTA strip   — "Ready for grad photos?" at the bottom
@@ -13,9 +13,9 @@
 //   → --pricing-media-h-mobile  mobile photo height
 //   → --pricing-media-pos       which part of the photo shows (object-position)
 //
-// ALL SHARED STYLES live in app/(professional)/pricing/Pricing.module.css
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { BookingDetails, ServiceHeader } from "../ServiceHeader";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import type { CSSProperties } from "react";
@@ -23,7 +23,6 @@ import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { getPortfolioData, getSiteSettings } from "@/lib/professionalData";
 import { getGradPricingPhotos, PRICING_PHOTO_SIZES } from "@/lib/pricingPhotos";
-import { anim } from "@/lib/proStyles";
 import styles from "@/app/(professional)/pricing/Pricing.module.css";
 import GraduationRateEstimator from "@/app/components/GraduationRateEstimator";
 import ContextualTestimonials from "@/app/components/ContextualTestimonials";
@@ -84,24 +83,20 @@ const addOns = [
 const groupPricing = graduationGroupTiers().map((tier) => ({ people: tier.label, price: tier.ratePerPerson }));
 
 // ── INFO CARDS (Booking / Session flow / Travel) ─────────────────────────────
-// These are the three cards shown between the hero and the packages.
+// Details shown between the header and the packages.
 // To edit text: change heading or items strings.
-// delay controls the staggered animation (seconds). Keep increasing by ~0.12.
 const infoCards = [
   {
     heading: "Booking",
     items: getBookingPolicyItems(),
-    delay: 0.28,
   },
   {
     heading: "Session flow",
     items: [`${mini.durationMinutes}-minute mini or 1-hour session for one graduate.`, "Campus route planned around light.", "Groups book per person, with time to match."],
-    delay: 0.40,
   },
   {
     heading: "Travel",
     items: ["San Francisco locations are included.", "Locations outside San Francisco may include a travel fee based on distance."],
-    delay: 0.52,
   },
 ];
 
@@ -129,84 +124,22 @@ export default async function GradPricingPage() {
           { name: standard.label, price: standard.price, description: standard.durationLabel },
         ],
       })} />
-      {/* ── DARK PHOTO HERO ───────────────────────────────────────────────────
-           Full-bleed photo background with dark gradient overlay + grain texture.
-           Same vibe as the portfolio page hero.
-           packageImage (from Supabase) is used as the background.
-           Falls back to solid dark if no image.
 
-           TO CHANGE:
-             → Background photo: set pricing_grad_standard_image in Supabase site_settings
-             → Overlay darkness: adjust rgba values in .pricingHeroDark::before (Pricing.module.css)
-             → Hero height:      change clamp() in .pricingHeroDark (Pricing.module.css)
-             → Price shown:      the mini's price from the catalog, in the footer row below
-             → Chips:            edit the chip spans in the footer row
-             → Heading text:     edit the h1 below */}
-      <section
-        className={styles.pricingHeroDark}
-      >
-        {heroImage && (
-          <div className={styles.pricingHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto
-              src={heroImage}
-              alt=""
-              sizes={PRICING_PHOTO_SIZES.hero}
-              priority
-              quality={90}
-            />
-          </div>
-        )}
-        <div className={styles.pricingShell}>
-          {/* Small eyebrow label — change text here */}
-          <p className={styles.pricingKicker}>Graduation pricing</p>
-
-          {/* Big display heading — change text here */}
-          <h1 className={styles.pricingTitle}>
-            For grads who want the gallery to feel as big as the moment.
-          </h1>
-
-          {/* Subtext — change text here */}
-          <p className={styles.pricingCopy}>
-            Campus portraits with clean direction, efficient pacing, and enough room for personality, friend groups, and the little details.
-          </p>
-
-          {/* ── HERO FOOTER: price + chips + book button ────────────────────
-               Sits at the very bottom of the dark hero.
-               pricingHeroDivider = thin vertical line separator. */}
-          <div className={styles.pricingHeroDarkFooter}>
-            {/* Price block — the 30-minute mini is the entry price; the unit names its length */}
-            <div className={styles.pricingHeroPriceBlock}>
-              <span className={styles.pricingHeroPriceLabel}>from</span>
-              <span className={styles.pricingHeroPriceBig}>{formatCurrency(mini.price)}</span>
-              <span className={styles.pricingHeroPriceUnit}>/ {mini.durationMinutes}-min mini</span>
-            </div>
-
-            <span className={styles.pricingHeroDivider} aria-hidden="true" />
-
-            {/* Chips — edit or add/remove spans here */}
-            <div className={styles.pricingChipRow} style={{ marginTop: 0 }}>
-              <span className={styles.pricingChip}>{graduationPricing.standardMinimumImages}+ edited images</span>
-              <span className={styles.pricingChip}>Guided posing</span>
-              <span className={styles.pricingChip}>Up to {PRICING_CATALOG.standardTurnaroundDays / 7}-week turnaround</span>
-            </div>
-
-            {/* CTA button — links to the contact/booking page */}
-            <Link href="/contact" className={styles.pricingLink}>Book a Session</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── INFO CARDS (Booking / Session flow / Travel) ──────────────────────
-           Defined in the infoCards array above — edit that to change content.
-           style={anim.fadeUp(delay)} staggers each card's entrance animation. */}
-      <section className={`${styles.pricingShell} ${styles.pricingInfoGrid}`} aria-label="Booking details">
-        {infoCards.map(({ heading, items, delay }) => (
-          <div key={heading} className={styles.pricingInfoCard} style={anim.fadeUp(delay)}>
-            <h2>{heading}</h2>
-            {items.map((item) => <p key={item}>{item}</p>)}
-          </div>
-        ))}
-      </section>
+      <ServiceHeader
+        title="Graduation session pricing"
+        image={heroImage}
+        imageAlt={images.find((photo) => photo.image_url === heroImage)?.alt || "Graduation portrait by SoloXSnaps"}
+        description="Campus portraits with clean direction, efficient pacing, and enough room for personality, friend groups, and the little details."
+        price={mini.price}
+        priceDetail={`${mini.durationMinutes}-min mini`}
+        options={[
+          { href: "#individual", label: "Individual graduation portraits", detail: individualPackages.map((pkg) => `${pkg.kicker} ${formatCurrency(pkg.price)}`).join(" · ") },
+          { href: "#group", label: "Group graduation portraits", detail: "Rates per graduate, based on group size" },
+        ]}
+        bookingHref="/contact"
+        bookingLabel="Book a Session"
+      />
+      <BookingDetails items={infoCards} />
 
       {/* ── GRADUATION PACKAGE ────────────────────────────────────────────────
            Text on the left, photo on the right.
@@ -214,7 +147,7 @@ export default async function GradPricingPage() {
            To change the prices: edit graduation.packages in lib/pricingCatalog.ts.
            packageImage comes from Supabase (see image logic above). */}
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`}>
-        <div className={styles.pricingPackageContent}>
+        <div id="individual" className={styles.pricingPackageContent}>
           <p className={styles.pricingKicker}>Individual sessions</p>
           <h2>Graduation Packages</h2>
           <p className={styles.pricingCopy}>
@@ -291,7 +224,7 @@ export default async function GradPricingPage() {
           </div>
         )}
 
-        <div className={styles.pricingPackageContent}>
+        <div id="group" className={styles.pricingPackageContent}>
           <p className={styles.pricingKicker}>Group sessions</p>
           <h2>Group Grad Package</h2>
           <p className={styles.pricingCopy}>

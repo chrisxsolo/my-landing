@@ -2,8 +2,8 @@
 // FAMILY PRICING PAGE  →  soloxsnaps.com/pricing/families
 // ─────────────────────────────────────────────────────────────────────────────
 // WHAT'S ON THIS PAGE (top to bottom):
-//   1. Hero        — full-bleed dark photo header (same vibe as portfolio + grad pricing)
-//   2. Info cards  — Booking / Session flow / Travel
+//   1. Header      — portrait, current rate, and session choices
+//   2. Details     — Booking / Session flow / Travel
 //   3. Package     — Family Session (text left, photo right)
 //   4. Package     — Extended Family Session (photo left, text right)
 //   5. CTA strip   — "Ready for family photos?" at the bottom
@@ -12,9 +12,9 @@
 //   → --pricing-media-h         desktop photo height
 //   → --pricing-media-h-mobile  mobile photo height
 //
-// ALL SHARED STYLES live in app/(professional)/pricing/Pricing.module.css
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { BookingDetails, ServiceHeader } from "../ServiceHeader";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -22,7 +22,6 @@ import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { getPortfolioData, getSiteSettings } from "@/lib/professionalData";
 import type { CSSProperties } from "react";
 import { getFamilyPricingPhotos, PRICING_PHOTO_SIZES } from "@/lib/pricingPhotos";
-import { anim } from "@/lib/proStyles";
 import styles from "@/app/(professional)/pricing/Pricing.module.css";
 import { formatCurrency } from "@/lib/pricing";
 import { PRICING_CATALOG, getBookingPolicyItems } from "@/lib/pricingCatalog";
@@ -61,24 +60,20 @@ const addOns = [
 ];
 
 // ── INFO CARDS (Booking / Session flow / Travel) ─────────────────────────────
-// The three cards shown between the hero and the packages.
+// Booking details shown between the header and the packages.
 // To edit: change heading or items strings.
-// delay controls the staggered animation (seconds).
 const infoCards = [
   {
     heading: "Booking",
     items: getBookingPolicyItems(),
-    delay: 0.28,
   },
   {
     heading: "Session flow",
     items: ["Session length depends on the package.", "Kids get time to warm up.", "Location and timing are planned before shoot day."],
-    delay: 0.40,
   },
   {
     heading: "Travel",
     items: ["San Francisco locations are included.", "Locations outside San Francisco may include a travel fee based on distance."],
-    delay: 0.52,
   },
 ];
 
@@ -106,82 +101,21 @@ export default async function FamilyPricingPage() {
         })),
       })} />
 
-      {/* ── DARK PHOTO HERO ───────────────────────────────────────────────────
-           Full-bleed photo background with dark gradient overlay + grain texture.
-           Same vibe as the portfolio page and grad pricing hero.
-           sessionImage (from Supabase) is used as the background.
-           Falls back to solid dark if no image.
-
-           TO CHANGE:
-             → Background photo: set pricing_family_session_image in Supabase site_settings
-             → Overlay darkness: adjust rgba values in .pricing-hero-dark::before (proStyles.ts)
-             → Hero height:      change clamp() in .pricing-hero-dark (proStyles.ts)
-             → Starting price:   find "$350" in the footer row below
-             → Chips:            edit the pricing-chip spans in the footer row
-             → Heading text:     edit the h1 below */}
-      <section
-        className={styles.pricingHeroDark}
-      >
-        {heroImage && (
-          <div className={styles.pricingHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto
-              src={heroImage}
-              alt=""
-              sizes={PRICING_PHOTO_SIZES.hero}
-              priority
-              quality={90}
-            />
-          </div>
-        )}
-        <div className={styles.pricingShell}>
-          {/* Small eyebrow label — change text here */}
-          <p className={styles.pricingKicker}>Family pricing</p>
-
-          {/* Big display heading — change text here */}
-          <h1 className={styles.pricingTitle}>
-            Clean family photos without turning the day into a production.
-          </h1>
-
-          {/* Subtext — change text here */}
-          <p className={styles.pricingCopy}>
-            Relaxed sessions with enough structure for kids, grandparents, and everyone who says they feel awkward in photos.
-          </p>
-
-          {/* ── HERO FOOTER: price + chips + book button ────────────────────
-               Sits at the very bottom of the dark hero.
-               To remove divider: delete the span.pricing-hero-divider. */}
-          <div className={styles.pricingHeroDarkFooter}>
-            {/* Starting price — change "$350" and label here */}
-            <div className={styles.pricingHeroPriceBlock}>
-              <span className={styles.pricingHeroPriceLabel}>starting from</span>
-              <span className={styles.pricingHeroPriceBig}>{formatCurrency(familyPricing.packages.standard.price)}</span>
-            </div>
-
-            <span className={styles.pricingHeroDivider} aria-hidden="true" />
-
-            {/* Chips — edit or add/remove spans here */}
-            <div className={styles.pricingChipRow} style={{ marginTop: 0 }}>
-              <span className={styles.pricingChip}>Guided session</span>
-              <span className={styles.pricingChip}>Bay Area locations</span>
-              <span className={styles.pricingChip}>Family-friendly pacing</span>
-            </div>
-
-            {/* CTA button — links to the contact/booking page */}
-            <Link href="/contact" className={styles.pricingLink}>Book a Session</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── INFO CARDS (Booking / Session flow / Travel) ──────────────────────
-           Defined in the infoCards array above — edit that to change content. */}
-      <section className={`${styles.pricingShell} ${styles.pricingInfoGrid}`} aria-label="Booking details">
-        {infoCards.map(({ heading, items, delay }) => (
-          <div key={heading} className={styles.pricingInfoCard} style={anim.fadeUp(delay)}>
-            <h2>{heading}</h2>
-            {items.map((item) => <p key={item}>{item}</p>)}
-          </div>
-        ))}
-      </section>
+      <ServiceHeader
+        title="Family session pricing"
+        image={heroImage}
+        imageAlt={images.find((photo) => photo.image_url === heroImage)?.alt || "Family portrait by SoloXSnaps"}
+        description="Relaxed sessions with enough structure for kids, grandparents, and everyone who says they feel awkward in photos."
+        price={familyPricing.packages.standard.price}
+        priceDetail={`Up to ${familyPricing.packages.standard.durationMinutes} minutes`}
+        options={Object.entries(familyPricing.packages).map(([key, pkg]) => ({
+          href: `#${key}`, label: pkg.label,
+          detail: `${formatCurrency(pkg.price)} · Up to ${pkg.durationMinutes} minutes · ${pkg.minimumImages}+ edited images`,
+        }))}
+        bookingHref="/contact"
+        bookingLabel="Book a Session"
+      />
+      <BookingDetails items={infoCards} />
 
       {/* ── FAMILY SESSION PACKAGE ────────────────────────────────────────────
            Text on the left, photo on the right.
@@ -189,7 +123,7 @@ export default async function FamilyPricingPage() {
            To change the price: find "$350" and update.
            sessionImage comes from Supabase (see image logic above). */}
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`}>
-        <div className={styles.pricingPackageContent}>
+        <div id="standard" className={styles.pricingPackageContent}>
           <p className={styles.pricingKicker}>Quick and clean</p>
           <h2>Family Session</h2>
           <p className={styles.pricingCopy}>
@@ -259,7 +193,7 @@ export default async function FamilyPricingPage() {
           </div>
         )}
 
-        <div className={styles.pricingPackageContent}>
+        <div id="extended" className={styles.pricingPackageContent}>
           <p className={styles.pricingKicker}>More breathing room</p>
           <h2>Extended Family Session</h2>
           <p className={styles.pricingCopy}>

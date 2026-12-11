@@ -51,8 +51,7 @@ export default function HowToPrepareContent({ tips: tipsFromDb }: { tips: PrepTi
         </div>
         <div className="gg-shell" style={{ position: "relative", zIndex: 1 }}>
           <p className="gg-kicker gg-afu1"><span className="gg-kicker-dot gg-dot" /> 03 — How to Prepare</p>
-          <h1 className="gg-h1 gg-afu2">Show up</h1>
-          <p className="gg-h1-script gg-afu3"><span className="gg-h1-accent">ready.</span><span className="gg-cursor gg-blink" /></p>
+          <h1 className="gg-h1">Show up <em>ready.</em></h1>
           <p className="gg-sub gg-afu4">The difference between a good session and a great one usually comes down to preparation. Here&rsquo;s everything you need to know before shoot day — broken down by category.</p>
         </div>
       </section>

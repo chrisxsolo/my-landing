@@ -50,8 +50,7 @@ export default function WhatToWearContent({ outfits: outfitsFromDb }: { outfits:
         </div>
         <div className="gg-shell" style={{ position: "relative", zIndex: 1 }}>
           <p className="gg-kicker gg-afu1"><span className="gg-kicker-dot gg-dot" /> 02 — What to Wear</p>
-          <h1 className="gg-h1 gg-afu2">Outfits that</h1>
-          <p className="gg-h1-script gg-afu3"><span className="gg-h1-accent">photograph.</span><span className="gg-cursor gg-blink" /></p>
+          <h1 className="gg-h1">Outfits that <em>photograph.</em></h1>
           <p className="gg-sub gg-afu4">What looks great in a mirror and what looks great on camera are often different things. Here&rsquo;s exactly what works — broken down by category.</p>
         </div>
       </section>

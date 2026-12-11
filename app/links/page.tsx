@@ -33,16 +33,6 @@ const PROFILE = {
   instagram: "https://www.instagram.com/soloxsnaps",
 };
 
-const HERO = {
-  eyebrow: "Bay Area graduation + portrait photos",
-  // Rendered as one sentence; the last word is set in the accent style.
-  headlineLead: "Warm, natural photos that still feel like",
-  headlineAccent: "you.",
-  subcopy:
-    "Start with the link that fits where you're at right now — booking, pricing, availability, or prep.",
-  trust: ["Bay Area based", "Calm posing help", "Fast replies"],
-};
-
 // ─────────────────────────────────────────────────────────────────────────────
 // DRAFT LINKS — shown until Supabase table has data
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,27 +94,15 @@ const LINKS_THEME = {
   "--shadow-lg": C.shadowWarmLg,
 } as CSSProperties;
 
-const step = (i: number) => ({ "--i": i }) as CSSProperties;
+
 
 function Hero() {
   return (
-    <>
-      <div className={styles.hero}>
-        <OptimizedPhoto
-          src={PROFILE.photo}
-          alt={ABOUT_PORTRAIT_ALT}
-          sizes="(max-width: 448px) 100vw, 448px"
-          priority
-          objectPosition="50% 44%"
-        />
-        <p className={styles.heroPill}>
-          <span className={styles.pulseDot} />
-          {HERO.eyebrow}
-        </p>
+    <header className={styles.profile}>
+      <div className={styles.profilePhoto}>
+        <OptimizedPhoto src={PROFILE.photo} alt={ABOUT_PORTRAIT_ALT} sizes="100px" priority objectPosition="50% 40%" />
       </div>
-
-      <div className={`${styles.identity} ${styles.rise}`} style={step(1)}>
-        <div className="min-w-0">
+      <div className="min-w-0">
           <h1 className={styles.handle}>{PROFILE.name}</h1>
           <p className={styles.bio}>{PROFILE.bio}</p>
         </div>
@@ -137,22 +115,7 @@ function Hero() {
         >
           <LinkIcon name="instagram" size={20} />
         </a>
-      </div>
-
-      <h2 className={styles.headline}>
-        {HERO.headlineLead}{" "}
-        <span className={styles.accent}>
-          {HERO.headlineAccent}
-          <svg className={styles.squiggle} viewBox="0 0 76 10" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M2 6c12-5 24 4 36 0s24-5 36 0" pathLength={1} />
-          </svg>
-        </span>
-      </h2>
-      <p className={`${styles.subcopy} ${styles.rise}`} style={step(4)}>{HERO.subcopy}</p>
-      <ul className={`${styles.trust} ${styles.rise}`} style={step(5)}>
-        {HERO.trust.map((item) => <li key={item}>{item}</li>)}
-      </ul>
-    </>
+    </header>
   );
 }
 
@@ -168,13 +131,6 @@ function cardVariant(index: number, total: number): LinkCardVariant {
 function Closing() {
   return (
     <>
-      <div className={styles.note}>
-        <p className={styles.eyebrow}>Quick note</p>
-        <p className={styles.noteText}>
-          If you’re not sure where to begin, start with <strong>Book a Photoshoot</strong> for the fastest path, or <strong>Graduation Guide</strong> if you want to feel more prepared first.
-        </p>
-      </div>
-
       <a href={PROFILE.instagram} target="_blank" rel="noopener noreferrer" className={styles.follow}>
         <LinkIcon name="instagram" size={18} />
         Follow on Instagram

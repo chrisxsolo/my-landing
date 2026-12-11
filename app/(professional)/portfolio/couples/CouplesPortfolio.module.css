@@ -7,30 +7,6 @@
   color: var(--cp-ink);
 }
 
-/* ── Hero overrides (title sized for a 4-word headline) ─────────────────── */
-.heroTitle {
-  margin: 0 0 18px;
-  max-width: 14ch;
-  color: var(--cp-white);
-  font-family: var(--font-dm-sans), sans-serif;
-  font-size: clamp(2.6rem, 7vw, 5.6rem);
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
-}
-.heroText {
-  max-width: 520px;
-  margin: 0 0 28px;
-  color: var(--cp-white-82);
-  font-size: clamp(15px, 1.6vw, 18px);
-  line-height: 1.6;
-}
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
 .btnPrimary,
 .btnGhost,
 .btnOutline {
@@ -73,12 +49,12 @@
 
 /* ── Shared section shell ──────────────────────────────────────────────── */
 .section {
-  width: min(1320px, calc(100% - 32px));
+  width: min(1280px, calc(100% - 40px));
   margin: 0 auto;
   padding: clamp(48px, 7vw, 88px) 0;
 }
 .intro {
-  width: min(1320px, calc(100% - 32px));
+  width: min(1280px, calc(100% - 40px));
   margin: 0 auto;
   padding: clamp(36px, 6vw, 64px) 0 clamp(20px, 3vw, 32px);
 }
@@ -153,7 +129,7 @@
 
 /* ── Gallery (masonry) ─────────────────────────────────────────────────── */
 .galleryWrap {
-  width: min(1320px, calc(100% - 16px));
+  width: min(1280px, calc(100% - 40px));
   margin: 0 auto;
   padding-bottom: clamp(40px, 6vw, 72px);
 }
@@ -163,9 +139,10 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px 16px;
-  width: min(1320px, calc(100% - 16px));
+  width: min(1280px, calc(100% - 40px));
   margin: 0 auto 16px;
-  padding: 0 8px;
+  border-top: 1px solid var(--draft-line);
+  padding-top: 22px;
 }
 .galleryCount {
   color: var(--cp-muted);
@@ -320,9 +297,9 @@
   width: min(1100px, calc(100% - 32px));
   margin: 0 auto clamp(48px, 7vw, 88px);
   padding: clamp(32px, 5vw, 56px);
-  border-radius: 28px;
-  background: var(--cp-ink);
-  color: var(--cp-white);
+  border-block: 1px solid var(--draft-line);
+  background: var(--draft-paper);
+  color: var(--draft-ink);
   text-align: center;
 }
 .ctaHeading {
@@ -335,7 +312,7 @@
 .ctaText {
   max-width: 620px;
   margin: 0 auto 24px;
-  color: var(--cp-white-82);
+  color: var(--draft-copy);
   font-size: 16px;
   line-height: 1.7;
 }
@@ -347,9 +324,9 @@
 }
 .ctaNote {
   margin: 18px 0 0;
-  color: var(--cp-white-82);
+  color: var(--draft-copy);
   font-size: 14px;
 }
 .ctaNote a {
-  color: var(--cp-white);
+  color: var(--draft-ink);
 }

@@ -5,11 +5,13 @@
 
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
+import OptimizedPhoto from "@/app/components/OptimizedPhoto";
+import GuideJumpLinks from "@/app/components/GuideJumpLinks";
 import Link from "next/link";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { PORTRAIT_GUIDE_CSS } from "@/lib/portraitGuide/styles";
 import { locationDisplayName } from "@/lib/portraitGuide/types";
-import { getPortraitLocationListing } from "@/lib/locations/guideListings";
+import { getIllustratedPortraitLocations } from "./illustratedLocations";
 
 const SITE_URL = "https://www.soloxsnaps.com";
 const PATH = "/portrait-guide/locations";
@@ -37,7 +39,7 @@ export const metadata: Metadata = buildPageMetadata({
 export const revalidate = 3600;
 
 export default async function PortraitLocationsHubPage() {
-  const locations = await getPortraitLocationListing();
+  const locations = await getIllustratedPortraitLocations();
 
   const breadcrumbLd = buildBreadcrumbJsonLd([
     { name: "Home", path: "/" },
@@ -84,6 +86,10 @@ export default async function PortraitLocationsHubPage() {
         <div className="fg-shell" style={{ position: "relative", zIndex: 1 }}>
           <p className="fg-kicker fg-afu1"><span className="fg-kicker-dot fg-dot" /> Portrait Photo Locations</p>
           <h1 className="fg-h1 fg-afu2">Best Portrait Photo Locations in San Francisco</h1>
+          <GuideJumpLinks
+            label="Choose a location"
+            links={locations.map((location) => ({ title: locationDisplayName(location), href: location.canonicalPath }))}
+          />
           <p className="fg-sub fg-afu3">
             The right spot depends on you — the mood you want, nature versus architecture versus
             city color, how much privacy you&rsquo;d like, and the time of day. The best location
@@ -105,9 +111,11 @@ export default async function PortraitLocationsHubPage() {
           <div className="fg-locs">
             {locations.map((loc) => (
               <Link key={loc.slug} href={loc.canonicalPath} className="fg-loc" data-reveal data-delay="1">
-                <div className="fg-loc-media">
-                  <div className="fg-loc-ph"><span aria-hidden="true">🙋</span><p>Photos coming soon</p></div>
-                </div>
+                {loc.cover && (
+                  <div className="fg-loc-media">
+                    <OptimizedPhoto src={loc.cover.image_url} alt={loc.cover.alt_text || loc.heroAlt} sizes="(max-width: 760px) 90vw, 360px" quality={75} />
+                  </div>
+                )}
                 <div className="fg-loc-body">
                   <span className="fg-loc-region">{loc.region}</span>
                   <h2 className="fg-loc-title">{locationDisplayName(loc)}</h2>

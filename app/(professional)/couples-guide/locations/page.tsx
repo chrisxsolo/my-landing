@@ -7,6 +7,7 @@
 import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
+import GuideJumpLinks from "@/app/components/GuideJumpLinks";
 import Link from "next/link";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { COUPLES_GUIDE_CSS } from "@/lib/couplesGuide/styles";
@@ -96,6 +97,10 @@ export default async function CouplesLocationsHubPage() {
         <div className="fg-shell" style={{ position: "relative", zIndex: 1 }}>
           <p className="fg-kicker fg-afu1"><span className="fg-kicker-dot fg-dot" /> Couples Photo Locations</p>
           <h1 className="fg-h1 fg-afu2">Best Couples Photo Locations in San Francisco</h1>
+          <GuideJumpLinks
+            label="Choose a location"
+            links={locations.map((location) => ({ title: locationDisplayName(location), href: location.canonicalPath }))}
+          />
           <p className="fg-sub fg-afu3">
             Every location on this page is somewhere I&rsquo;ve photographed a couples session, so
             the photos and the advice come from real shoots. The right spot depends on the two of

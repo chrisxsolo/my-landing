@@ -2,17 +2,17 @@
 // ELOPEMENT PRICING PAGE  →  soloxsnaps.com/pricing/elopements
 // ─────────────────────────────────────────────────────────────────────────────
 // Same structure as the family and event rates pages:
-//   1. Hero        — full-bleed dark photo header
-//   2. Info cards  — Booking / Ceremony coverage / Travel
+//   1. Header      — portrait, current rate, and session choices
+//   2. Details     — Booking / Ceremony coverage / Travel
 //   3. Package     — Elopement & Courthouse Ceremony (text left, photo right)
 //   4. CTA strip
 //
 // Coverage is advertised as the catalog's 2-hour base (durationMinutes);
 // longer coverage is a custom quote and a second location stays inside it.
 //
-// ALL SHARED STYLES live in app/(professional)/pricing/Pricing.module.css
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { BookingDetails, ServiceHeader } from "../ServiceHeader";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import type { CSSProperties } from "react";
@@ -20,7 +20,6 @@ import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { getPortfolioData, getSiteSettings } from "@/lib/professionalData";
 import { getElopementPricingPhotos, PRICING_PHOTO_SIZES } from "@/lib/pricingPhotos";
-import { anim } from "@/lib/proStyles";
 import styles from "@/app/(professional)/pricing/Pricing.module.css";
 import { formatCurrency } from "@/lib/pricing";
 import { PRICING_CATALOG, getBookingPolicyItems } from "@/lib/pricingCatalog";
@@ -71,7 +70,7 @@ const included = [
 ];
 
 const infoCards = [
-  { heading: "Booking", items: getBookingPolicyItems(), delay: 0.28 },
+  { heading: "Booking", items: getBookingPolicyItems(), },
   {
     heading: "Ceremony coverage",
     items: [
@@ -80,7 +79,6 @@ const infoCards = [
       "Family and small-group photos afterward.",
       "Longer coverage is quoted individually.",
     ],
-    delay: 0.40,
   },
   {
     heading: "Travel",
@@ -88,7 +86,6 @@ const infoCards = [
       "San Francisco locations are included.",
       "Locations outside San Francisco are calculated separately, based on round-trip distance and any bridge toll.",
     ],
-    delay: 0.52,
   },
 ];
 
@@ -107,63 +104,20 @@ export default async function ElopementPricingPage() {
         offers: [{ name: `Elopement coverage, starting at`, price: elopementPricing.startingPrice, description: elopementPricing.durationLabel }],
       })} />
 
-      <section className={styles.pricingHeroDark}>
-        {heroImage && (
-          <div className={styles.pricingHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto
-              src={heroImage}
-              alt=""
-              sizes={PRICING_PHOTO_SIZES.hero}
-              priority
-              quality={90}
-              // The shared hero crop sits at 25%, which is sky on a tall
-              // portrait. Lower it so the couple is in frame above the overlay.
-              objectPosition="center 38%"
-            />
-          </div>
-        )}
-        <div className={styles.pricingShell}>
-          <p className={styles.pricingKicker}>Elopement photography</p>
-          <h1 className={styles.pricingTitle}>
-            Courthouse ceremonies and intimate weddings.
-          </h1>
-          <p className={styles.pricingCopy}>
-            Capture the moments that matter most during your intimate wedding celebration. Whether you&rsquo;re
-            exchanging vows at a courthouse or celebrating with a small group of loved ones, this package focuses
-            on documenting your ceremony, genuine emotions, and beautiful portraits afterward.
-          </p>
-
-          <div className={styles.pricingHeroDarkFooter}>
-            <div className={styles.pricingHeroPriceBlock}>
-              <span className={styles.pricingHeroPriceLabel}>starting at</span>
-              <span className={styles.pricingHeroPriceBig}>{formatCurrency(elopementPricing.startingPrice)}</span>
-            </div>
-
-            <span className={styles.pricingHeroDivider} aria-hidden="true" />
-
-            <div className={styles.pricingChipRow} style={{ marginTop: 0 }}>
-              <span className={styles.pricingChip}>{COVERAGE_LABEL} of coverage</span>
-              <span className={styles.pricingChip}>{elopementPricing.minimumImages}+ edited images</span>
-              <span className={styles.pricingChip}>{PRICING_CATALOG.standardTurnaroundDays / 7}-week turnaround</span>
-            </div>
-
-            <Link href="/contact" className={styles.pricingLink}>Send an Elopement Inquiry</Link>
-          </div>
-          <p className={styles.pricingHeroFineprint}>
-            Starting at {formatCurrency(elopementPricing.startingPrice)} for {elopementPricing.durationLabel}. Longer
-            coverage is quoted individually.
-          </p>
-        </div>
-      </section>
-
-      <section className={`${styles.pricingShell} ${styles.pricingInfoGrid}`} aria-label="Booking details">
-        {infoCards.map(({ heading, items, delay }) => (
-          <div key={heading} className={styles.pricingInfoCard} style={anim.fadeUp(delay)}>
-            <h2>{heading}</h2>
-            {items.map((item) => <p key={item}>{item}</p>)}
-          </div>
-        ))}
-      </section>
+      <ServiceHeader
+        title="Elopement photography pricing"
+        image={heroImage}
+        imageAlt={images.find((photo) => photo.image_url === heroImage)?.alt || "Elopement photograph by SoloXSnaps"}
+        description="Courthouse ceremonies and intimate weddings, with coverage of the ceremony, portraits of the two of you, and photos with immediate family."
+        price={elopementPricing.startingPrice}
+        priceDetail={elopementPricing.durationLabel}
+        options={[
+          { href: "#ceremony", label: "Elopement and courthouse coverage", detail: `${elopementPricing.minimumImages}+ edited images · Longer coverage is quoted individually` },
+        ]}
+        bookingHref="/contact"
+        bookingLabel="Send an Elopement Inquiry"
+      />
+      <BookingDetails items={infoCards} />
 
       {/* One column until there is an elopement photograph to put beside the
           package, so the layout never reserves space for a missing image. */}
@@ -171,7 +125,7 @@ export default async function ElopementPricingPage() {
         className={`${styles.pricingShell} ${styles.pricingPackage}`}
         style={packageImage ? undefined : { gridTemplateColumns: "minmax(0, 1fr)" }}
       >
-        <div className={styles.pricingPackageContent}>
+        <div id="ceremony" className={styles.pricingPackageContent}>
           <p className={styles.pricingKicker}>Ceremony and portraits</p>
           <h2>Elopement &amp; Courthouse Ceremony Photography</h2>
           <p className={styles.pricingCopy}>

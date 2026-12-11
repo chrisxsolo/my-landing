@@ -8,7 +8,7 @@ import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import PortraitGuideContent from "./PortraitGuideContent";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { getPortfolioData } from "@/lib/professionalData";
-import { getPortraitLocationListing } from "@/lib/locations/guideListings";
+import { getIllustratedPortraitLocations } from "./locations/illustratedLocations";
 import { businessRef, personRef } from "@/lib/seo/schema";
 
 // Cached/ISR: refreshed hourly, or immediately on admin content saves
@@ -50,7 +50,7 @@ export default async function PortraitGuidePage() {
     .slice(0, 6)
     .map((img) => ({ image_url: img.image_url, alt: img.alt }));
 
-  const locations = await getPortraitLocationListing();
+  const locations = await getIllustratedPortraitLocations();
 
   const articleLd = {
     "@context": "https://schema.org",

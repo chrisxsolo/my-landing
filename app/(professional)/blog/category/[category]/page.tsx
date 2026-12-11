@@ -5,16 +5,16 @@
 // While a category has no posts yet it renders a tasteful empty state and is
 // noindex (excluded from the sitemap too); it becomes indexable once posts exist.
 
-import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import OptimizedPhoto from "@/app/components/OptimizedPhoto";
+import { PostCard } from "../../BlogPostCards";
+import { toIndexPost } from "../../toIndexPost";
 import { buildBreadcrumbJsonLd } from "@/lib/breadcrumbs";
 import { getJournalPostsForCategory } from "@/lib/blog/categoryPosts";
 import { getBlogCategory, getBlogCategorySlugs } from "@/lib/blogCategories";
-import { FAMILY_GUIDE_CSS } from "@/lib/familyGuide/styles";
+import { BLOG_INDEX_CSS } from "../../blogIndexStyles";
 
 export const revalidate = 3600;
 export const dynamicParams = false;
@@ -42,10 +42,6 @@ export async function generateMetadata({
   });
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-}
-
 export default async function BlogCategoryPage({
   params,
 }: {
@@ -64,70 +60,32 @@ export default async function BlogCategoryPage({
   ]);
 
   return (
-    <main className="fg-page">
-      <style>{FAMILY_GUIDE_CSS}</style>
+    <main className="blog-page">
+      <style>{BLOG_INDEX_CSS}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
 
-      <nav className="fg-crumbs fg-shell" aria-label="Breadcrumb">
-        <ol>
-          <li><Link href="/">Home</Link><span className="fg-crumb-sep" aria-hidden="true">/</span></li>
-          <li><Link href="/blog">Blog</Link><span className="fg-crumb-sep" aria-hidden="true">/</span></li>
-          <li aria-current="page">{cat.title}</li>
-        </ol>
-      </nav>
-
-      <section className="fg-hero" style={{ paddingTop: 28 }}>
-        <div className="fg-shell" style={{ position: "relative", zIndex: 1 }}>
-          <p className="fg-kicker"><span className="fg-kicker-dot" /> Journal</p>
-          <h1 className="fg-h1">{cat.title}</h1>
-          <p className="fg-sub">{cat.intro}</p>
-          {cat.guide && (
-            <div className="fg-actions">
-              <Link href={cat.guide.href} className="fg-btn fg-btn--primary">{cat.guide.label} →</Link>
-              <Link href={cat.guide.locationsHref} className="fg-btn fg-btn--ghost">{cat.guide.locationsLabel}</Link>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="fg-section">
-        <div className="fg-shell--wide">
-          {posts.length > 0 ? (
-            <div className="fg-locs">
-              {posts.map((post) => (
-                <Link key={post.id} href={`/blog/${post.slug}`} className="fg-loc" data-reveal data-delay="1">
-                  <div className="fg-loc-media">
-                    {post.cover_image_url ? (
-                      <OptimizedPhoto src={post.cover_image_url} alt={post.cover_image_alt || post.title} sizes={PUBLIC_PHOTO_SIZES.locationCard} />
-                    ) : (
-                      <div className="fg-loc-ph"><span aria-hidden="true">📓</span><p>SoloXSnaps</p></div>
-                    )}
-                  </div>
-                  <div className="fg-loc-body">
-                    <p className="fg-loc-area">{formatDate(post.published_at)}</p>
-                    <h2 className="fg-loc-title">{post.title}</h2>
-                    {post.meta_description && <p className="fg-loc-desc">{post.meta_description}</p>}
-                    <span className="fg-loc-link">Read the story →</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="fg-empty" data-reveal>
-              <p style={{ fontSize: 34, margin: "0 0 10px" }} aria-hidden="true">📓</p>
-              <p style={{ fontWeight: 760, color: "var(--ink)", marginBottom: 6 }}>
-                {cat.guide?.emptyState ?? "Journal posts are on the way."}
-              </p>
-              {cat.guide && (
-                <p style={{ color: "var(--ink-muted)" }}>
-                  In the meantime, explore the{" "}
-                  <Link href={cat.guide.href} className="fg-inline-link">{cat.guide.label.toLowerCase()}</Link>.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+      <div className="blog-shell">
+        <nav className="journal-crumbs" aria-label="Breadcrumb">
+          <Link href="/">Home</Link><span aria-hidden="true">/</span>
+          <Link href="/blog">Journal</Link><span aria-hidden="true">/</span>
+          <span aria-current="page">{cat.title}</span>
+        </nav>
+        <header className="journal-heading journal-archive-heading">
+          <h1>{cat.title}</h1>
+          <p>{cat.intro}</p>
+        </header>
+        {posts.length > 0 ? (
+          <div className="blog-grid journal-archive-grid">
+            {posts.map((post, i) => <PostCard key={post.id} post={toIndexPost(post)} priority={i === 0} />)}
+          </div>
+        ) : (
+          <p className="blog-empty">{cat.guide?.emptyState ?? "Journal posts are on the way."}</p>
+        )}
+        {cat.guide && <nav className="journal-related" aria-label="Related guides">
+          <Link href={cat.guide.href}>{cat.guide.label} →</Link>
+          <Link href={cat.guide.locationsHref}>{cat.guide.locationsLabel} →</Link>
+        </nav>}
+      </div>
     </main>
   );
 }

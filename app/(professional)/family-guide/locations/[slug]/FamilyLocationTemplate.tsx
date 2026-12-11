@@ -97,7 +97,7 @@ export default function FamilyLocationTemplate({
 
           {hero && (
             <div className="fg-lhero-media">
-              <OptimizedPhoto src={hero.image_url} alt={hero.alt_text || data.heroAlt} sizes="(max-width: 960px) 92vw, 960px" priority quality={85} />
+              <OptimizedPhoto src={hero.image_url} alt={hero.alt_text || data.heroAlt} sizes="(max-width: 760px) 90vw, (max-width: 1200px) 42vw, 490px" priority quality={85} />
             </div>
           )}
 

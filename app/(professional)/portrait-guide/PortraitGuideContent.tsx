@@ -5,11 +5,12 @@
 // OptimizedPhoto; the gallery shows a neutral placeholder until Chris adds work.
 // Reuses the family guide's fg-* design system for native visual consistency.
 
+import GuideHubHeader from "@/app/components/GuideHubHeader";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
-import { PORTRAIT_GUIDE_CSS, PORTRAIT_MARQUEE } from "@/lib/portraitGuide/styles";
+import { PORTRAIT_GUIDE_CSS } from "@/lib/portraitGuide/styles";
 import { locationDisplayName } from "@/lib/portraitGuide/types";
-import type { PortraitLocationSummary } from "@/lib/portraitGuide/types";
+import type { IllustratedPortraitLocation } from "./locations/illustratedLocations";
 import { SUPPORTING_TOPICS } from "@/lib/portraitGuide/supporting";
 import PortraitJournalStrip from "./PortraitJournalStrip";
 
@@ -27,14 +28,14 @@ type HubImage = { image_url: string; alt: string };
 
 // Guide cards — each routes to a dedicated, indexable page (no anchor-only nav).
 const cards = [
-  { href: "/portrait-guide/locations", title: "Portrait Photo Locations", desc: "Natural, urban, and iconic San Francisco spots, with the best fit, light, and access for each.", emoji: "📍" },
-  { href: "/portrait-guide/what-to-wear", title: "What to Wear", desc: "Solid colors, texture, and layers that photograph well — plus branding-session outfits.", emoji: "👔" },
-  { href: "/portrait-guide/how-to-prepare", title: "How to Prepare", desc: "Choose a mood, plan for the weather, and show up relaxed — I guide the rest.", emoji: "✅" },
-  { href: "/portrait-guide/what-to-expect", title: "What to Expect", desc: "From inquiry to gallery delivery — the guided, relaxed way a session actually flows.", emoji: "🧭" },
-  { href: "/portrait-guide/best-time-for-portraits", title: "Best Time for Portraits", desc: "Golden hour, open shade at midday, fog, and balancing light with privacy.", emoji: "🌅" },
-  { href: "/portrait-guide/faq", title: "Portrait Session FAQ", desc: "Booking, posing nerves, outfits, branding photos, and delivery — answered.", emoji: "❓" },
-  { href: "/blog/category/portrait-photography", title: "Portrait Photography Journal", desc: "Notes, location guides, and session tips for Bay Area portraits.", emoji: "📓" },
-  { href: PORTRAIT_CONTACT, title: "Book a Portrait Session", desc: "Send your date, what the photos are for, and a location idea — I reply with next steps.", emoji: "📅" },
+  { href: "/portrait-guide/locations", title: "Portrait Photo Locations", desc: "Natural, urban, and iconic San Francisco spots, with the best fit, light, and access for each." },
+  { href: "/portrait-guide/what-to-wear", title: "What to Wear", desc: "Solid colors, texture, and layers that photograph well — plus branding-session outfits." },
+  { href: "/portrait-guide/how-to-prepare", title: "How to Prepare", desc: "Choose a mood, plan for the weather, and show up relaxed — I guide the rest." },
+  { href: "/portrait-guide/what-to-expect", title: "What to Expect", desc: "From inquiry to gallery delivery — the guided, relaxed way a session actually flows." },
+  { href: "/portrait-guide/best-time-for-portraits", title: "Best Time for Portraits", desc: "Golden hour, open shade at midday, fog, and balancing light with privacy." },
+  { href: "/portrait-guide/faq", title: "Portrait Session FAQ", desc: "Booking, posing nerves, outfits, branding photos, and delivery — answered." },
+  { href: "/blog/category/portrait-photography", title: "Portrait Photography Journal", desc: "Notes, location guides, and session tips for Bay Area portraits." },
+  { href: PORTRAIT_CONTACT, title: "Book a Portrait Session", desc: "Send your date, what the photos are for, and a location idea — I reply with next steps." },
 ];
 
 // Why a solo portrait session is different — the specialist skills behind the
@@ -46,70 +47,32 @@ const differentiators = [
   { emoji: "🎨", title: "Location & outfit pairing", text: "I help match your outfit to the scenery you choose, so colors, light, and mood work together instead of competing." },
 ];
 
-const marquee = [...PORTRAIT_MARQUEE, ...PORTRAIT_MARQUEE];
-
 export default function PortraitGuideContent({
   locations,
   galleryImages,
 }: {
-  locations: PortraitLocationSummary[];
+  locations: IllustratedPortraitLocation[];
   galleryImages: HubImage[];
 }) {
   return (
     <main className="fg-page">
       <style>{PORTRAIT_GUIDE_CSS}</style>
 
-      {/* ── HERO ───────────────────────────────────────────────────────────── */}
-      <section className="fg-hero">
-        <span className="fg-dot" style={{ position: "absolute", top: 28, right: 30, width: 8, height: 8, borderRadius: 999, background: "#5b8a7a" }} aria-hidden="true" />
-        <div className="fg-shell" style={{ position: "relative", zIndex: 1 }}>
-          <p className="fg-kicker fg-afu1">
-            <span className="fg-kicker-dot fg-dot" /> San Francisco &amp; Bay Area Portrait Photography
-          </p>
-          <h1 className="fg-h1 fg-afu2">
-            San Francisco <span className="fg-h1-accent">Lifestyle Portrait</span> Guide
-          </h1>
-          <p className="fg-sub fg-afu3">
-            Everything you need to plan a natural, relaxed portrait session in San Francisco and
+      <GuideHubHeader
+        title={<>San Francisco <span className="fg-h1-accent">Lifestyle Portrait</span> Guide</>}
+        intro={<>Everything you need to plan a natural, relaxed portrait session in San Francisco and
             across the Bay Area — location ideas, what to wear, how to prepare, the best light, and
             how a guided session actually flows. Whether it&rsquo;s a personal milestone, photos for
             your work and profiles, or simply a great set of photos of you, I mix candid moments
-            with clear posing and direction so you never have to wonder what to do with your hands.
-          </p>
-          <div className="fg-actions fg-afu4">
-            <Link href={PORTRAIT_CONTACT} className="fg-btn fg-btn--primary">Book a Session →</Link>
-            <Link href="/portrait-guide/locations" className="fg-btn fg-btn--ghost">Explore portrait photo locations</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── MARQUEE ────────────────────────────────────────────────────────── */}
-      <div className="fg-marquee" aria-hidden="true">
-        <div className="fg-marquee-track">
-          {marquee.map((item, i) => (
-            <span key={i} className="fg-marquee-item">{item}<span className="fg-marquee-sep" /></span>
-          ))}
-        </div>
-      </div>
-
-      {/* ── GUIDE CARDS ────────────────────────────────────────────────────── */}
-      <section className="fg-section">
-        <div className="fg-shell">
-          <p className="fg-sec-kicker" data-reveal>The guide</p>
-          <h2 className="fg-sec-title" data-reveal>Plan your portrait session</h2>
-          <div className="fg-cards">
-            {cards.map((c, i) => (
-              <Link key={c.title} href={c.href} className="fg-card glass-shimmer" data-reveal data-delay={String((i % 5) + 1)}>
-                <span className="fg-card-bar" />
-                <span className="fg-card-arrow" aria-hidden="true">↗</span>
-                <span className="fg-card-emoji" aria-hidden="true">{c.emoji}</span>
-                <h3 className="fg-card-title">{c.title}</h3>
-                <p className="fg-card-desc">{c.desc}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+            with clear posing and direction so you never have to wonder what to do with your hands.</>}
+        chapters={cards}
+        chapterHeading="Plan your portrait session"
+        actions={<>
+          <Link href={PORTRAIT_CONTACT} className="fg-btn fg-btn--primary">Book a Session →</Link>
+          <Link href="/portrait-guide/locations" className="fg-btn fg-btn--ghost">Explore portrait photo locations</Link>
+        </>}
+        photo={galleryImages[0]}
+      />
 
       {/* ── WRITTEN GUIDE (topical sections) ───────────────────────────────── */}
       <section className="fg-section fg-section--alt">
@@ -206,9 +169,11 @@ export default function PortraitGuideContent({
           <div className="fg-locs">
             {locations.map((loc) => (
               <Link key={loc.slug} href={loc.canonicalPath} className="fg-loc" data-reveal data-delay="1">
-                <div className="fg-loc-media">
-                  <div className="fg-loc-ph"><span aria-hidden="true">🙋</span><p>Photos coming soon</p></div>
-                </div>
+                {loc.cover && (
+                  <div className="fg-loc-media">
+                    <OptimizedPhoto src={loc.cover.image_url} alt={loc.cover.alt_text || loc.heroAlt} sizes="(max-width: 760px) 90vw, 360px" quality={75} />
+                  </div>
+                )}
                 <div className="fg-loc-body">
                   <span className="fg-loc-region">{loc.region}</span>
                   <h3 className="fg-loc-title">{locationDisplayName(loc)}</h3>

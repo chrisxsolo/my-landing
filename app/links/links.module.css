@@ -41,69 +41,20 @@
   padding: 1rem 1.25rem 4.5rem;
 }
 
-/* Staggered entrance: set --i on the element for its place in the sequence. */
-.rise {
-  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 80ms);
+/* Keep the photographer recognizable without pushing the links down. */
+.profile {
+  display: grid;
+  grid-template-columns: clamp(64px, 14vw, 96px) minmax(0, 1fr) auto;
+  gap: clamp(10px, 2vw, 20px);
+  align-items: center;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--edge);
 }
-
-/* ── Hero photo ─────────────────────────────────────────────── */
-.hero {
+.profilePhoto {
   position: relative;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: 28px;
-  background: var(--page-alt);
-  box-shadow: var(--shadow-lg);
-  animation: heroIn 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.hero img {
-  animation: kenBurns 20s ease-in-out infinite alternate;
-}
-.heroPill {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  max-width: calc(100% - 24px);
-  padding: 0.4rem 0.7rem;
-  border-radius: 999px;
-  background: var(--glass);
-  color: var(--ink);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-.pulseDot {
-  position: relative;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--clay);
-}
-.pulseDot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--clay);
-  animation: pulse 2.4s ease-out infinite;
-}
-
-/* ── Identity row ───────────────────────────────────────────── */
-.identity {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.9rem;
+  border-radius: var(--draft-radius);
 }
 .handle {
   font-size: 1.125rem;
@@ -138,73 +89,6 @@
 }
 
 /* ── Headline ───────────────────────────────────────────────── */
-.headline {
-  margin-top: 1.2rem;
-  font-family: var(--font-links-display), Georgia, serif;
-  font-size: 2.5rem;
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.04;
-  animation: sharpen 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: 0.16s;
-}
-.accent {
-  position: relative;
-  display: inline-block;
-  color: var(--clay);
-  font-style: italic;
-  white-space: nowrap;
-}
-.squiggle {
-  position: absolute;
-  right: 0;
-  bottom: -0.16em;
-  left: 0;
-  width: 100%;
-  height: 0.28em;
-  overflow: visible;
-}
-.squiggle path {
-  fill: none;
-  stroke: var(--clay);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw 0.8s ease-out 0.95s forwards;
-}
-.subcopy {
-  max-width: 34ch;
-  margin-top: 0.8rem;
-  color: var(--body);
-  font-size: 1rem;
-  line-height: 1.6;
-}
-.trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.55rem;
-  margin-top: 0.85rem;
-  color: var(--muted);
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-.trust li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-.trust li + li::before {
-  content: "";
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--clay);
-}
-
-/* ── Link cards ─────────────────────────────────────────────── */
 .links {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -266,23 +150,6 @@
 }
 
 /* ── Closing blocks ─────────────────────────────────────────── */
-.note {
-  margin-top: 1.75rem;
-  padding: 1.1rem 1.25rem;
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  background: var(--page-alt);
-}
-.noteText {
-  margin-top: 0.5rem;
-  color: var(--body);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-.noteText strong {
-  color: var(--ink);
-  font-weight: 700;
-}
 .follow {
   display: flex;
   align-items: center;
@@ -321,29 +188,6 @@
 }
 
 /* ── Keyframes ──────────────────────────────────────────────── */
-@keyframes rise {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes heroIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes kenBurns {
-  from { transform: scale(1.02); }
-  to { transform: scale(1.12) translateY(-1.5%); }
-}
-@keyframes sharpen {
-  from { opacity: 0; filter: blur(8px); transform: translateY(14px); }
-  to { opacity: 1; filter: blur(0); transform: none; }
-}
-@keyframes draw {
-  to { stroke-dashoffset: 0; }
-}
-@keyframes pulse {
-  from { opacity: 0.7; transform: scale(1); }
-  to { opacity: 0; transform: scale(3.4); }
-}
 @keyframes slide {
   from { transform: translateX(0); }
   to { transform: translateX(calc(-50% - 5px)); }
@@ -354,13 +198,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .hero, .hero img, .headline, .track, .glow, .pulseDot::after {
-    animation: none;
-  }
-  .squiggle path {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
+  .track, .glow { animation: none; }
   .igIcon, .follow {
     transition: none;
   }

@@ -1,19 +1,16 @@
-// Server-rendered body for the grad-guide hub. All headings, prose, and internal
-// links live here so they exist in the initial HTML for search engines and AI
-// crawlers — no JS execution required to read the page. The only client island
-// is <GradGallery />, which loads recent session photos from Supabase.
-
+import GuideHubHeader from "@/app/components/GuideHubHeader";
 import Link from "next/link";
+import { getGradPhotos } from "@/lib/gradGuideData";
 import GradGallery from "./GradGallery";
-import { GRAD_GUIDE_CSS, GG_MARQUEE, GG_SQUIGGLE_PATH } from "@/lib/gradGuide";
+import { GRAD_GUIDE_CSS } from "@/lib/gradGuide";
 
 const sections = [
-  { href: "/grad-guide/posing",         num: "01", title: "Posing Guide",   desc: "Natural, flattering poses that actually look good on camera.", emoji: "📸" },
-  { href: "/grad-guide/what-to-wear",   num: "02", title: "What to Wear",    desc: "Colors and fits that photograph beautifully in any Bay Area location.", emoji: "👗" },
-  { href: "/grad-guide/how-to-prepare", num: "03", title: "How to Prepare",  desc: "Everything to do before your shoot so you show up confident and ready.", emoji: "✅" },
-  { href: "/grad-guide/campus-spots",   num: "04", title: "Campus Spots",    desc: "Where I shoot at SJSU, UC Berkeley, SF State, CSU East Bay, and USF, spot by spot.", emoji: "📍" },
-  { href: "/pricing/grads",             num: "05", title: "Grad Pricing",    desc: "Session lengths, rates, and exactly what every package includes.", emoji: "📋" },
-  { href: "/availability",              num: "06", title: "My Availability", desc: "Check what dates are open and reach out to lock one in.", emoji: "📅" },
+  { href: "/grad-guide/posing",         title: "Posing Guide",   desc: "Natural, flattering poses that actually look good on camera." },
+  { href: "/grad-guide/what-to-wear",   title: "What to Wear",    desc: "Colors and fits that photograph beautifully in any Bay Area location." },
+  { href: "/grad-guide/campus-spots",   title: "Campus Spots",    desc: "Where I shoot at SJSU, UC Berkeley, SF State, CSU East Bay, and USF, spot by spot." },
+  { href: "/grad-guide/how-to-prepare", title: "How to Prepare",  desc: "Everything to do before your shoot so you show up confident and ready." },
+  { href: "/pricing/grads",             title: "Grad Pricing",    desc: "Session lengths, rates, and exactly what every package includes." },
+  { href: "/availability",              title: "My Availability", desc: "Check what dates are open and reach out to lock one in." },
 ];
 
 // Hub-and-spoke: short teaser per campus that links to the dedicated, deeper
@@ -72,77 +69,25 @@ const differentiators = [
   { emoji: "📍", title: "School-specific landmarks", text: "Every campus has signature backdrops worth getting — Sather Gate, Tower Hall, the Mission — and I plan the session around them." },
 ];
 
-const marquee = [...GG_MARQUEE, ...GG_MARQUEE];
-
-export default function GradGuideContent() {
+export default async function GradGuideContent() {
+  const photos = await getGradPhotos();
+  const cover = photos[0];
+  const photo = cover && { image_url: cover.image_url, alt: cover.caption || "Bay Area graduation portrait" };
   return (
     <main className="gg-page">
       <style>{GRAD_GUIDE_CSS}</style>
 
-      {/* ── HERO ───────────────────────────────────────────────────────────── */}
-      <section className="gg-hero">
-        <span className="gg-hero-corner" style={{ top: 18, left: 18, borderTop: "2px solid rgba(112,139,133,0.32)", borderLeft: "2px solid rgba(112,139,133,0.32)" }} />
-        <span className="gg-hero-corner" style={{ top: 18, right: 18, borderTop: "2px solid rgba(112,139,133,0.20)", borderRight: "2px solid rgba(112,139,133,0.20)" }} />
-        <span className="gg-hero-corner" style={{ bottom: 18, left: 18, borderBottom: "2px solid rgba(112,139,133,0.20)", borderLeft: "2px solid rgba(112,139,133,0.20)" }} />
-        <span className="gg-hero-corner" style={{ bottom: 18, right: 18, borderBottom: "2px solid rgba(112,139,133,0.32)", borderRight: "2px solid rgba(112,139,133,0.32)" }} />
-        <span className="gg-dot" style={{ position: "absolute", top: 28, right: 30, width: 8, height: 8, borderRadius: 999, background: "#5b8a7a" }} />
-        <div className="gg-spin gg-hero-ring">
-          <svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="60" stroke="#3d6b5e" strokeWidth="1" fill="none" strokeDasharray="8 6" /></svg>
-        </div>
-        <div className="gg-hero-squiggle gg-float">
-          <svg width="100" height="200" viewBox="0 0 100 200" fill="none">
-            <path className="gg-sq" d={GG_SQUIGGLE_PATH} stroke="#5b8a7a" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-          </svg>
-        </div>
-
-        <div className="gg-shell" style={{ position: "relative", zIndex: 1, textAlign: "center" }}>
-          <p className="gg-kicker gg-afu1" style={{ margin: "0 auto 18px" }}>
-            <span className="gg-kicker-dot gg-dot" /> Bay Area Grad Photography
-          </p>
-          <h1 className="gg-h1 gg-afu2" style={{ margin: "0 auto", maxWidth: 720 }}>
-            Your complete <span className="gg-h1-accent">graduation</span>
-          </h1>
-          <p className="gg-h1-script gg-afu3">
-            photo guide<span className="gg-cursor gg-blink" />
-          </p>
-          <p className="gg-sub gg-afu4" style={{ margin: "22px auto 30px" }}>
-            Everything you need before, during, and after your graduation shoot — posing, outfits, prep, and the best campus spots in the Bay.
-          </p>
-          <div className="gg-actions gg-afu4" style={{ justifyContent: "center" }}>
-            <Link href="/grad-guide/posing" className="gg-btn gg-btn--primary">Start with posing →</Link>
-            <Link href="/contact?school=Graduation" className="gg-btn gg-btn--ghost">Book a Session</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── MARQUEE ────────────────────────────────────────────────────────── */}
-      <div className="gg-marquee">
-        <div className="gg-marquee-track">
-          {marquee.map((item, i) => (
-            <span key={i} className="gg-marquee-item">{item}<span className="gg-marquee-sep" /></span>
-          ))}
-        </div>
-      </div>
-
-      {/* ── THE GUIDE (NAV CARDS) ──────────────────────────────────────────── */}
-      <section className="gg-section">
-        <div className="gg-shell">
-          <p className="gg-sec-kicker" data-reveal>The guide</p>
-          <h2 className="gg-sec-title" data-reveal>Everything you need</h2>
-          <div className="gg-cards">
-            {sections.map((s, i) => (
-              <Link key={s.href} href={s.href} className="gg-card glass-shimmer" data-reveal data-delay={String((i % 5) + 1)}>
-                <span className="gg-card-bar" />
-                <span className="gg-card-arrow" aria-hidden="true">↗</span>
-                <span className="gg-card-emoji">{s.emoji}</span>
-                <p className="gg-card-num">{s.num}</p>
-                <h3 className="gg-card-title">{s.title}</h3>
-                <p className="gg-card-desc">{s.desc}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      <GuideHubHeader
+        title={<>Your complete <span className="gg-h1-accent">graduation</span> photo guide</>}
+        intro={<>Everything you need before, during, and after your graduation shoot — posing, outfits, prep, and the best campus spots in the Bay.</>}
+        chapters={sections}
+        chapterHeading="In this guide"
+        actions={<>
+          <Link href="/grad-guide/posing" className="gg-btn gg-btn--primary">Start with posing →</Link>
+          <Link href="/contact?school=Graduation" className="gg-btn gg-btn--ghost">Book a Session</Link>
+        </>}
+        photo={photo}
+      />
 
       {/* ── WRITTEN GUIDE (topical H2 sections) ────────────────────────────── */}
       <section className="gg-section gg-section--alt">
@@ -273,7 +218,7 @@ export default function GradGuideContent() {
           </p>
           <h2 className="gg-sec-title" data-reveal>Recent grad shoots</h2>
           <p className="gg-sec-sub" data-reveal>Real sessions, real results.</p>
-          <GradGallery />
+          <GradGallery photos={photos} />
         </div>
       </section>
 

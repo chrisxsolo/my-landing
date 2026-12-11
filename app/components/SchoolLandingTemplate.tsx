@@ -157,6 +157,7 @@ export default async function SchoolLandingTemplate({ data }: { data: SchoolLand
       <SchoolHero
         school={data.school}
         aliases={data.schoolAliases}
+        spotsHref={`${data.canonicalPath}/spots`}
         tagline={data.heroTagline}
         contactHref={`/contact?${contactParams}`}
         photo={heroPhoto}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { C } from "@/lib/colors";
 import type { TestimonialDisplayPreference } from "@/lib/testimonialValidation";
 
@@ -38,7 +38,8 @@ const DISPLAY_OPTIONS: Array<{ value: TestimonialDisplayPreference; label: strin
 ];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const INPUT_CLASS = "w-full rounded-lg px-4 py-3 text-[15px] outline-none transition focus:ring-2";
+const displayType = { fontFamily: "var(--font-editorial), Georgia, serif", color: C.ink };
+const INPUT_CLASS = "w-full rounded-lg px-4 py-3 text-base outline-none transition focus:ring-2";
 const FIELD_RING = { "--tw-ring-color": C.proAccentSoft } as React.CSSProperties;
 
 function validateForm(form: FormState): FieldErrors {
@@ -62,7 +63,11 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   return <p id={id} role="alert" className="mt-1.5 text-sm" style={{ color: C.danger }}>{message}</p>;
 }
 
+// The interactive form must be ready before the browser can submit it.
+const subscribeToHydration = () => () => {};
+
 export default function TestimonialForm({ source, galleryId, sessionType }: Props) {
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [website, setWebsite] = useState("");
@@ -118,10 +123,10 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
 
   if (status === "success") {
     return (
-      <main className="min-h-screen px-5 py-16 sm:py-24" style={{ background: C.proPage }}>
+      <main className="min-h-screen px-5 py-16 sm:py-24" style={{ background: C.white }}>
         <section
           className="mx-auto max-w-xl rounded-xl p-8 text-center sm:p-12"
-          style={{ background: C.white, border: `1px solid ${C.proBorder}`, boxShadow: C.proShadow }}
+          style={{ background: C.white, border: `1px solid ${C.proBorder}`, boxShadow: "none" }}
         >
           <div
             className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-full text-xl"
@@ -129,7 +134,7 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
           >
             ✓
           </div>
-          <h1 ref={successHeadingRef} tabIndex={-1} className="text-3xl font-black tracking-tight outline-none" style={{ color: C.ink }}>
+          <h1 ref={successHeadingRef} tabIndex={-1} className="text-5xl font-normal tracking-tight outline-none" style={displayType}>
             Thank you
           </h1>
           <p className="mx-auto mt-4 max-w-md text-base leading-7" style={{ color: C.muted }}>
@@ -149,19 +154,17 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
 
   const messageCount = form.message.length;
   return (
-    <main className="min-h-screen px-4 py-10 sm:px-6 sm:py-16" style={{ background: C.proPage }}>
+    <main className="min-h-screen px-4 py-10 sm:px-6 sm:py-16" style={{ background: C.white }}>
       <div className="mx-auto max-w-2xl">
         <header className="mb-9">
-          <Link href="/" className="text-[17px] font-black tracking-tight" style={{ color: C.ink }}>
-            soloxsnaps
+          <Link href="/" className="text-3xl tracking-tight" style={displayType}>
+            SoloXSnaps
           </Link>
-          <div className="mt-9 h-px w-12" style={{ background: C.proAccent }} />
-          <p className="mt-6 text-xs font-black uppercase tracking-[0.16em]" style={{ color: C.proAccent }}>A note from Chris</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl" style={{ color: C.ink }}>
-            Share Your Experience
+          <h1 className="mt-8 text-5xl font-normal tracking-tight sm:text-6xl" style={displayType}>
+            Share your experience
           </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-7" style={{ color: C.muted }}>
-            Thank you for choosing soloxsnaps. I&apos;d love to hear about your experience. Your feedback helps me improve and may be featured on the website or in future marketing materials.
+            I&rsquo;d love to hear what your session was like. Your feedback helps me improve and may be featured on the website or in future marketing materials.
           </p>
         </header>
 
@@ -169,7 +172,7 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
           onSubmit={handleSubmit}
           noValidate
           className="rounded-xl p-5 sm:p-8"
-          style={{ background: C.white, border: `1px solid ${C.proBorder}`, boxShadow: C.proShadow }}
+          style={{ background: C.white, border: `1px solid ${C.proBorder}`, boxShadow: "none" }}
         >
           <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
             <label htmlFor="website">Website</label>
@@ -263,7 +266,7 @@ export default function TestimonialForm({ source, galleryId, sessionType }: Prop
 
           <button
             type="submit"
-            disabled={status === "submitting"}
+            disabled={!hydrated || status === "submitting"}
             className="mt-6 w-full rounded-lg px-6 py-3.5 text-sm font-black transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
             style={{ background: C.proAccent, color: C.white }}
           >
