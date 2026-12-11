@@ -11,6 +11,7 @@ import { useClientPhotos } from "./useClientPhotos";
 import { theme } from "./theme";
 import { galleryPresentation } from "./presentation";
 import GalleryHero from "./GalleryHero";
+import { GalleryGuidance } from "./GalleryGuidance";
 import GalleryGate from "./GalleryGate";
 import Lightbox from "./Lightbox";
 import DownloadDialog, { type DownloadSelection } from "./DownloadDialog";
@@ -208,6 +209,7 @@ export default function ClientGallery({
             </p>
           )}
         </section>
+        <GalleryGuidance gallery={gallery} />
         <nav
           className={s.toolbar}
           aria-label="Gallery photographs"

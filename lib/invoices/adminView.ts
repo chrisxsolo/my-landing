@@ -7,6 +7,7 @@ import type { InvoiceDisplayStatus } from "./constants";
 import { invoiceLinkPath } from "./clientLink";
 import { invoiceStanding, isUnpaid, type InvoiceStanding } from "./status";
 import type { InvoiceRecord } from "./types";
+import { bookingPath } from "../bookingJourney/access";
 import { checkInvoice, type InvoiceCheck } from "./validate";
 
 export interface InvoiceSummary {
@@ -50,6 +51,7 @@ export interface InvoiceMetrics {
 }
 
 export interface InvoiceDetail {
+  bookingPath?: string | null;
   record: InvoiceRecord;
   standing: InvoiceStanding;
   check: InvoiceCheck;
@@ -122,5 +124,6 @@ export function invoiceDetail(record: InvoiceRecord, today: string, places?: rea
     standing: standingOf(record, today),
     check: checkOf(record, today, places),
     linkPath: record.invoice.status === "void" ? null : invoiceLinkPath(record.invoice),
+    bookingPath: record.invoice.status === "sent" && !record.invoice.is_practice ? bookingPath(record.invoice) : null,
   };
 }

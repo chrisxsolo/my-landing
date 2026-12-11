@@ -61,7 +61,7 @@ export default function SessionCard({ session }: SessionCardProps) {
   const nextStep = steps[currentIndex + 1]?.label ?? "Gallery delivered";
   const delivered = session.currentStatus === "delivered";
 
-  const galleryUrl = session.galleryUrl ?? session.documents?.galleryHref ?? null;
+  const galleryUrl = session.documents ? session.documents.galleryHref : session.galleryUrl;
 
   const details: DetailTile[] = [
     { label: "Date", value: formatClientSessionDateTime(session.sessionDate) },
@@ -76,6 +76,11 @@ export default function SessionCard({ session }: SessionCardProps) {
     <article className="gp-panel" style={{ overflow: "hidden" }}>
       <PortalStyleTag />
       <div style={{ padding: "24px 26px 28px" }}>
+        <div className="flex flex-wrap gap-3 mb-5">
+          <Link href={`/dashboard/sessions/${session.id}`} className="gp-ghost">Session workspace</Link>
+          {session.documents?.bookingHref && <Link href={session.documents.bookingHref} className="gp-btn">Booking, payments & preparation</Link>}
+        </div>
+        {session.documents?.unavailable && <p role="alert" style={{ color: G.red }}>We could not check your documents. Refresh this page to try again.</p>}
 
         {/* Status row */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -88,8 +93,6 @@ export default function SessionCard({ session }: SessionCardProps) {
           {galleryUrl && (
             <Link
               href={galleryUrl}
-              target="_blank"
-              rel="noopener noreferrer"
               className="gp-btn"
             >
               View gallery
@@ -129,8 +132,6 @@ export default function SessionCard({ session }: SessionCardProps) {
               {link && (
                 <Link
                   href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="gp-doc-link"
                 >
                   {link.text} →

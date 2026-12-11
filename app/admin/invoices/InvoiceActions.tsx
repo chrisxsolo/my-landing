@@ -60,6 +60,7 @@ function MoreMenu({ detail, busy, dirty, ready, remindersEnabled, pdfUrl, on, on
         {draft && <Button small kind="quiet" className="text-left" disabled={dirty || busy || !ready} onClick={() => on.email("invoice")}>Review &amp; send…</Button>}
         {draft && <Button small kind="quiet" className="text-left" disabled={dirty || busy || !ready} onClick={on.issue}>Issue without emailing</Button>}
         {invoice.status === "sent" && <Button small kind="quiet" className="text-left" disabled={dirty || busy} onClick={on.copyLink}>Copy client link</Button>}
+        {detail.bookingPath && <a href={detail.bookingPath} target="_blank" rel="noreferrer" className="px-3 py-2 text-xs" style={{ color: T.inkSoft }}>Open guided session link</a>}
         {invoice.status === "sent" && <Button small kind="quiet" className="text-left" disabled={dirty || busy} onClick={() => on.email("invoice")}>Email invoice…</Button>}
         {invoice.status === "sent" && detail.standing.paidCents > 0 && <Button small kind="quiet" className="text-left" disabled={dirty || busy} onClick={() => on.email("receipt")}>Email receipt…</Button>}
         {remindersEnabled && invoice.status === "sent" && detail.standing.outstandingCents > 0 && <Button small kind="quiet" className="text-left" disabled={dirty || busy} onClick={() => on.email("reminder")}>Draft reminder…</Button>}

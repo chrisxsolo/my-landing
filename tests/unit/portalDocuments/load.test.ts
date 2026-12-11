@@ -106,6 +106,6 @@ describe("loadPortalDocuments", () => {
   it("still answers when the documents cannot be read", async () => {
     const db = fakeSupabase({}, { failRead: { table: INVOICES_TABLE } });
     const documents = await loadPortalDocumentsSafely(db.client, [sessionRow()]);
-    expect(documents.size).toBe(0);
+    expect([...documents.values()]).toEqual([{ invoice: null, contract: null, galleryHref: null, unavailable: true }]);
   });
 });

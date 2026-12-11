@@ -25,6 +25,7 @@ export interface PayInvoiceProps {
   businessName: string;
   instructions: PaymentInstructions;
   reports: PublicPaymentReports;
+  verificationUnavailable?: boolean;
   mode: PayMode;
 }
 
@@ -51,6 +52,7 @@ function ReportedPayments({ reports, outstandingCents, businessName }: { reports
         <p className="mt-2 text-xs" style={{ color: G.inkSoft }}>
           Not verified yet: your invoice still shows {formatCents(outstandingCents)} owing until {businessName} confirms the money arrived.
         </p>
+        <p className="mt-2 text-sm font-medium">Do not send this payment again while it is being verified.</p>
       </div>
     );
   }
@@ -100,19 +102,22 @@ function MethodStep({ amountCents, selected, onSelect, onReported, ...props }: M
   const { instructions, mode, businessName } = props;
   const method = instructions.methods.find((entry) => entry.method === selected);
   const preview = mode === "draft_preview" || mode === "photographer_preview";
+  const pending = props.reports.pending.length > 0;
   return <>
-    <div className="doc-card text-xl font-medium">Payment amount: {formatCents(amountCents)}</div>
+    {!pending && <div className="doc-card text-xl font-medium">Payment amount: {formatCents(amountCents)}</div>}
     <section className="doc-card">
       {preview && <p className="mb-5 text-sm">{PAY_MODE_NOTES[mode]}</p>}
       {mode === "practice" && <p className="mb-5 text-sm">{PRACTICE_PAY_INTRO}</p>}
-      <MethodPicker methods={instructions.methods} selected={selected} onSelect={onSelect} legend="Payment method" />
+      {pending ? <p className="mb-5">Your payment is awaiting verification. You can review its status below, or report a separate transfer you have already made.</p>
+        : <><p className="mb-5 text-sm">Payment happens outside this website. Send the amount through Zelle in your bank app or through Venmo, then return here to report it. Opening an app does not make or confirm a payment.</p>
+          <MethodPicker methods={instructions.methods} selected={selected} onSelect={onSelect} legend="Payment method" /></>}
       {method && <>
-        <h3 className="text-lg font-medium mt-8">Payment instructions</h3>
+        {!pending && <><h3 className="text-lg font-medium mt-8">Payment instructions</h3>
         <div className="doc-instructions"><MethodDetails method={method} amountCents={amountCents} invoiceNumber={props.invoiceNumber} linksEnabled={!preview && mode !== "practice"} /></div>
         <div className="mt-5 space-y-2 text-sm" style={{ color: G.inkSoft }}>
           {instructions.reference && <p>{instructions.reference}</p>}{instructions.note && <p>{instructions.note}</p>}
           <p>Send your payment in your own {method.label} app, then notify {businessName} below. Your invoice updates after the studio verifies the payment.</p>
-        </div>
+        </div></>}
         <ReportPayment token={props.token} methods={instructions.methods} selectedMethod={method.method} dueNowCents={amountCents}
           outstandingCents={props.outstandingCents} businessName={businessName} mode={mode} reports={props.reports} onReported={onReported} />
       </>}
@@ -120,32 +125,35 @@ function MethodStep({ amountCents, selected, onSelect, onReported, ...props }: M
   </>;
 }
 
-function AmountStep({ payments, selectedCount, onSelect, amountCents, onContinue }: {
-  payments: PayInvoiceProps["next"][]; selectedCount: number; onSelect: (count: number) => void; amountCents: number; onContinue: () => void;
+function AmountStep({ payments, selectedCount, onSelect, amountCents, outstandingCents, onFullBalance, onContinue }: {
+  payments: PayInvoiceProps["next"][]; selectedCount: number; onSelect: (count: number) => void; amountCents: number; outstandingCents: number; onFullBalance: () => void; onContinue: () => void;
 }) {
   return <>
     <p className="doc-checkout-intro">{payments.length > 1 ? `Your remaining balance is split into ${payments.length} payments. Select a later payment to include the earlier payments too.` : "Review your payment amount below."}</p>
     <fieldset><legend className="sr-only">Choose payments</legend><div className="doc-payment-options">
       {payments.map((payment, index) => <label className="doc-payment-choice" key={index}>
         <input type="checkbox" aria-label={`Payment ${index + 1}: ${payment.label}`} checked={index < selectedCount} onChange={() => onSelect(index < selectedCount ? Math.max(1, index) : index + 1)} />
-        <span>Payment {index + 1}</span><strong>{formatCents(payment.amountCents)}</strong>
+        <span>{payment.label}</span><strong>{formatCents(payment.amountCents)}</strong>
         <small>{payment.dueDate ? `Due ${formatLongDate(payment.dueDate)}` : "Due on receipt"}</small>
       </label>)}
     </div></fieldset>
     <button className="gp-btn w-full sm:max-w-sm" onClick={onContinue}>Pay {formatCents(amountCents)}</button>
+    {outstandingCents > payments[0].amountCents && <button type="button" className="gp-ghost w-full sm:max-w-sm mt-3" onClick={onFullBalance}>Pay full balance · {formatCents(outstandingCents)}</button>}
   </>;
 }
 
 function PaymentCheckout({ props, onClose, onReported, active }: { active: boolean; props: PayInvoiceProps; onClose: () => void; onReported: (reports: PublicPaymentReports) => void }) {
   const [step, setStep] = useState<"amount" | "method">("amount");
   const [selectedCount, setSelectedCount] = useState(1);
-  const [selected, setSelected] = useState<ClientPaymentMethod | null>(null);
+  const [fullBalance, setFullBalance] = useState(false);
+  const pending = props.reports.pending.length > 0;
+  const [selected, setSelected] = useState<ClientPaymentMethod | null>(pending ? props.instructions.methods[0]?.method ?? null : null);
   const remaining = props.payments.filter((payment) => payment.remainingCents > 0).map((payment) => ({ ...payment, amountCents: payment.remainingCents }));
   const payments = remaining.length ? remaining : [props.next];
-  const amountCents = Math.min(props.outstandingCents, payments.slice(0, selectedCount).reduce((sum, payment) => sum + payment.amountCents, 0));
-  return <CheckoutFrame active={active} title={step === "amount" ? "Choose your payment amount" : "How would you like to pay?"} invoiceNumber={props.invoiceNumber} onBack={step === "amount" ? onClose : () => setStep("amount")}>
-    <div hidden={step !== "amount"}><AmountStep payments={payments} selectedCount={selectedCount} onSelect={setSelectedCount} amountCents={amountCents} onContinue={() => setStep("method")} /></div>
-    <div hidden={step !== "method"}><MethodStep {...props} amountCents={amountCents} selected={selected} onSelect={setSelected} onReported={onReported} /></div>
+  const amountCents = fullBalance ? props.outstandingCents : Math.min(props.outstandingCents, payments.slice(0, selectedCount).reduce((sum, payment) => sum + payment.amountCents, 0));
+  return <CheckoutFrame active={active} title={pending ? "Review your reported payment" : step === "amount" ? "Choose your payment amount" : "How would you like to pay?"} invoiceNumber={props.invoiceNumber} onBack={pending || step === "amount" ? onClose : () => { setFullBalance(false); setStep("amount"); }}>
+    <div hidden={pending || step !== "amount"}><AmountStep payments={payments} selectedCount={selectedCount} onSelect={(count) => { setSelectedCount(count); setFullBalance(false); }} amountCents={amountCents} outstandingCents={props.outstandingCents} onFullBalance={() => { setFullBalance(true); setStep("method"); }} onContinue={() => setStep("method")} /></div>
+    <div hidden={!pending && step !== "method"}><MethodStep {...props} amountCents={amountCents} selected={selected ?? (pending ? props.instructions.methods[0]?.method ?? null : null)} onSelect={setSelected} onReported={onReported} /></div>
   </CheckoutFrame>;
 }
 
@@ -154,12 +162,22 @@ export function PayInvoice(props: PayInvoiceProps) {
   const [reports, setReports] = useReports(props.reports);
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
-  const { next, outstandingCents, businessName, instructions } = props;
+  const { next, outstandingCents, businessName, instructions, verificationUnavailable } = props;
+  const pending = reports.pending.length > 0;
   return <section aria-label="Amount due" className="sxs-no-print">
-    <p className="sr-only">Due now · {next.label}. {formatCents(next.amountCents)}. {next.dueDate ? `Due by ${formatLongDate(next.dueDate)}` : "Due on receipt"}</p>
-    {instructions.methods.length ? <button className="gp-btn w-full" aria-label={`Pay invoice · ${formatCents(next.amountCents)}`} aria-expanded={open} onClick={() => { setHasOpened(true); setOpen(true); }}>Pay now</button>
+    <div className="doc-payment-summary">
+      <p className="doc-label">{pending || verificationUnavailable ? "Scheduled payment · " : "Due now · "}{next.label}</p>
+      <p className="text-3xl mt-2" style={money}>{formatCents(next.amountCents)}</p>
+      <p className="mt-1">{next.dueDate ? `${props.overdue ? "Overdue since" : "Due by"} ${formatLongDate(next.dueDate)}` : "Due on receipt"}</p>
+      <dl className="mt-4 text-sm"><div className="flex justify-between gap-3"><dt>Outstanding balance{pending ? " · awaiting verification" : ""}</dt><dd style={money}>{formatCents(outstandingCents)}</dd></div>
+        {!pending && !verificationUnavailable && <div className="flex justify-between gap-3 mt-1"><dt>Balance after this payment</dt><dd style={money}>{formatCents(Math.max(0, outstandingCents - next.amountCents))}</dd></div>}</dl>
+    </div>
+    {verificationUnavailable ? <div role="alert">
+      <p>We could not check your payment reports. Please wait before sending a payment so you do not pay twice. Retry below or contact {businessName} for help.</p>
+      <button type="button" className="gp-ghost mt-3" onClick={() => router.refresh()}>Retry payment status</button>
+    </div> : instructions.methods.length ? <div className="doc-payment-action"><button className="gp-btn w-full" aria-expanded={open} onClick={() => { setHasOpened(true); setOpen(true); }}>{pending ? "Review reported payment" : `Pay ${next.label} · ${formatCents(next.amountCents)}`}</button></div>
       : <p>Payment details are on their way. {businessName} will send them to you directly; contact the studio if you need them now.</p>}
     <ReportedPayments reports={reports} outstandingCents={outstandingCents} businessName={businessName} />
-    {hasOpened && <PaymentCheckout active={open} props={{ ...props, reports }} onClose={() => setOpen(false)} onReported={(fresh) => { setReports(fresh); router.refresh(); }} />}
+    {hasOpened && <PaymentCheckout active={open && !verificationUnavailable} props={{ ...props, reports }} onClose={() => setOpen(false)} onReported={(fresh) => { setReports(fresh); router.refresh(); }} />}
   </section>;
 }

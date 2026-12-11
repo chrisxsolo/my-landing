@@ -18,6 +18,9 @@ import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { InvoiceLinkExpired, InvoiceView } from "../InvoiceView";
 import type { PayMode } from "../reportPaymentState";
 import { ViewBeacon } from "../ViewBeacon";
+import { bookingPath } from "@/lib/bookingJourney/access";
+import { JourneyNavigation } from "@/app/booking/JourneyNavigation";
+import { RecoverDocument } from "@/app/booking/RecoverDocument";
 
 export const dynamic = "force-dynamic";
 
@@ -55,20 +58,22 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
   const photographer = isPhotographer(cookieStore);
   const link = await resolveInvoiceLink(db, token, photographer);
   if (link.access === "denied") notFound();
-  if (link.access === "expired") return <InvoiceLinkExpired />;
+  if (link.access === "expired") return <InvoiceLinkExpired recovery={<RecoverDocument scope="invoice" token={token} />} />;
 
   const draft = link.record.invoice.status === "draft";
   const reporting = paymentReportsEnabled() && link.record.invoice.is_practice !== true;
   const [settings, reportRows] = await Promise.all([
     loadInvoiceSettings(db),
-    draft || !reporting ? [] : reportsOr<InvoicePaymentReportRow[] | null>(loadPaymentReports(db, link.record.invoice.id), null, "client page"),
+    draft || link.record.invoice.is_practice ? [] : reportsOr<InvoicePaymentReportRow[] | null>(loadPaymentReports(db, link.record.invoice.id), null, "client page"),
   ]);
   const doc = buildInvoiceDocument(link.record, settings, todayInClientSessionTimeZone());
   const previewNote = !link.preview ? null : doc.preview ? PREVIEW_NOTES.draft : PREVIEW_NOTES.issued;
-  const reports = reportRows && reporting && !draft ? publicPaymentReports(reportRows) : NO_REPORTS;
+  const reports = reportRows && !draft ? publicPaymentReports(reportRows) : NO_REPORTS;
   return (
     <>
-      <InvoiceView doc={doc} pdfHref={`/api/invoice/${token}/pdf`} previewNote={previewNote} token={token} reports={reports} payMode={payModeFor(link.preview, draft, reporting && reportRows !== null, doc.practice)} />
+      <InvoiceView doc={doc} pdfHref={`/api/invoice/${token}/pdf`} previewNote={previewNote} token={token} reports={reports} payMode={payModeFor(link.preview, draft, reporting && reportRows !== null, doc.practice)}
+        verificationUnavailable={!draft && !doc.practice && reportRows === null}
+        journey={<JourneyNavigation href={!draft && !doc.practice && link.record.invoice.status === "sent" ? bookingPath(link.record.invoice) : undefined} />} />
       {!link.preview && <ViewBeacon token={token} />}
     </>
   );

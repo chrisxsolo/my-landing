@@ -24,7 +24,14 @@ export function CheckoutFrame({ title, invoiceNumber, onBack, children, active }
       previouslyFocused?.focus();
     };
   }, [active]);
-  useEffect(() => { if (active) { heading.current?.focus(); root.current?.scrollTo?.(0, 0); } }, [title, active]);
+  useEffect(() => {
+    if (!active) return;
+    const focused = document.activeElement;
+    // A report's confirmation or error owns focus when it changes the title.
+    if (root.current?.contains(focused) && focused?.matches('[role="status"], [role="alert"]')) return;
+    heading.current?.focus();
+    root.current?.scrollTo?.(0, 0);
+  }, [title, active]);
   return createPortal(<div ref={root} className="doc-root doc-checkout" hidden={!active} role="dialog" aria-modal="true" aria-labelledby="checkout-heading"
     onKeyDown={(event) => {
       if (event.key === "Escape") { event.preventDefault(); back.current(); }

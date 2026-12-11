@@ -22,6 +22,7 @@ import type { InvoiceRecord } from "@/lib/invoices/types";
 import { groupBySession, type MatchInquiry } from "./match";
 import { contractTile, galleryHref, invoiceTile } from "./present";
 import type { PortalDocuments } from "./types";
+import { bookingPath } from "@/lib/bookingJourney/access";
 
 const MAX_CLIENT_GALLERIES = 25;
 const INQUIRY_COLUMNS = "id,session_type,session_date,date_in_mind";
@@ -100,6 +101,8 @@ function documentsForClient(sessions: readonly ClientSessionRow[], records: Clie
       })), today, now),
       galleryHref: galleryHref(galleries.get(session.id) ?? [], now),
     };
+    const chosenInvoice = (invoices.get(session.id) ?? []).find(({ record }) => invoiceLinkPath(record.invoice) === documents.invoice?.href);
+    documents.bookingHref = chosenInvoice ? bookingPath(chosenInvoice.record.invoice) : null;
     if (documents.invoice || documents.contract || documents.galleryHref) result.set(session.id, documents);
   }
   return result;
@@ -139,6 +142,6 @@ export async function loadPortalDocumentsSafely(
     return await loadPortalDocuments(db, sessions);
   } catch (error) {
     console.error("[portal-documents] could not load linked documents:", error instanceof Error ? error.message : error);
-    return new Map();
+    return new Map(sessions.filter(session => session.portal_autofill).map(session => [session.id, { invoice: null, contract: null, galleryHref: null, unavailable: true }]));
   }
 }

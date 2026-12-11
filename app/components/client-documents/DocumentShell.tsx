@@ -1,9 +1,9 @@
 import { PrintButton } from "@/app/contract/PrintButton";
 
-export function DocumentHero({ business, name, children, image }: { business: string; name: string; children: React.ReactNode; image: string }) {
+export function DocumentHero({ business, name, children, image }: { business: string; name: string; children: React.ReactNode; image?: string }) {
   return <header className="doc-hero">
     {/* eslint-disable-next-line @next/next/no-img-element -- supports the studio's configured banner host */}
-    <img src={image} alt="" fetchPriority="high" referrerPolicy="no-referrer" />
+    <img src={image || "/images/documents/coast.jpg"} alt="" fetchPriority="high" referrerPolicy="no-referrer" />
     <p className="doc-brand">{business}</p>
     <div className="doc-greeting"><strong>Hi {name || "there"},</strong>{children}</div>
   </header>;

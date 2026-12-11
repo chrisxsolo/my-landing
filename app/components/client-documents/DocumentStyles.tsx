@@ -26,6 +26,9 @@ const STYLES = `
 .doc-facts { display:flex; flex-wrap:wrap; gap:28px 40px; margin-bottom:44px; }
 .doc-facts dt, .doc-label, .doc-table th { color:${D.inkFaint}; text-transform:uppercase; letter-spacing:0.09em; font-size:11px; font-weight:600; }
 .doc-facts dd { margin-top:8px; font-size:16px; }
+.doc-payment-summary { padding:24px; margin-bottom:24px; background:${D.inset}; }
+.doc-session-summary { margin-bottom:28px; padding-top:4px; }
+.doc-session-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; overflow-wrap:anywhere; }
 .doc-root .gp-btn { display:inline-flex; align-items:center; justify-content:center; min-height:60px; padding:16px 30px; border:0; border-radius:0; background:${D.dark}; color:${D.paperText}; font-size:14px; font-weight:600; line-height:1.4; letter-spacing:0.1em; text-transform:uppercase; text-decoration:none; cursor:pointer; }
 .doc-root .gp-btn:hover:not(:disabled) { background:${D.darkHover}; }
 .doc-root .gp-btn:disabled { opacity:.5; cursor:not-allowed; }
@@ -82,6 +85,10 @@ const STYLES = `
 .doc-checkout .doc-card { margin-top:24px; margin-bottom:24px; }
 .doc-root .rounded-xl, .doc-root .rounded-lg { border-radius:0; }
 @media (max-width:640px) {
+ .doc-root:has(.doc-payment-action) .doc-content { padding-bottom:calc(120px + env(safe-area-inset-bottom)); }
+ .doc-payment-action { position:fixed; z-index:50; bottom:0; left:0; right:0; padding:12px 14px calc(12px + env(safe-area-inset-bottom)); background:${D.panel}; border-top:1px solid ${D.border}; }
+ .doc-payment-summary { padding:18px; }
+ .doc-session-facts { grid-template-columns:1fr; gap:16px; }
  .doc-hero { height:410px; }
  .doc-brand { padding-top:30px; }
  .doc-greeting { font-size:23px; margin-top:56px; }

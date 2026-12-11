@@ -3,7 +3,7 @@ import type { ContractSummary } from '../contracts/adminView';
 import { AWAITING_SIGNATURE_STATUSES } from '../contracts/constants';
 import { formatCents } from '../invoices/money';
 export const EXPIRING_DAYS = 7;
-export const ATTENTION_GROUPS = { payments: 'Payments awaiting verification', invoices: 'Overdue invoices', contracts: 'Unsigned contracts', galleries: 'Galleries nearing expiration' } as const;
+export const ATTENTION_GROUPS = { payments: 'Payments awaiting verification', invoices: 'Overdue invoices', contracts: 'Unsigned contracts', selections: 'Selections awaiting review', delivery: 'Galleries ready to deliver', galleries: 'Galleries nearing expiration', followups: 'Email delivery needs review' } as const;
 export type AttentionKind = keyof typeof ATTENTION_GROUPS;
 export interface AttentionItem { id: string; kind: AttentionKind; title: string; detail: string; date: string | null; action: string; href: string }
 export interface AttentionResponse { items: AttentionItem[]; warnings: string[]; checkedAt: string }

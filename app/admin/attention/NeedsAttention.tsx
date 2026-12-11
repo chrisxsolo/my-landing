@@ -49,6 +49,10 @@ export default function NeedsAttention({ showToast }: { showToast: (message: str
       <div><h2 className="text-3xl" style={{ color: T.ink, fontFamily: T.display }}>Needs attention</h2><p className="mt-2 text-sm" style={{ color: T.inkSoft }}>Unfinished client work, together. Galleries appear seven days before expiration.</p></div>
       <Button onClick={() => { setLoading(true); setError(''); setReload(value => value + 1); }} disabled={loading}>{loading ? 'Checking…' : 'Refresh'}</Button>
     </div>
+    <nav aria-label="Client workflow tools" className="flex flex-wrap gap-4 text-sm underline" style={{ color: T.amber }}>
+      <a href="/admin/booking-bundles">Booking bundles</a>
+      <a href="/admin/followups">Scheduled follow-ups</a>
+    </nav>
     {error && <Notice tone="red">{error} {data && 'Previously loaded results are shown below.'}</Notice>}
     {data?.warnings.map(warning => <Notice key={warning} tone="amber">{warning}</Notice>)}
     <div className="flex flex-wrap gap-2">

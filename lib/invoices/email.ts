@@ -105,8 +105,12 @@ function textBody(doc: InvoiceDocument, draft: InvoiceEmailDraft, linkUrl: strin
 }
 
 /** The finished email. `linkUrl` is the client's private invoice link. */
-export function buildInvoiceEmail(doc: InvoiceDocument, draft: InvoiceEmailDraft, to: string, linkUrl: string): InvoiceEmail {
+export function buildInvoiceEmail(doc: InvoiceDocument, draft: InvoiceEmailDraft, to: string, linkUrl: string, bookingUrl?: string): InvoiceEmail {
   // The practice tag is put back even when the photographer edited it out of the subject.
   const subject = doc.practice ? practiceSubject(draft.subject) : draft.subject;
-  return { ...draft, subject, to, html: htmlBody(doc, draft, linkUrl), text: textBody(doc, draft, linkUrl) };
+  const html = htmlBody(doc, draft, linkUrl);
+  const text = textBody(doc, draft, linkUrl);
+  return { ...draft, subject, to,
+    html: bookingUrl ? html.replace(emailButton("View invoice", linkUrl), `${emailButton("Open your session", bookingUrl)}${emailButton("View invoice", linkUrl)}`) : html,
+    text: bookingUrl ? `${text}\n\nBooking, agreement and preparation: ${bookingUrl}` : text };
 }

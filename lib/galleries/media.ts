@@ -38,6 +38,7 @@ export async function publicGallery(
     title: gallery.title,
     slug: gallery.slug,
     session_date: gallery.session_date,
+    expires_at: gallery.expires_at,
     welcome_message: gallery.welcome_message,
     is_practice: gallery.is_practice,
     cover_url:

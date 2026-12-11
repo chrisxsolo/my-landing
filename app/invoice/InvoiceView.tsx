@@ -34,10 +34,12 @@ interface Props {
   previewNote: string | null;
   token: string;
   reports: PublicPaymentReports;
+  verificationUnavailable?: boolean;
   payMode: PayMode;
+  journey?: React.ReactNode;
 }
 
-function InvoiceSummary({ doc, pdfHref, token, reports, payMode }: Props) {
+function InvoiceSummary({ doc, pdfHref, token, reports, payMode, verificationUnavailable }: Props) {
   return <section className="doc-card" aria-label="Invoice details">
     <div className="doc-summary-head"><h1 className="doc-title">Invoice #{doc.number}</h1>
       <span className="doc-status" data-tone={doc.status === "paid" ? "success" : doc.status === "overdue" ? "danger" : doc.status === "void" ? "quiet" : undefined}>{doc.statusLabel}</span>
@@ -46,7 +48,7 @@ function InvoiceSummary({ doc, pdfHref, token, reports, payMode }: Props) {
     <DocumentFacts business={doc.business.name} client={doc.client.name} date={formatLongDate(doc.issueDate)} />
     {doc.settlement === "payment_due" && doc.next
       ? <PayInvoice token={token} next={doc.next} payments={doc.payments} overdue={doc.status === "overdue"} outstandingCents={doc.outstandingCents} invoiceNumber={doc.number}
-          businessName={doc.business.name} instructions={doc.instructions} reports={reports} mode={payMode} />
+          businessName={doc.business.name} instructions={doc.instructions} reports={reports} mode={payMode} verificationUnavailable={verificationUnavailable} />
       : <Standing doc={doc} />}
   </section>;
 }
@@ -57,9 +59,10 @@ export function InvoiceView(props: Props) {
     <DocumentStyles />
     {doc.practice && <PracticeBanner />}
     {previewNote && <p role="status" className="sxs-no-print px-4 py-2 text-center text-xs" style={{ background: C.document.dark, color: C.white }}>{previewNote}</p>}
-    <DocumentHero business={doc.business.name} name={doc.client.firstName} image={doc.business.bannerImageUrl || "/images/documents/coast.jpg"}><Greeting doc={doc} /></DocumentHero>
+    <DocumentHero business={doc.business.name} name={doc.client.firstName} image={doc.business.bannerImageUrl}><Greeting doc={doc} /></DocumentHero>
     <main className="doc-content">
       <InvoiceSummary {...props} />
+      {props.journey}
       <InvoiceItems doc={doc} />
       <InvoiceSchedule payments={doc.payments} />
       <DocumentFooter business={doc.business.name} email={doc.business.contactEmail} />
@@ -67,9 +70,10 @@ export function InvoiceView(props: Props) {
   </div>;
 }
 
-export function InvoiceLinkExpired() {
+export function InvoiceLinkExpired({ recovery }: { recovery?: React.ReactNode } = {}) {
   return <div className="doc-root"><DocumentStyles /><main className="mx-auto max-w-md px-6 py-24 text-center">
     <p className="doc-label">SoloXSnaps</p><h1 className="text-3xl mt-4">This link has expired</h1>
     <p className="mt-4">For your privacy, invoice links stop working after a while. Reply to the email it came in and a fresh link will be sent to you.</p>
+    {recovery}
   </main></div>;
 }

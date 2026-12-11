@@ -1,0 +1,25 @@
+"use client";
+import type { BundleReview as Review } from "@/lib/bookingBundles/schema";
+import { renderContractText } from "@/lib/contracts/template";
+import { CONTRACT_FIELD_KEYS } from "@/lib/contracts/variables";
+import { computeInvoiceTotals, formatCents } from "@/lib/invoices/money";
+import { C } from "@/lib/colors";
+
+export function BundleReview({ review, busy, onPrepare, onBack }: { review: Review; busy: boolean; onPrepare: () => void; onBack: () => void }) {
+  const { fields, items, schedule } = review.invoice;
+  const gallery = review.bundle.gallery_settings;
+  const contract = renderContractText(review.contract.body, { ...review.contract.variables, CLIENT_NAME: fields.client_name, CLIENT_EMAIL: fields.client_email }, CONTRACT_FIELD_KEYS);
+  return <section className="space-y-6 rounded-2xl border p-5 sm:p-8" style={{ background: C.white, borderColor: C.warmEdge }}>
+    <div><h2 className="text-2xl font-semibold">Review this booking</h2><p className="mt-2 text-sm">Preparing creates an invoice draft, contract draft, preparation message, questionnaire and empty gallery draft. Review and issue documents separately.</p></div>
+    <div className="grid gap-4 text-sm sm:grid-cols-2"><div><strong>{fields.client_name}</strong><p>{fields.client_email}</p><p>{fields.client_phone || "No phone supplied"}</p></div><div><strong>{fields.service_label}</strong><p>{fields.session_date || "Session date needs review"} · {fields.session_time || "Time needs review"}</p><p>{fields.location || "Location needs review"}</p></div></div>
+    <p className="text-sm">Client session: {fields.client_session_id ? "The existing session you selected" : "A new session linked to this booking"}.</p>
+    <div><h3 className="font-semibold">Invoice</h3>{items.map((item, index) => <p key={index} className="mt-2 text-sm">{item.name} × {item.quantity} — {formatCents(item.quantity * item.unit_cents)}<br />{item.description}</p>)}<p className="mt-3 text-sm">Tax: {fields.tax_rate_bps / 100}% · Total: <strong>{formatCents(computeInvoiceTotals(items, fields.tax_rate_bps).totalCents)}</strong></p>
+      <ul className="mt-3 space-y-2 text-sm">{schedule.map((payment, index) => <li key={index}>{payment.label}: {formatCents(payment.amount_cents)} · Due {payment.due_date || "date needs review"}</li>)}</ul>
+      <p className="mt-3 text-sm" style={{ color: C.danger }}>Check travel, add-ons and session details in the invoice editor before issuing.</p></div>
+    <details className="rounded-lg border p-4" style={{ borderColor: C.warmEdge }} open><summary className="cursor-pointer font-semibold">Contract: {review.contract.title}</summary><p className="my-3 text-sm">{review.contract.countersign_required ? "Photographer countersignature required." : "Client signature only."} Sign by: {review.contract.sign_by || "not set"}.</p><pre className="max-h-80 overflow-auto whitespace-pre-wrap font-sans text-sm leading-6">{contract.text}</pre><p className="mt-3 text-sm">Any remaining [FIELD] markers must be completed in the contract editor before issuing.</p></details>
+    <div><h3 className="font-semibold">Preparation email draft</h3><p className="mt-2 text-sm font-medium">{review.bundle.prep_subject}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{review.bundle.prep_message}</p></div>
+    <div><h3 className="font-semibold">Questionnaire</h3>{review.bundle.questions.length ? <ul className="mt-2 space-y-2 text-sm">{review.bundle.questions.map((q) => <li key={q.id}>{q.label} ({q.required ? "required" : "optional"})</li>)}</ul> : <p className="mt-2 text-sm">No questions.</p>}</div>
+    <div><h3 className="font-semibold">Gallery delivery settings</h3><dl className="mt-2 grid grid-cols-2 gap-2 text-sm"><dt>Privacy</dt><dd>{gallery.privacy.replaceAll("_", " ")}</dd><dt>Expiration after publishing</dt><dd>{gallery.expiration_policy}</dd><dt>Layout</dt><dd>{gallery.design.layout} · {gallery.design.cover_style}</dd><dt>Downloads</dt><dd>{gallery.downloads_enabled ? "Enabled" : "Disabled"}</dd><dt>Download sizes</dt><dd>{[gallery.original_downloads && "Original", gallery.web_downloads && "Web"].filter(Boolean).join(", ") || "None"}</dd><dt>Download methods</dt><dd>{[gallery.individual_downloads && "Individual", gallery.gallery_downloads && "Whole gallery"].filter(Boolean).join(", ") || "None"}</dd><dt>Email required to download</dt><dd>{gallery.require_download_email ? "Yes" : "No"}</dd><dt>Proofing</dt><dd>{gallery.proofing.enabled ? `${gallery.proofing.selection_mode} · ${gallery.proofing.selection_limit ?? "unlimited"} selections` : "Disabled"}</dd></dl></div>
+    <div className="flex flex-wrap gap-3"><button disabled={busy} onClick={onBack} className="rounded-lg border px-5 py-3 text-sm" style={{ borderColor: C.warmEdge }}>Back to bundle</button><button disabled={busy} onClick={onPrepare} className="rounded-lg px-5 py-3 text-sm font-semibold disabled:opacity-50" style={{ background: C.proAccent, color: C.white }}>{busy ? "Preparing…" : "Reviewed — prepare drafts"}</button></div>
+  </section>;
+}

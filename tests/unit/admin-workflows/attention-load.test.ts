@@ -8,7 +8,7 @@ import { loadAttention } from '@/lib/attention/load';
 it('retains working sources and visibly reports source failures', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   mocks.contracts.mockRejectedValueOnce(new Error('unavailable'));
-  const query = { select: vi.fn(), eq: vi.fn(), gt: vi.fn(), lte: vi.fn(), order: vi.fn(), limit: vi.fn() };
+  const query = { select: vi.fn(), eq: vi.fn(), in: vi.fn(), gt: vi.fn(), lte: vi.fn(), order: vi.fn(), limit: vi.fn() };
   Object.values(query).forEach(fn => fn.mockReturnValue(query));
   query.limit.mockResolvedValue({ data: [], count: 0, error: null });
   const db = { from: vi.fn(() => query) } as unknown as SupabaseClient;

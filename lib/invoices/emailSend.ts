@@ -19,6 +19,7 @@ import { rawMimeMessage } from "./mime";
 import { loadInvoiceSettings, paymentSettingsProblems } from "./settings";
 import { issueInvoice, loadInvoiceEmails, loadInvoiceRecord, logInvoiceEvent } from "./store";
 import type { InvoiceEmailRow, InvoiceRecord, InvoiceSettings } from "./types";
+import { bookingPath } from "../bookingJourney/access";
 
 /** A provider response that explicitly rejected the send (safe to retry). */
 export class GmailSendRejectedError extends Error {}
@@ -90,7 +91,8 @@ const lastSent = (emails: readonly InvoiceEmailRow[], kind: InvoiceEmailKind) =>
 function composed(record: InvoiceRecord, settings: InvoiceSettings, context: EmailContext, kind: InvoiceEmailKind, edits?: { subject: string; message: string }): InvoiceEmail {
   const doc = buildInvoiceDocument(record, settings, context.today);
   const draft = { ...invoiceEmailDraft(doc, kind), ...(edits ?? {}) };
-  return buildInvoiceEmail(doc, draft, record.invoice.client_email.trim(), invoiceLinkUrl(record.invoice, context.origin));
+  return buildInvoiceEmail(doc, draft, record.invoice.client_email.trim(), invoiceLinkUrl(record.invoice, context.origin),
+    !record.invoice.is_practice && kind !== "reminder" ? `${context.origin}${bookingPath(record.invoice)}` : undefined);
 }
 
 /** The email as it would go out, with anything that stops it. Sends nothing. */

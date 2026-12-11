@@ -118,6 +118,7 @@ export type AdminGallery = Omit<
   cover_url?: string | null;
 };
 export interface PublicGallery {
+  expires_at?: string | null;
   design?: GalleryDesign;
   proofing?: ProofingSettings;
   id: string;

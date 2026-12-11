@@ -41,7 +41,9 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const openPanel = () => {
-  fireEvent.click(screen.getByRole("button", { name: "Pay invoice · $250.00" }));
+  const review = screen.queryByRole("button", { name: "Review reported payment" });
+  if (review) { fireEvent.click(review); return; }
+  fireEvent.click(screen.getByRole("button", { name: "Pay Initial retainer · $250.00" }));
   fireEvent.click(screen.getByRole("button", { name: "Pay $250.00" }));
   fireEvent.click(within(screen.getByRole("group", { name: "Payment method" })).getAllByRole("radio")[0]);
 };
@@ -86,11 +88,11 @@ describe("what the page says for each state of an invoice", () => {
 
   it("puts the amount on the Pay invoice button, and the remainder there after the first half is paid", () => {
     view(doc());
-    expect(screen.getByRole("button", { name: "Pay invoice · $250.00" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("button", { name: "Pay Initial retainer · $250.00" }).getAttribute("aria-expanded")).toBe("false");
     cleanup();
     view(doc({ status: "partially_paid", statusLabel: "Partially paid", paidCents: 25000, outstandingCents: 25000, next: { label: "Remaining balance", amountCents: 25000, dueDate: "2027-06-12" } }));
     expect(screen.getByText(/Due now · Remaining balance/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pay invoice · $250.00" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pay Remaining balance · $250.00" })).toBeTruthy();
   });
 
   it("offers contact instead of a button when no payment method is set up", () => {
@@ -104,7 +106,7 @@ describe("paying", () => {
   it("opens the studio's details and lets the client choose a method with real radio buttons", () => {
     view(doc());
     openPanel();
-    expect(screen.getByRole("button", { name: "Pay invoice · $250.00" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Pay Initial retainer · $250.00" }).getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement?.textContent).toBe("How would you like to pay?");
     expect(screen.queryByRole("tablist")).toBeNull();
     const group = screen.getByRole("group", { name: "Payment method" });

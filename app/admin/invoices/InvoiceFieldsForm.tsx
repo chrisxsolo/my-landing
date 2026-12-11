@@ -17,7 +17,7 @@ export function ClientFields({ fields, set, locked = false }: Props & { locked?:
     <div className="grid gap-4 md:grid-cols-3">
       <TextField label="Client name" value={fields.client_name} onChange={(value) => set({ client_name: value })} readOnly={locked} hint={locked ? "The practice client. It cannot be changed." : undefined} />
       <TextField label="Client email" type="email" value={fields.client_email} onChange={(value) => set({ client_email: value })} readOnly={locked}
-        hint={locked ? "Your connected Gmail. Practice emails go here and nowhere else." : undefined} />
+        hint={locked ? "Your connected Gmail. Practice emails go here and nowhere else." : "Changing the recipient after sending replaces the private links. Resend the invoice to the new address."} />
       <TextField label="Phone" value={fields.client_phone} onChange={(value) => set({ client_phone: value })} />
     </div>
   );

@@ -9,7 +9,7 @@ import { clientContractStatus, type ClientContractStatus } from "./status";
 import { contractBlocks, type ContractBlock } from "./template";
 import type { ContractRecord, ContractSettings } from "./types";
 
-export interface ContractBranding { name: string; contactEmail: string }
+export interface ContractBranding { name: string; contactEmail: string; bannerImageUrl?: string }
 
 export interface ContractDocumentSignature {
   role: SignerRole;
@@ -31,7 +31,7 @@ export interface ContractDocument {
   title: string;
   business: ContractBranding;
   client: { name: string; firstName: string; email: string };
-  session: { type: string; date: string; time: string; location: string };
+  session: { type: string; date: string; time: string; location: string; package?: string; price?: string };
   text: string;
   blocks: ContractBlock[];
   /** The fingerprint of `text` once the contract is issued; null while it is a draft. */
@@ -66,6 +66,8 @@ export function buildContractDocument(record: ContractRecord, settings: Contract
       date: contract.variables.SESSION_DATE || formatLongDate(contract.session_date),
       time: contract.variables.SESSION_TIME ?? "",
       location: contract.variables.SESSION_LOCATION ?? "",
+      package: contract.variables.DESCRIPTION_OF_SERVICES ?? "",
+      price: contract.variables.TOTAL_FEE ?? "",
     },
     text,
     blocks,

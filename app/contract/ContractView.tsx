@@ -6,6 +6,9 @@ import type { ClientContractStatus } from "@/lib/contracts/status";
 import { formatLongDate } from "@/lib/invoices/document";
 import { PracticeBanner } from "../invoice/PracticeBanner";
 import { AgreementText } from "./AgreementText";
+import { SigningAction } from "./SigningAction";
+import { SIGNING_FORM_ID } from "./signingUi";
+import { SessionSummary } from "./SessionSummary";
 
 const STATUS: Record<ClientContractStatus, string> = {
   awaiting_signature: "Awaiting signature", signature_received: "Signature received", completed: "Signed",
@@ -43,6 +46,7 @@ interface Props {
   pdfHref: string;
   photographerNote: React.ReactNode;
   children?: React.ReactNode;
+  journey?: React.ReactNode;
 }
 
 function ContractSummary({ doc, pdfHref, children }: Omit<Props, "photographerNote">) {
@@ -54,7 +58,8 @@ function ContractSummary({ doc, pdfHref, children }: Omit<Props, "photographerNo
     </div>
     <DocumentFacts business={doc.business.name} client={doc.client.name} date={doc.sentAt ? new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "long", day: "numeric", year: "numeric" }).format(new Date(doc.sentAt)) : ""} />
     {doc.signBy && doc.status === "awaiting_signature" && <p className="mb-5 text-sm">Please sign by {formatLongDate(doc.signBy)}.</p>}
-    {children ? <a className="gp-btn w-full sxs-no-print" href="#signatures">Sign contract</a>
+    <SessionSummary session={doc.session} />
+    {children ? <SigningAction />
       : doc.status === "completed" ? <a href={pdfHref} className="gp-btn w-full sxs-no-print">Download signed copy</a>
       : <p>{body}</p>}
   </section>;
@@ -66,22 +71,23 @@ function Signatures({ doc, children }: Pick<Props, "doc" | "children">) {
   return <section id="signatures" aria-labelledby="signatures-heading" className="doc-signatures">
     <h2 id="signatures-heading" className="doc-section-title">Signatures</h2>
     {children && !client ? <div className="sxs-no-print">
-      <details><summary className="doc-sign-start">Click here to sign <span className="float-right" aria-hidden>→</span></summary>{children}</details>
+      <details id={SIGNING_FORM_ID}><summary className="doc-sign-start">Click here to sign <span className="float-right" aria-hidden>→</span></summary>{children}</details>
       <p className="mt-4">{doc.client.name}</p>
     </div> : <SignatureLine label="Client" signature={client} />}
     {doc.countersignRequired && <div className="mt-10"><SignatureLine label="Photographer" signature={photographer} /></div>}
   </section>;
 }
 
-export function ContractView({ doc, pdfHref, photographerNote, children }: Props) {
+export function ContractView({ doc, pdfHref, photographerNote, children, journey }: Props) {
   const { title } = standing(doc);
   return <div className="doc-root">
     <DocumentStyles />
     {doc.practice && <PracticeBanner />}
     {photographerNote}
-    <DocumentHero business={doc.business.name} name={doc.client.firstName} image="/images/documents/leaves.jpg">{title}</DocumentHero>
+    <DocumentHero business={doc.business.name} name={doc.client.firstName} image={doc.business.bannerImageUrl}>{title}</DocumentHero>
     <main className="doc-content">
       <ContractSummary doc={doc} pdfHref={pdfHref}>{children}</ContractSummary>
+      {journey}
       <article className="doc-card" aria-label="The agreement"><AgreementText blocks={doc.blocks} /><Signatures doc={doc}>{children}</Signatures></article>
       <DocumentFooter business={doc.business.name} email={doc.business.contactEmail} />
       {doc.sha256 && <details className="sxs-no-print text-xs break-all" style={{ color: C.document.inkFaint }}><summary className="cursor-pointer">Document verification</summary><p className="mt-2">Document fingerprint (SHA-256): {doc.sha256}</p></details>}
@@ -89,9 +95,10 @@ export function ContractView({ doc, pdfHref, photographerNote, children }: Props
   </div>;
 }
 
-export function ContractLinkExpired({ photographerNote = null }: { photographerNote?: React.ReactNode }) {
+export function ContractLinkExpired({ photographerNote = null, recovery }: { photographerNote?: React.ReactNode; recovery?: React.ReactNode }) {
   return <div className="doc-root"><DocumentStyles />{photographerNote}<main className="mx-auto max-w-md px-6 py-24 text-center">
     <p className="doc-label">SoloXSnaps</p><h1 className="text-3xl mt-4">This link has expired</h1>
     <p className="mt-4">For your privacy, contract links stop working after a while. Reply to the email it came in and a fresh link will be sent to you.</p>
+    {recovery}
   </main></div>;
 }

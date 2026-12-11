@@ -21,6 +21,11 @@ import { ContractLinkExpired, ContractView } from "../ContractView";
 import { PhotographerNote, type PhotographerMode } from "../PhotographerNote";
 import { SigningPanel } from "../SigningPanel";
 import { signingStepUrl, type SigningLink } from "../signingApi";
+import { JourneyNavigation } from "@/app/booking/JourneyNavigation";
+import { RecoverDocument } from "@/app/booking/RecoverDocument";
+import { bookingPath } from "@/lib/bookingJourney/access";
+import { invoiceForContractNavigation } from "@/lib/bookingJourney/navigation";
+import { invoiceLinkPath } from "@/lib/invoices/clientLink";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +49,7 @@ export default async function ContractPage({ params, searchParams }: { params: P
   const path = `${CLIENT_CONTRACT_PATH}/${token}`;
   const link = await resolveContractLink(db, token, contractViewer(cookieStore, query[CLIENT_REHEARSAL_PARAM]));
   if (link.access === "denied") notFound();
-  if (link.access === "expired") return <ContractLinkExpired photographerNote={link.rehearsal ? <PhotographerNote mode="rehearsal_expired" path={path} /> : null} />;
+  if (link.access === "expired") return <ContractLinkExpired photographerNote={link.rehearsal ? <PhotographerNote mode="rehearsal_expired" path={path} /> : null} recovery={!link.rehearsal && <RecoverDocument scope="contract" token={token} />} />;
 
   const today = todayInClientSessionTimeZone();
   const [settings, business] = await Promise.all([loadContractSettings(db), loadBranding(db)]);
@@ -52,9 +57,13 @@ export default async function ContractPage({ params, searchParams }: { params: P
   const signable = doc.sha256 !== null && clientCanSign(link.record.contract, today);
   const mode: PhotographerMode | null = link.rehearsal ? "rehearsal" : !link.preview ? null : doc.draft ? "draft" : link.canRehearse && signable ? "practice_preview" : "preview";
   const signing: SigningLink = { token, rehearsal: link.rehearsal };
+  const invoice = await invoiceForContractNavigation(db, link.record.contract);
   return (
     <>
-      <ContractView doc={doc} pdfHref={signingStepUrl(signing, "pdf")} photographerNote={mode && <PhotographerNote mode={mode} path={path} />}>
+      <ContractView doc={doc} pdfHref={signingStepUrl(signing, "pdf")} photographerNote={mode && <PhotographerNote mode={mode} path={path} />}
+        journey={<JourneyNavigation href={invoice ? bookingPath(invoice) : undefined}>
+          {invoice && doc.status === "completed" && <a className="gp-btn" href={invoiceLinkPath(invoice)}>Continue to payment details</a>}
+        </JourneyNavigation>}>
         {!link.preview && signable && doc.sha256 && (
           <SigningPanel link={signing} documentSha256={doc.sha256} clientName={doc.client.name}
             consentText={esignConsentText(business.name)} intentText={SIGNING_INTENT_TEXT} />

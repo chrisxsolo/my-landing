@@ -48,7 +48,7 @@ const DASHBOARD_STYLES = `
   }
 `;
 
-export default function ClientSessionDashboard() {
+export default function ClientSessionDashboard({ sessionId }: { sessionId?: string } = {}) {
   const router = useRouter();
   const [sessions, setSessions] = useState<ClientSessionDTO[]>([]);
   const [email, setEmail] = useState<string | null>(null);
@@ -87,15 +87,18 @@ export default function ClientSessionDashboard() {
       setLoading(false);
     }
 
-    loadSessions().catch((err) => {
+    const refresh = () => loadSessions().catch((err) => {
       console.error("[client-dashboard]", err);
       if (alive) {
         setError("Could not load your session dashboard.");
         setLoading(false);
       }
     });
+    void refresh();
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
 
-    return () => { alive = false; };
+    return () => { alive = false; document.removeEventListener("visibilitychange", onVisible); };
   }, [router]);
 
   async function signOut() {
@@ -110,8 +113,8 @@ export default function ClientSessionDashboard() {
       : "Hi Chris,\n\nI'm reaching out from the client portal.\n\nQuestion:\n",
   });
 
-  const activeSession = selectActivePortalSession(sessions);
-  const otherSessions = activeSession
+  const activeSession = sessionId ? sessions.find(session => session.id === sessionId) ?? null : selectActivePortalSession(sessions);
+  const otherSessions = activeSession && !sessionId
     ? sessions.filter((s) => s.id !== activeSession.id)
     : [];
   const firstName = activeSession ? getPortalFirstName(activeSession.clientName) : null;
@@ -139,9 +142,10 @@ export default function ClientSessionDashboard() {
         {/* Top bar */}
         <header className="gp-in mb-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Link href="/" className="gp-mono" style={{ color: G.accent, textDecoration: "none" }}>
-            Soloxsnaps · Client Gallery
+            SoloXSnaps · Your sessions
           </Link>
           <div className="flex flex-wrap items-center gap-2">
+            {sessionId && <Link href="/dashboard" className="gp-ghost">All sessions</Link>}
             {email && <span className="gp-mono" style={{ marginRight: "4px" }}>{email}</span>}
             <a href={contactChrisUrl} target="_blank" rel="noopener noreferrer" className="gp-ghost">
               Email Chris
@@ -195,7 +199,7 @@ export default function ClientSessionDashboard() {
                 </em>
               </h1>
               <div style={{ marginTop: "26px" }}>
-                <PortalNextStep sessions={sessions} />
+                <PortalNextStep sessions={sessionId ? [activeSession] : sessions} />
                 <SessionCard session={activeSession} />
               </div>
             </section>

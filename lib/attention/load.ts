@@ -7,6 +7,8 @@ import { summarizeContract } from '../contracts/adminView';
 import { GALLERY_TABLES } from '../galleries/constants';
 import { STAGING_TABLE } from '../paymentApproval';
 import { contractAttention, EXPIRING_DAYS, galleryAttention, invoiceAttention, type AttentionItem, type AttentionResponse, type ExpiringGallery } from './items';
+import { galleryWork } from './galleryWork';
+import { deliveryIssues } from './deliveryIssues';
 const SOURCE_LIMIT = 1000;
 
 async function invoices(db: SupabaseClient, today: string) {
@@ -34,8 +36,8 @@ async function stagedPayments(db: SupabaseClient) {
   return { items, limited: (result.count ?? 0) > SOURCE_LIMIT };
 }
 export async function loadAttention(db: SupabaseClient, today: string, now = new Date()): Promise<AttentionResponse> {
-  const names = ['Invoices and payment reports', 'Contracts', 'Galleries', 'Detected payments'];
-  const results = await Promise.allSettled([invoices(db, today), contracts(db, today), galleries(db, now), stagedPayments(db)]);
+  const names = ['Invoices and payment reports', 'Contracts', 'Galleries', 'Detected payments', 'Selections and delivery', 'Email delivery'];
+  const results = await Promise.allSettled([invoices(db, today), contracts(db, today), galleries(db, now), stagedPayments(db), galleryWork(db), deliveryIssues(db, now)]);
   const warnings: string[] = [];
   const items = results.flatMap((result, index) => {
     if (result.status === 'rejected') {

@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/followups/worker",
+      "schedule": "45 16 * * *"
+    },
+    {
       "path": "/api/inquiry-digest",
       "schedule": "0 16 * * *"
     },

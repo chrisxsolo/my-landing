@@ -26,7 +26,7 @@ export async function linkedInvoice(db: SupabaseClient, contract: Pick<ContractR
 /** The studio's name and contact address, shared with invoices so both documents carry one identity. */
 export async function loadBranding(db: SupabaseClient): Promise<ContractBranding> {
   const settings = await loadInvoiceSettings(db);
-  return { name: settings.business_name, contactEmail: settings.contact_email };
+  return { name: settings.business_name, contactEmail: settings.contact_email, bannerImageUrl: settings.banner_image_url };
 }
 
 export async function checkOfContract(db: SupabaseClient, record: ContractRecord, settings: ContractSettings, today: string): Promise<ContractCheck> {

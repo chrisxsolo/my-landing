@@ -13,6 +13,9 @@ export type PortalDocumentTile = {
 };
 
 export type PortalDocuments = {
+  /** Guided booking, computed only from the selected issued invoice. */
+  bookingHref?: string | null;
+  unavailable?: boolean;
   invoice: PortalDocumentTile | null;
   contract: PortalDocumentTile | null;
   /** Site-relative path to the client's published gallery. */

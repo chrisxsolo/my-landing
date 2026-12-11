@@ -10,6 +10,7 @@ import BrowserDownloadParts, {
   type BrowserManifest,
 } from "./BrowserDownloadParts";
 import { Modal } from "@/app/admin/galleries/ui";
+import { GalleryExpiration, PhoneSavingGuide } from "./GalleryGuidance";
 import shared from "./gallery.module.css";
 import downloadStyles from "./DownloadDialog.module.css";
 const s = { ...shared, ...downloadStyles };
@@ -153,7 +154,7 @@ export default function DownloadDialog({
               onClick={() => chooseResolution("original")}
             >
               <strong>Original</strong>
-              <span>Full quality, perfect for printing</span>
+              <span>Full quality for printing and keeping</span>
             </button>
           )}
           {gallery.web_downloads && (
@@ -165,7 +166,7 @@ export default function DownloadDialog({
               onClick={() => chooseResolution("web")}
             >
               <strong>Web size</strong>
-              <span>Smaller files, ready to share</span>
+              <span>Smaller files for sharing online and on your phone</span>
             </button>
           )}
         </div>
@@ -256,17 +257,8 @@ export default function DownloadDialog({
             if needed.
           </p>
         )}
-        <div className={s.saving}>
-          <strong>Saving on your phone</strong>
-          <p>
-            iPhone / iPad: find the download in Files → Downloads. Open a photo,
-            tap Share, then Save Image. Unzip a gallery by tapping its ZIP file.
-          </p>
-          <p>
-            Android: open Files → Downloads, extract the ZIP if needed, then
-            move the photos into Pictures to see them in your photo library.
-          </p>
-        </div>
+        <PhoneSavingGuide />
+        <GalleryExpiration expiresAt={gallery.expires_at} />
       </form>
     </Modal>
   );

@@ -12,7 +12,7 @@ const payment = (remainingCents: number, status: InvoiceDocumentPayment["status"
 const view = (payments: InvoiceDocumentPayment[], outstandingCents = 50000) => render(<InvoiceView
   doc={doc({ payments, outstandingCents })} pdfHref="/pdf" previewNote={null} token="test"
   reports={{ pending: [], closed: null, canReport: true }} payMode="live" />);
-const open = () => fireEvent.click(screen.getByRole("button", { name: "Pay invoice · $250.00" }));
+const open = () => fireEvent.click(screen.getByRole("button", { name: "Pay Initial retainer · $250.00" }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("checkout navigation", () => {
