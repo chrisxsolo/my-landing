@@ -125,7 +125,7 @@ export default async function EventPricingPage() {
 
       {/* ── SMALL EVENT PACKAGE ─────────────────────────────────────────────── */}
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`}>
-        <div id="small-events" className={styles.pricingPackageContent}>
+        <div id="small-events" className={styles.pricingPackageContent} data-reveal>
           <p className={styles.pricingKicker}>Smaller gatherings</p>
           <h2>Small Event Coverage</h2>
           <p className={styles.pricingCopy}>
@@ -162,7 +162,7 @@ export default async function EventPricingPage() {
         </div>
 
         {primaryImage && (
-          <div className={styles.pricingPackageMedia}>
+          <div className={styles.pricingPackageMedia} data-reveal>
             <OptimizedPhoto
               src={primaryImage}
               alt="Event photography by soloxsnaps"
@@ -176,7 +176,7 @@ export default async function EventPricingPage() {
       {/* ── HALF-DAY / FULL-DAY PACKAGE ─────────────────────────────────────── */}
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`} data-reverse="true">
         {secondaryImage && (
-          <div className={styles.pricingPackageMedia}>
+          <div className={styles.pricingPackageMedia} data-reveal>
             <OptimizedPhoto
               src={secondaryImage}
               alt="Full event coverage by soloxsnaps"
@@ -186,7 +186,7 @@ export default async function EventPricingPage() {
           </div>
         )}
 
-        <div id="large-events" className={styles.pricingPackageContent}>
+        <div id="large-events" className={styles.pricingPackageContent} data-reveal>
           <p className={styles.pricingKicker}>Larger events</p>
           <h2>Half-Day &amp; Full-Day Coverage</h2>
           <p className={styles.pricingCopy}>
@@ -227,7 +227,7 @@ export default async function EventPricingPage() {
 
       {/* ── BOTTOM CTA STRIP ────────────────────────────────────────────────── */}
       <section className={`${styles.pricingShell} ${styles.pricingCta}`}>
-        <div className={styles.pricingCtaPanel}>
+        <div className={styles.pricingCtaPanel} data-reveal>
           <div>
             <p className={styles.pricingKicker}>Ready to book?</p>
             <h2 className={styles.pricingTitle} style={{ fontSize: 38 }}>Send the date, location, and event type.</h2>

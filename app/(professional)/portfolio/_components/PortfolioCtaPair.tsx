@@ -11,7 +11,7 @@ export default function PortfolioCtaPair({
   pricingLabel: string;
 }) {
   return (
-    <section className={styles.portCta}>
+    <section className={styles.portCta} data-reveal>
       <p className={styles.portCtaEyebrow}>Ready to book?</p>
       <h2 className={styles.portCtaHeading}>Like what you see?</h2>
       <div className={styles.portCtaActions}>

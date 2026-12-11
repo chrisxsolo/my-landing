@@ -49,7 +49,7 @@ function ContactFormFallback() {
 function ContactSidebar() {
   return (
     <aside className="contact-sidebar" aria-label="Booking details">
-      <figure className="contact-hero-media">
+      <figure className="contact-hero-media" data-reveal>
         <OptimizedPhoto
           src={CONTACT_IMAGE.src}
           alt={CONTACT_IMAGE.alt}
@@ -58,7 +58,7 @@ function ContactSidebar() {
         />
         <figcaption>Mori Point · Pacifica</figcaption>
       </figure>
-      <div className="contact-side-panel">
+      <div className="contact-side-panel" data-reveal>
         <p className="contact-kicker">After you send</p>
         <h2>Check your inbox.</h2>
         <p>
@@ -66,7 +66,7 @@ function ContactSidebar() {
           and graduation inquiries also receive the graduation guide.
         </p>
       </div>
-      <div className="contact-side-panel">
+      <div className="contact-side-panel" data-reveal>
         <p className="contact-kicker">What to expect</p>
         <ul className="contact-expectation-list">
           {EXPECTATIONS.map((item) => (
@@ -74,7 +74,7 @@ function ContactSidebar() {
           ))}
         </ul>
       </div>
-      <div className="contact-side-panel">
+      <div className="contact-side-panel" data-reveal>
         <p className="contact-kicker">Helpful links</p>
         <h2>Plan before you send.</h2>
         <p>
@@ -83,7 +83,7 @@ function ContactSidebar() {
           <Link href="/grad-guide">graduation guide</Link>.
         </p>
       </div>
-      <div className="contact-side-panel">
+      <div className="contact-side-panel" data-reveal>
         <p className="contact-kicker">Instagram</p>
         <h2>@soloxsnaps</h2>
         <p>

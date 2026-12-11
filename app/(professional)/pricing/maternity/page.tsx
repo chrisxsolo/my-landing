@@ -130,7 +130,7 @@ export default async function MaternityPricingPage() {
         className={`${styles.pricingShell} ${styles.pricingPackage}`}
         style={packageImage ? undefined : { gridTemplateColumns: "minmax(0, 1fr)" }}
       >
-        <div id="session" className={styles.pricingPackageContent}>
+        <div id="session" className={styles.pricingPackageContent} data-reveal>
           <p className={styles.pricingKicker}>One session, everything included</p>
           <h2>{maternity.label}</h2>
           <p className={styles.pricingCopy}>
@@ -162,7 +162,7 @@ export default async function MaternityPricingPage() {
         </div>
 
         {packageImage && (
-          <div className={styles.pricingPackageMedia}>
+          <div className={styles.pricingPackageMedia} data-reveal>
             <OptimizedPhoto
               src={packageImage}
               alt="Bay Area maternity portrait of expecting parents by SoloXSnaps"
@@ -180,7 +180,7 @@ export default async function MaternityPricingPage() {
       />
 
       <section className={`${styles.pricingShell} ${styles.pricingCta}`}>
-        <div className={styles.pricingCtaPanel}>
+        <div className={styles.pricingCtaPanel} data-reveal>
           <div>
             <p className={styles.pricingKicker}>Ready for maternity photos?</p>
             <h2 className={styles.pricingTitle} style={{ fontSize: 38 }}>

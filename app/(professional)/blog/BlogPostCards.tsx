@@ -42,7 +42,7 @@ function PhotoPlaceholder({ size }: { size: number }) {
 
 export function FeaturedPostCard({ post, label }: { post: BlogIndexPost; label: string }) {
   return (
-    <Link href={`/blog/${post.slug}`} className="blog-featured">
+    <Link href={`/blog/${post.slug}`} className="blog-featured" data-reveal>
       <div className="blog-featured-media">
         {post.coverUrl ? (
           <OptimizedPhoto src={post.coverUrl} alt={post.coverAlt} sizes={PUBLIC_PHOTO_SIZES.blogFeatured} priority quality={90} />
@@ -80,6 +80,7 @@ export function PostCard({ post, priority = false }: { post: BlogIndexPost; prio
     <Link
       href={`/blog/${post.slug}`}
       className="blog-card"
+      data-reveal
     >
       <div className="blog-card-media">
         {post.coverUrl ? (

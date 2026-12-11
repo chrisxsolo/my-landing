@@ -150,7 +150,7 @@ export default async function GradPricingPage() {
            To change the prices: edit graduation.packages in lib/pricingCatalog.ts.
            packageImage comes from Supabase (see image logic above). */}
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`}>
-        <div id="individual" className={styles.pricingPackageContent}>
+        <div id="individual" className={styles.pricingPackageContent} data-reveal>
           <p className={styles.pricingKicker}>Individual sessions</p>
           <h2>Graduation Packages</h2>
           <p className={styles.pricingCopy}>
@@ -197,7 +197,7 @@ export default async function GradPricingPage() {
 
         {/* Package photo — set via Supabase site_settings.pricing_grad_standard_image */}
         {packageImage && (
-          <div className={styles.pricingPackageMedia}>
+          <div className={styles.pricingPackageMedia} data-reveal>
             <OptimizedPhoto
               src={packageImage}
               alt="Graduation portrait by soloxsnaps"
@@ -216,7 +216,7 @@ export default async function GradPricingPage() {
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`} data-reverse="true">
         {/* Group photo — set via Supabase site_settings.pricing_grad_group_image */}
         {groupImage && (
-          <div className={styles.pricingPackageMedia}>
+          <div className={styles.pricingPackageMedia} data-reveal>
             <OptimizedPhoto
               src={groupImage}
               alt="Group graduation portraits by soloxsnaps"
@@ -227,7 +227,7 @@ export default async function GradPricingPage() {
           </div>
         )}
 
-        <div id="group" className={styles.pricingPackageContent}>
+        <div id="group" className={styles.pricingPackageContent} data-reveal>
           <p className={styles.pricingKicker}>Group sessions</p>
           <h2>Group Grad Package</h2>
           <p className={styles.pricingCopy}>
@@ -321,7 +321,7 @@ export default async function GradPricingPage() {
            To change the heading text: edit the h2 below.
            style={{ fontSize: 38 }} overrides the default 58px title size. */}
       <section className={`${styles.pricingShell} ${styles.pricingCta}`}>
-        <div className={styles.pricingCtaPanel}>
+        <div className={styles.pricingCtaPanel} data-reveal>
           <div>
             <p className={styles.pricingKicker}>Ready for grad photos?</p>
             <h2 className={styles.pricingTitle} style={{ fontSize: 38 }}>Send the date and campus.</h2>

@@ -184,7 +184,7 @@ export default async function CouplesPortfolioPage() {
         </div>
       </section>
 
-      <section className={styles.intro} aria-labelledby="couples-intro">
+      <section className={styles.intro} data-reveal aria-labelledby="couples-intro">
         <h2 id="couples-intro" className={styles.heading}>Photos that feel like the two of you</h2>
         <p className={styles.lead}>
           No modeling experience needed. I guide you the whole way with simple, playful prompts, then get out of the way
@@ -200,7 +200,7 @@ export default async function CouplesPortfolioPage() {
         <h2 id="couples-approach" className={styles.subheading} style={{ marginBottom: 18 }}>What to expect from a session</h2>
         <ul className={styles.approach}>
           {APPROACH.map((item) => (
-            <li key={item.title} className={styles.approachItem}>
+            <li key={item.title} className={styles.approachItem} data-reveal>
               <h3 className={styles.approachTitle}>{item.title}</h3>
               <p className={styles.approachText}>{item.text}</p>
             </li>
@@ -218,7 +218,7 @@ export default async function CouplesPortfolioPage() {
           </div>
           <div className={styles.journal}>
             {stories.map((post) => (
-              <Link key={post.id} href={`/blog/${post.slug}`} className={styles.journalCard}>
+              <Link key={post.id} href={`/blog/${post.slug}`} className={styles.journalCard} data-reveal>
                 <span className={styles.journalTitle}>{post.title}</span>
                 <span className={styles.journalMeta}>
                   {formatDate(post.published_at)}
@@ -232,7 +232,7 @@ export default async function CouplesPortfolioPage() {
 
       <CategoryProof testimonials={testimonials} />
 
-      <section className={styles.cta} aria-labelledby="couples-cta">
+      <section className={styles.cta} data-reveal aria-labelledby="couples-cta">
         <h2 id="couples-cta" className={styles.ctaHeading}>Ready to Capture Your Story Together?</h2>
         <p className={styles.ctaText}>
           Whether you&rsquo;re celebrating an anniversary, documenting a special moment, or simply want beautiful photos

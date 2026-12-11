@@ -27,7 +27,7 @@ export default function CaseStudies({
 
         <div className={styles.portCasesList}>
           {studies.map((study) => (
-            <article key={study.id} className={styles.portCase}>
+            <article key={study.id} className={styles.portCase} data-reveal>
               {study.cover_image_url && (
                 <div className={styles.portCaseCover}>
                   <OptimizedPhoto

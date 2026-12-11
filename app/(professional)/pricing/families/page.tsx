@@ -126,7 +126,7 @@ export default async function FamilyPricingPage() {
            To change the price: find "$350" and update.
            sessionImage comes from Supabase (see image logic above). */}
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`}>
-        <div id="standard" className={styles.pricingPackageContent}>
+        <div id="standard" className={styles.pricingPackageContent} data-reveal>
           <p className={styles.pricingKicker}>Quick and clean</p>
           <h2>Family Session</h2>
           <p className={styles.pricingCopy}>
@@ -168,7 +168,7 @@ export default async function FamilyPricingPage() {
 
         {/* Session photo — set via Supabase site_settings.pricing_family_session_image */}
         {sessionImage && (
-          <div className={styles.pricingPackageMedia}>
+          <div className={styles.pricingPackageMedia} data-reveal>
             <OptimizedPhoto
               src={sessionImage}
               alt="Bay Area family portrait by soloxsnaps"
@@ -186,7 +186,7 @@ export default async function FamilyPricingPage() {
       <section className={`${styles.pricingShell} ${styles.pricingPackage}`} data-reverse="true">
         {/* Extended session photo — set via Supabase site_settings.pricing_family_extended_image */}
         {extendedImage && (
-          <div className={styles.pricingPackageMedia}>
+          <div className={styles.pricingPackageMedia} data-reveal>
             <OptimizedPhoto
               src={extendedImage}
               alt="Extended family portrait by soloxsnaps"
@@ -196,7 +196,7 @@ export default async function FamilyPricingPage() {
           </div>
         )}
 
-        <div id="extended" className={styles.pricingPackageContent}>
+        <div id="extended" className={styles.pricingPackageContent} data-reveal>
           <p className={styles.pricingKicker}>More breathing room</p>
           <h2>Extended Family Session</h2>
           <p className={styles.pricingCopy}>
@@ -248,7 +248,7 @@ export default async function FamilyPricingPage() {
            The panel at the very bottom before the footer.
            To change the heading: edit the h2 below. */}
       <section className={`${styles.pricingShell} ${styles.pricingCta}`}>
-        <div className={styles.pricingCtaPanel}>
+        <div className={styles.pricingCtaPanel} data-reveal>
           <div>
             <p className={styles.pricingKicker}>Ready for family photos?</p>
             <h2 className={styles.pricingTitle} style={{ fontSize: 38 }}>Send the people, date, and location.</h2>

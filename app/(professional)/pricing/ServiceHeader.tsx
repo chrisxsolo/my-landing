@@ -59,7 +59,7 @@ export function BookingDetails({ items }: { items: ReadonlyArray<{ heading: stri
   return (
     <section className={styles.policies} aria-label="Booking details">
       {items.map((item) => (
-        <details key={item.heading}>
+        <details key={item.heading} data-reveal>
           <summary>{item.heading}</summary>
           <div>{item.items.map((line) => <p key={line}>{line}</p>)}</div>
         </details>

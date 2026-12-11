@@ -68,7 +68,7 @@ function GallerySpread({ photos, title, start }: { photos: StoryPhoto[]; title: 
   return (
     <div className={styles.galleryRow}>
       {photos.map(({ url, ratio = 1, description }, i) => (
-        <figure key={url + i} style={{ aspectRatio: ratio, flexGrow: ratio }}>
+        <figure key={url + i} data-reveal style={{ aspectRatio: ratio, flexGrow: ratio }}>
           <Image
             src={url}
             alt={description || `${title} — image ${start + i + 1}`}
@@ -86,7 +86,7 @@ export function StoryGallery({ gallery, title }: { gallery: StoryPhoto[]; title:
   if (!gallery.length) return null;
   return (
     <section className={styles.gallery}>
-      <h2>More from this story</h2>
+      <h2 data-reveal>More from this story</h2>
       {Array.from({ length: Math.ceil(gallery.length / 2) }, (_, i) => (
         <GallerySpread key={i} photos={gallery.slice(i * 2, i * 2 + 2)} title={title} start={i * 2} />
       ))}
@@ -97,18 +97,18 @@ export function StoryGallery({ gallery, title }: { gallery: StoryPhoto[]; title:
 export function StoryEnd({ heading, inquiry, explore, related }: ReturnType<typeof storyLinks>) {
   return (
     <>
-      <section className={styles.explore}>
+      <section className={styles.explore} data-reveal>
         <h2>Keep exploring</h2>
         <ul>{explore.map(link => (
           <li key={link.href}><Link href={link.href}>{link.label}</Link></li>
         ))}</ul>
       </section>
-      <section className={styles.inquiry}>
+      <section className={styles.inquiry} data-reveal>
         <h2>{heading}</h2>
         <Link href={inquiry} data-cta-source="journal">Ask about dates</Link>
       </section>
       {related.length > 0 && (
-        <section className={styles.related}>
+        <section className={styles.related} data-reveal>
           <h2>Related stories</h2>
           <ul>{related.map(post => (
             <li key={post.id}>

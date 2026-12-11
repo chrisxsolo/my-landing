@@ -132,12 +132,12 @@ function SessionDetails({ content }: Pick<Gallery, "content">) {
   return (
     <section className={styles.portIntro} aria-label="What to expect">
       <div className={styles.portIntroInner}>
-        <div className={styles.portIntroLead}>
+        <div className={styles.portIntroLead} data-reveal>
           <p className={styles.portIntroEyebrow}>{content.eyebrow}</p>
           <h2 className={styles.portIntroHeading}>{content.heading}</h2>
           <p className={styles.portIntroBody}>{content.body}</p>
         </div>
-        <dl className={styles.portIntroDetails}>
+        <dl className={styles.portIntroDetails} data-reveal>
           {content.details.map((detail) => (
             <div key={detail.label} className={styles.portIntroDetail}>
               <dt className={styles.portIntroDetailLabel}>{detail.label}</dt>
@@ -235,7 +235,7 @@ function PhotoWall({ selected, displayImages }: { selected?: PortfolioCategory; 
       {displayImages.length > 0 ? (
         <div className={album.wall}>
           {displayImages.map((image, index) => (
-            <figure key={image.id} className={album.print} style={image.width && image.height ? { aspectRatio: image.width / image.height } : undefined} data-category={image.category_slug}>
+            <figure key={image.id} className={album.print} data-reveal style={image.width && image.height ? { aspectRatio: image.width / image.height } : undefined} data-category={image.category_slug}>
               <OptimizedPhoto
                 src={image.image_url}
                 alt={image.alt}

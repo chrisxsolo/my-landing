@@ -55,12 +55,12 @@ function sessionSizes(photo: SitePhotos["graduation"], photos: SitePhotos) {
 
 export function Sessions({ photos = defaults }: { photos?: SitePhotos }) {
   return <section id="sessions" className={`${styles.section} ${styles.sessions}`} aria-labelledby="sessions-title">
-    <div className={styles.sectionHeading}>
+    <div className={styles.sectionHeading} data-reveal>
       <h2 id="sessions-title">Choose your session</h2>
       <Link prefetch={false} className={styles.textLink} href="/pricing">View all pricing <Arrow /></Link>
     </div>
     <div className={styles.sessionGrid}>{sessions(photos).map(({ title, copy, href, photo, position }) =>
-      <Link prefetch={false} href={href} className={styles.sessionCard} key={title}>
+      <Link prefetch={false} href={href} className={styles.sessionCard} data-reveal key={title}>
         <div className={styles.sessionPhoto}>
           <OptimizedPhoto {...photo} quality={75} objectPosition={position}
             sizes={sessionSizes(photo, photos)} />
@@ -68,7 +68,7 @@ export function Sessions({ photos = defaults }: { photos?: SitePhotos }) {
         <div className={styles.cardText}><h3>{title}</h3><p>{copy}</p><Arrow /></div>
       </Link>)}
     </div>
-    <p className={styles.sessionNote}>Expecting a baby? <Link prefetch={false} href="/pricing/maternity">Explore maternity sessions <span aria-hidden="true">↗</span></Link></p>
+    <p className={styles.sessionNote} data-reveal>Expecting a baby? <Link prefetch={false} href="/pricing/maternity">Explore maternity sessions <span aria-hidden="true">↗</span></Link></p>
   </section>;
 }
 
@@ -88,12 +88,12 @@ function workSizes(src: string, index: number) {
 export function RecentWork({ photos = defaults, featured = [] }: { photos?: SitePhotos; featured?: (FeaturedSession | undefined)[] }) {
   const cards = recent(photos).map((card, index) => featured[index] ? { ...card, photo: { src: featured[index].imageUrl, alt: featured[index].imageAlt }, label: featured[index].title, kind: "Featured session", href: featured[index].href } : card);
   return <section id="work" className={`${styles.section} ${styles.work}`} aria-labelledby="work-title">
-    <div className={styles.sectionHeading}>
+    <div className={styles.sectionHeading} data-reveal>
       <h2 id="work-title">Selected work</h2>
       <Link prefetch={false} className={styles.textLink} href="/portfolio">View portfolio <Arrow /></Link>
     </div>
     <div className={styles.workGrid}>{cards.map(({ photo, label, kind, href, position }, index) =>
-      <Link prefetch={false} key={label} href={href} className={styles.workCard}>
+      <Link prefetch={false} key={label} href={href} className={styles.workCard} data-reveal>
         <div className={styles.workPhoto}><OptimizedPhoto {...photo} quality={75} sizes={workSizes(photo.src, index)} objectPosition={position} /></div>
         <div className={styles.workCaption}><span>{label}</span><small>{kind}</small></div>
       </Link>)}
@@ -118,8 +118,8 @@ function AboutPortrait({ src }: { src: string }) {
 
 export function About({ portrait = ABOUT_PORTRAIT_SRC }: { portrait?: string }) {
   return <section id="about" className={`${styles.section} ${styles.about}`} aria-labelledby="about-title">
-    <div className={styles.aboutPhoto}><AboutPortrait src={portrait} /></div>
-    <div className={styles.aboutCopy}>
+    <div className={styles.aboutPhoto} data-reveal><AboutPortrait src={portrait} /></div>
+    <div className={styles.aboutCopy} data-reveal>
       <h2 id="about-title">Hi, I’m Chris.</h2>
       <p>I’m the photographer behind SoloXSnaps. I take graduation, couples and family portraits in natural light across San Francisco and the Bay Area.</p>
       <p>I’ve found some of my favorite photo spots on runs along the coast from the San Francisco Zoo to Sutro Baths. If you’re deciding where to go, my <Link prefetch={false} href="/bay-area-locations">Bay Area location guide</Link> is a good place to start.</p>
@@ -138,8 +138,8 @@ const steps = [
 
 export function Process() {
   return <section className={`${styles.section} ${styles.process}`} aria-labelledby="process-title">
-    <div className={styles.processIntro}><h2 id="process-title">Your session, step by step.</h2></div>
-    <ol className={styles.steps}>{steps.map(({ name, copy, path }, index) => <li key={name}>
+    <div className={styles.processIntro} data-reveal><h2 id="process-title">Your session, step by step.</h2></div>
+    <ol className={styles.steps}>{steps.map(({ name, copy, path }, index) => <li key={name} data-reveal>
       <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none"><path d={path} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       <h3><span>0{index + 1}.</span> {name}</h3><p>{copy}</p>
     </li>)}</ol>
@@ -149,26 +149,26 @@ export function Process() {
 export function PlanningQuestions() {
   const { packages: { mini, standard }, groupRatesPerPerson } = PRICING_CATALOG.graduation;
   return <section id="planning" className={`${styles.section} ${styles.planning}`} aria-labelledby="planning-title">
-    <div>
+    <div data-reveal>
       <h2 id="planning-title">Before you book</h2>
       <Link prefetch={false} className={styles.textLink} href="/faq">All session questions <Arrow /></Link>
     </div>
     <div>
-      <details open>
+      <details data-reveal open>
         <summary>How much do graduation photos cost?</summary>
         <p>For one graduate, a {mini.durationMinutes}-minute mini is {formatFee(mini.price)} and a {standard.durationMinutes}-minute session is {formatFee(standard.price)}. I’d pick the mini for cap and gown photos at one favorite spot. If you want to walk across campus and stop at a few landmarks, I’d choose the longer session.</p>
         <p>Graduating with a friend? A session for two is {formatFee(groupRatesPerPerson[2])} per person. Travel outside San Francisco may cost extra. <Link prefetch={false} href="/pricing/grads">Compare graduation photo prices and group rates</Link>.</p>
       </details>
-      <details>
+      <details data-reveal>
         <summary>Where should we take UC Berkeley grad photos?</summary>
         <p>I like to start at Sather Gate and finish at Doe Library near sunset. If the Campanile is a must, we can make room for it along the way. A weekday earlier in the season usually means less time waiting at the gate.</p>
         <p>See <Link prefetch={false} href="/grads/uc-berkeley">recent Berkeley grad photos</Link> or <Link prefetch={false} href="/grads/uc-berkeley/spots">map out your campus stops</Link>.</p>
       </details>
-      <details>
+      <details data-reveal>
         <summary>When’s the best time for a Palace of Fine Arts photo shoot?</summary>
         <p>For couples, I love the last hour before sunset, when light slips between the columns. We can walk along the lagoon for a wide view of the rotunda, then step under the arches for closer portraits. See how the light changes in my <Link prefetch={false} href="/couples-guide/locations/palace-of-fine-arts">Palace of Fine Arts couples guide</Link>.</p>
       </details>
-      <details>
+      <details data-reveal>
         <summary>What if sunset is too late for my kids?</summary>
         <p>Tell me when your kids are happiest. We can plan around naps and find soft shade earlier in the day. The <Link prefetch={false} href="/family-guide/locations/palace-of-fine-arts">Palace of Fine Arts family guide</Link> shows one of my favorite options for a stroller, with paved paths by the water and shade under the columns.</p>
       </details>
@@ -178,13 +178,13 @@ export function PlanningQuestions() {
 
 export function Closing({ image = defaults.contactCouples }: { image?: SitePhotos["contactCouples"] }) {
   return <section className={styles.closing} aria-labelledby="closing-title">
-    <div className={styles.closingPhoto}><OptimizedPhoto {...image} sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1714px) 54vw, 925px" objectPosition="center 46%" /></div>
-    <div className={styles.closingContent}><h2 id="closing-title">Ready to plan <em>your session?</em></h2><Actions /></div>
+    <div className={styles.closingPhoto} data-reveal><OptimizedPhoto {...image} sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1714px) 54vw, 925px" objectPosition="center 46%" /></div>
+    <div className={styles.closingContent} data-reveal><h2 id="closing-title">Ready to plan <em>your session?</em></h2><Actions /></div>
   </section>;
 }
 
 export function Footer() {
-  return <footer className={shell.footer}>
+  return <footer className={shell.footer} data-reveal>
     <Link prefetch={false} className={shell.brand} href="/">SoloXSnaps</Link>
     <nav aria-label="Footer navigation"><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/pricing">Sessions</Link><Link prefetch={false} href="/bay-area-locations">Locations</Link><Link prefetch={false} href="/blog">Blog</Link><Link prefetch={false} href="/portfolio">Portfolio</Link><Link prefetch={false} href="/faq">FAQ</Link><Link prefetch={false} href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram ↗</Link></nav>
     <div className={shell.footerFine}><span>© {new Date().getFullYear()} SoloXSnaps</span><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link></div>

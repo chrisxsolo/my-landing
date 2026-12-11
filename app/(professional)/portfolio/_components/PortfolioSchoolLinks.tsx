@@ -6,7 +6,7 @@ import styles from "@/app/(professional)/portfolio/Portfolio.module.css";
 // Stands in for in-wall school filtering until photos are tagged by school.
 export default function PortfolioSchoolLinks() {
   return (
-    <section className={styles.portSchools} aria-labelledby="portfolio-schools-heading">
+    <section className={styles.portSchools} data-reveal aria-labelledby="portfolio-schools-heading">
       <div className={styles.portSchoolsInner}>
         <p className={styles.portSchoolsEyebrow}>Find your school</p>
         <h2 id="portfolio-schools-heading" className={styles.portSchoolsHeading}>

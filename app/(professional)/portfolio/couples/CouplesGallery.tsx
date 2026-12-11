@@ -43,6 +43,7 @@ export default function CouplesGallery({ photos }: Props) {
                     key={photo.id}
                     type="button"
                     className={styles.galleryItem}
+                    data-reveal
                     style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
                     onClick={() => setActive(photoIndex)}
                     aria-label={`View full screen: ${photo.alt}`}

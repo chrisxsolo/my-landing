@@ -146,7 +146,7 @@ export default async function CouplesPricingPage() {
       />
       <BookingDetails items={infoCards} />
 
-      <section className={`${styles.pricingShell} ${styles.couplesIntro}`}>
+      <section className={`${styles.pricingShell} ${styles.couplesIntro}`} data-reveal>
         <h2 className={styles.couplesIntroHeading}>Couples Photography</h2>
         <p className={styles.couplesIntroCopy}>
           Whether you&apos;re celebrating an anniversary, looking for romantic lifestyle portraits around San Francisco, planning engagement photos for your save-the-dates, or setting up a surprise proposal, I offer couples photography sessions designed around your timeline and vision. All sessions take place in real Bay Area locations — parks, waterfront spots, urban neighborhoods, and beyond. Every package includes guided posing so you&apos;re never standing there guessing what to do with your hands.
@@ -163,6 +163,7 @@ export default async function CouplesPricingPage() {
           return (
           <div
             key={name}
+            data-reveal
             id={id === "engagement" ? COUPLES_ENGAGEMENT_ANCHOR : undefined}
             style={{ scrollMarginTop: 96 }}
             className={`${styles.couplesCard}${badge ? ` ${styles.couplesCardFeatured}` : ""}`}
@@ -198,7 +199,7 @@ export default async function CouplesPricingPage() {
 
       <ProposalSection />
 
-      <section className={`${styles.pricingShell} ${styles.couplesChooser}`} aria-label="Which couples session should I book?">
+      <section className={`${styles.pricingShell} ${styles.couplesChooser}`} data-reveal aria-label="Which couples session should I book?">
         <h2 className={styles.couplesChooserHeading}>Which couples session should I book?</h2>
         <div className={styles.couplesChooserTable}>
           {CHOOSER_ROWS.map((row) => (
@@ -214,7 +215,7 @@ export default async function CouplesPricingPage() {
         </div>
       </section>
 
-      <section className={`${styles.pricingShell} ${styles.couplesFeel}`} aria-label="What the session feels like">
+      <section className={`${styles.pricingShell} ${styles.couplesFeel}`} data-reveal aria-label="What the session feels like">
         <h2 className={styles.couplesFeelHeading}>What the session feels like</h2>
         <div className={styles.couplesFeelGrid}>
           {[
@@ -230,7 +231,7 @@ export default async function CouplesPricingPage() {
         </div>
       </section>
 
-      <section id="add-ons" style={{ scrollMarginTop: 96 }} className={`${styles.pricingShell} ${styles.couplesAddonsSection}`}>
+      <section id="add-ons" style={{ scrollMarginTop: 96 }} className={`${styles.pricingShell} ${styles.couplesAddonsSection}`} data-reveal>
         <p className={styles.pricingKicker}>Add-ons</p>
         <h2 className={styles.couplesAddonsHeading}>Customize your session</h2>
         <div className={styles.couplesAddonsGrid}>
@@ -253,7 +254,7 @@ export default async function CouplesPricingPage() {
       />
 
       <section className={`${styles.pricingShell} ${styles.pricingCta}`}>
-        <div className={styles.pricingCtaPanel}>
+        <div className={styles.pricingCtaPanel} data-reveal>
           <div>
             <p className={styles.pricingKicker}>Ready for couples photos?</p>
             <h2 className={styles.pricingTitle} style={{ fontSize: 38 }}>Ready for couples photos?</h2>

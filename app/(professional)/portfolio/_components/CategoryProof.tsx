@@ -16,7 +16,7 @@ export default function CategoryProof({ testimonials }: { testimonials: Featured
         </h2>
         <div className={styles.portProofGrid}>
           {testimonials.map((testimonial) => (
-            <figure key={testimonial.id} className={styles.portProofCard}>
+            <figure key={testimonial.id} className={styles.portProofCard} data-reveal>
               {testimonial.session_type ? (
                 <span className={styles.portProofBadge}>{testimonial.session_type}</span>
               ) : null}

@@ -128,7 +128,7 @@ export default async function ElopementPricingPage() {
         className={`${styles.pricingShell} ${styles.pricingPackage}`}
         style={packageImage ? undefined : { gridTemplateColumns: "minmax(0, 1fr)" }}
       >
-        <div id="ceremony" className={styles.pricingPackageContent}>
+        <div id="ceremony" className={styles.pricingPackageContent} data-reveal>
           <p className={styles.pricingKicker}>Ceremony and portraits</p>
           <h2>Elopement &amp; Courthouse Ceremony Photography</h2>
           <p className={styles.pricingCopy}>
@@ -161,7 +161,7 @@ export default async function ElopementPricingPage() {
         </div>
 
         {packageImage && (
-          <div className={styles.pricingPackageMedia}>
+          <div className={styles.pricingPackageMedia} data-reveal>
             <OptimizedPhoto
               src={packageImage}
               alt="Bay Area portrait by soloxsnaps"
@@ -173,7 +173,7 @@ export default async function ElopementPricingPage() {
       </section>
 
       <section className={`${styles.pricingShell} ${styles.pricingCta}`}>
-        <div className={styles.pricingCtaPanel}>
+        <div className={styles.pricingCtaPanel} data-reveal>
           <div>
             <p className={styles.pricingKicker}>Ready to book your ceremony?</p>
             <h2 className={styles.pricingTitle} style={{ fontSize: 38 }}>

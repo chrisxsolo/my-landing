@@ -101,7 +101,7 @@ export default async function RatesPage() {
 
       <section className={`${styles.ratesShell} ${catalog.list}`} aria-label="Session types">
         {RATES.map(({ slug, href, heading, copy, cta, chips: [price, ...details] }) => (
-          <Link key={slug} href={href} className={catalog.row} aria-label={`${heading} pricing: ${price}`}>
+          <Link key={slug} href={href} className={catalog.row} data-reveal aria-label={`${heading} pricing: ${price}`}>
             {bgMap[slug] && (
               <div className={catalog.photo}>
                 <OptimizedPhoto src={bgMap[slug]} alt="" sizes={PRICING_PHOTO_SIZES.card} loading="eager" quality={85} />

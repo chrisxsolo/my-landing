@@ -33,7 +33,7 @@ export default function ProposalSection() {
       aria-labelledby="proposal-package-title"
     >
       <div className={styles.panel}>
-        <div className={styles.details}>
+        <div className={styles.details} data-reveal>
           <p className={pricing.pricingKicker}>Surprise proposals</p>
           <h2 id="proposal-package-title" className={styles.heading}>Surprise proposal photography</h2>
           <p className={styles.priceLine}>
