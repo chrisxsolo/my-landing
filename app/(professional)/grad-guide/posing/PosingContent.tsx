@@ -1,5 +1,6 @@
 // Server component — poses arrive as props from the page's cached read, so the
 // article and photos are in the initial HTML with no browser Supabase fetch.
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { GRAD_GUIDE_CSS, GG_SQUIGGLE_PATH } from "@/lib/gradGuide";
@@ -64,7 +65,7 @@ export default function PosingContent({ poses: posesFromDb }: { poses: Pose[] })
                       <OptimizedPhoto
                         src={pose.image_url}
                         alt={pose.title}
-                        sizes="(max-width: 760px) 100vw, 36vw"
+                        sizes={PUBLIC_PHOTO_SIZES.guideSpot}
                       />
                     ) : (
                       <div className="gg-pose-placeholder" aria-hidden="true"><span>📷</span></div>

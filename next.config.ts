@@ -88,6 +88,9 @@ const nextConfig: NextConfig = {
     // optimizer is never touched. Requires Supabase Pro (transformations).
     loader: "custom",
     loaderFile: "./lib/supabaseImageLoader.ts",
+    // Match Storage's 2500px limit: never advertise a 3840w candidate whose
+    // actual response is only 2500px. Intermediate sizes keep laptops sharp.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1600, 1920, 2048, 2500],
     qualities: [75, 85, 90],
     remotePatterns: [
       {

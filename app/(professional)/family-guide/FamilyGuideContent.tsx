@@ -5,6 +5,7 @@
 // rendered with OptimizedPhoto. Only locations with family photos are listed,
 // each with its own cover, and the gallery section renders only with photos.
 
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { FAMILY_GUIDE_CSS, FG_MARQUEE } from "@/lib/familyGuide/styles";
@@ -197,7 +198,7 @@ export default function FamilyGuideContent({
             {locations.map((loc) => (
               <Link key={loc.slug} href={loc.canonicalPath} className="fg-loc" data-reveal data-delay="1">
                 <div className="fg-loc-media">
-                  <OptimizedPhoto src={loc.cover.image_url} alt={loc.cover.alt} sizes="(max-width: 700px) 100vw, 460px" quality={75} />
+                  <OptimizedPhoto src={loc.cover.image_url} alt={loc.cover.alt} sizes={PUBLIC_PHOTO_SIZES.locationCard} quality={75} />
                 </div>
                 <div className="fg-loc-body">
                   <span className="fg-loc-region">{loc.region}</span>

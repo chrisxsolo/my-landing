@@ -4,6 +4,7 @@
 // couples session behind them — so no link here can point at a noindex page or
 // a guide that doesn't exist.
 
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import type { FeaturedCouplesLocation } from "@/lib/couplesGuide/featuredLocations";
@@ -32,7 +33,7 @@ export function LocationsSection({ locations }: { locations: FeaturedCouplesLoca
               <Link key={location.slug} href={location.href} className="fg-loc" data-reveal data-delay="1">
                 <div className="fg-loc-media">
                   {location.cover ? (
-                    <OptimizedPhoto src={location.cover.image_url} alt={location.cover.alt} sizes="(max-width: 700px) 100vw, 460px" loading="lazy" quality={75} />
+                    <OptimizedPhoto src={location.cover.image_url} alt={location.cover.alt} sizes={PUBLIC_PHOTO_SIZES.locationCard} loading="lazy" quality={75} />
                   ) : (
                     <div className="fg-loc-ph"><span aria-hidden="true">💞</span><p>{location.name}</p></div>
                   )}

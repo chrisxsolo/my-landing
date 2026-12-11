@@ -5,6 +5,7 @@
 // While a category has no posts yet it renders a tasteful empty state and is
 // noindex (excluded from the sitemap too); it becomes indexable once posts exist.
 
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -97,7 +98,7 @@ export default async function BlogCategoryPage({
                 <Link key={post.id} href={`/blog/${post.slug}`} className="fg-loc" data-reveal data-delay="1">
                   <div className="fg-loc-media">
                     {post.cover_image_url ? (
-                      <OptimizedPhoto src={post.cover_image_url} alt={post.cover_image_alt || post.title} sizes="(max-width: 760px) 100vw, 33vw" />
+                      <OptimizedPhoto src={post.cover_image_url} alt={post.cover_image_alt || post.title} sizes={PUBLIC_PHOTO_SIZES.locationCard} />
                     ) : (
                       <div className="fg-loc-ph"><span aria-hidden="true">📓</span><p>SoloXSnaps</p></div>
                     )}

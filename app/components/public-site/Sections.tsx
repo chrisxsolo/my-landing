@@ -1,3 +1,4 @@
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { ABOUT_PORTRAIT_ALT, ABOUT_PORTRAIT_SRC } from "@/lib/aboutFacts";
@@ -22,7 +23,7 @@ function Actions({ explore = false }: { explore?: boolean }) {
 
 export function Hero({ photos = defaults }: { photos?: SitePhotos }) {
   return <section className={styles.hero} aria-labelledby="hero-title">
-    <div className={styles.heroPhoto}><OptimizedPhoto {...photos.hero} sizes="(max-width: 700px) 100vw, 70vw" objectPosition="center 28%" priority /></div>
+    <div className={styles.heroPhoto}><OptimizedPhoto {...photos.hero} sizes={PUBLIC_PHOTO_SIZES.homeHero} objectPosition="center 28%" priority /></div>
     <div className={styles.heroFade} />
     <div className={styles.heroContent}>
       <p className={styles.eyebrow}>San Francisco Bay Area photographer</p>
@@ -49,7 +50,7 @@ export function Sessions({ photos = defaults }: { photos?: SitePhotos }) {
     </div>
     <div className={styles.sessionGrid}>{sessions(photos).map(({ title, copy, href, photo, position }) =>
       <Link prefetch={false} href={href} className={styles.sessionCard} key={title}>
-        <div className={styles.sessionPhoto}><OptimizedPhoto {...photo} sizes="(max-width: 700px) 46vw, 23vw" objectPosition={position} /></div>
+        <div className={styles.sessionPhoto}><OptimizedPhoto {...photo} sizes={PUBLIC_PHOTO_SIZES.homeSession} objectPosition={position} /></div>
         <div className={styles.cardText}><h3>{title}</h3><p>{copy}</p><Arrow /></div>
       </Link>)}
     </div>
@@ -73,7 +74,7 @@ export function RecentWork({ photos = defaults, featured = [] }: { photos?: Site
     </div>
     <div className={styles.workGrid}>{cards.map(({ photo, label, kind, href, position }) =>
       <Link prefetch={false} key={label} href={href} className={styles.workCard}>
-        <div className={styles.workPhoto}><OptimizedPhoto {...photo} sizes="(max-width: 700px) 46vw, 24vw" objectPosition={position} /></div>
+        <div className={styles.workPhoto}><OptimizedPhoto {...photo} sizes={PUBLIC_PHOTO_SIZES.homeWork} objectPosition={position} /></div>
         <div className={styles.workCaption}><span>{label}</span><small>{kind}</small></div>
       </Link>)}
     </div>

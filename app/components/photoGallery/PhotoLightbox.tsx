@@ -6,6 +6,7 @@
 // the dialog, and returns focus to the page on close. Body scrolling is locked
 // while open.
 
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import { C } from "@/lib/colors";
@@ -84,7 +85,8 @@ export default function PhotoLightbox({ photos, index, onChange, onClose }: Prop
           src={photo.image_url}
           alt={photo.alt}
           fill
-          sizes="100vw"
+          sizes={PUBLIC_PHOTO_SIZES.lightbox}
+          loading="eager"
           quality={90}
           style={{ objectFit: "contain" }}
         />

@@ -51,8 +51,8 @@
 .details main:not(:global(.editorial-home)) [class*="portSchoolFilterChip"] { background: var(--draft-white); color: var(--draft-ink); border-color: var(--draft-line); }
 .details main:not(:global(.editorial-home)) [class*="portSchoolFilterChip"][aria-current="true"] { background: var(--draft-white); color: var(--draft-ink); border-color: var(--draft-ink); box-shadow: inset 0 0 0 1px var(--draft-ink) !important; }
 .details main:not(:global(.editorial-home)) [class*="portSchoolFilterChip"]:hover { border-color: var(--draft-ink); }
-.details main:not(:global(.editorial-home)) [class*="pricingPackageMedia"] { min-height: 0; align-self: center; aspect-ratio: auto; overflow: hidden; }
-.details main:not(:global(.editorial-home)) [class*="pricingPackageMedia"] img { position: relative !important; width: 100% !important; height: auto !important; object-fit: contain !important; }
+.details main:not(:global(.editorial-home)) [class*="pricingPackageMedia"] { min-height: 0; min-width: 0; display: flex; justify-content: center; align-self: center; aspect-ratio: auto; overflow: hidden; }
+.details main:not(:global(.editorial-home)) [class*="pricingPackageMedia"] img { position: relative !important; inset: auto !important; width: auto !important; height: auto !important; max-width: 100%; max-height: min(780px, 85svh); object-fit: contain !important; }
 .details :global(.loc-filters) { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .details :global(.loc-select) { appearance: auto; padding: 12px; min-height: 48px; }
 .details main:not(:global(.editorial-home)) :is(:global(.loc-toolbar), :global(.loc-result-stat), :global(.loc-crowd), :global(.loc-tag--light), [class*="pricingTrust"], [class*="pricingNote"], [class*="estimatorCard"], [class*="estimatorResult"]) { background: var(--draft-white); border-color: var(--draft-line); }

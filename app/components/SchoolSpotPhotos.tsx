@@ -17,7 +17,7 @@ export default function SchoolSpotPhotos({ photos, signature = false }: { photos
             alt={photo.alt}
             sizes={i === 0
               ? `(max-width: 760px) 92vw, ${signature ? 720 : 560}px`
-              : `(max-width: 760px) 46vw, ${signature ? 340 : 280}px`}
+              : "(max-width: 760px) 46vw, 340px"}
             loading="lazy"
             objectPosition="50% 35%"
           />

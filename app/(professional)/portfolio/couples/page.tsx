@@ -7,6 +7,7 @@
 // journal → proof → CTA.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -157,7 +158,7 @@ export default async function CouplesPortfolioPage() {
       <section className={portfolioStyles.portHero} aria-labelledby="couples-portfolio-title">
         {hero && (
           <div className={portfolioStyles.portHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto src={hero.image_url} alt="" sizes="100vw" priority quality={90} />
+            <OptimizedPhoto src={hero.image_url} alt="" sizes={PUBLIC_PHOTO_SIZES.splitHero} priority quality={90} />
           </div>
         )}
         <div className={portfolioStyles.portHeroInner}>

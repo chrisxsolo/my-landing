@@ -1,14 +1,15 @@
 import { selectDistinctImageUrl } from "@/lib/photoMetadata";
 import type { PortfolioImage } from "@/lib/professionalData";
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 
 type Settings = Record<string, string | null>;
 type Photo = Pick<PortfolioImage, "category_slug" | "image_url" | "title" | "alt">;
 
 export const PRICING_PHOTO_SIZES = {
-  card: "(max-width: 860px) 100vw, 33vw",
-  hero: "100vw",
-  package: "(max-width: 940px) 90vw, 42vw",
-  secondary: "(max-width: 940px) 90vw, 38vw",
+  card: "(max-width: 660px) calc(100vw - 40px), (max-width: 1060px) 47vw, (max-width: 1228px) 32vw, 375px",
+  hero: PUBLIC_PHOTO_SIZES.splitHero,
+  package: "(max-width: 620px) 90vw, (max-width: 940px) 560px, (max-width: 1228px) 42vw, 516px",
+  secondary: "(max-width: 620px) 90vw, (max-width: 940px) 560px, (max-width: 1228px) 42vw, 516px",
 } as const;
 
 const GROUP_GRAD_IMAGE_URL =

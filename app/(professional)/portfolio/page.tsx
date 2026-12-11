@@ -22,6 +22,7 @@
 // STYLES: Portfolio.module.css (next to this file).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -151,7 +152,7 @@ export default async function PortfolioPage({
       <section className={styles.portHero} aria-labelledby="portfolio-title">
         {heroBg && heroImage && (
           <div className={styles.portHeroPhoto} aria-hidden="true">
-            <OptimizedPhoto src={heroBg} alt="" sizes="100vw" priority quality={90} />
+            <OptimizedPhoto src={heroBg} alt="" sizes={PUBLIC_PHOTO_SIZES.splitHero} priority quality={90} />
           </div>
         )}
         <div className={styles.portHeroInner}>

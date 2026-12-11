@@ -4,6 +4,7 @@
 // the individual pages, not here. Every location listed has a real couples session
 // behind it, and the description names them from the live list so it can't go stale.
 
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -118,7 +119,7 @@ export default async function CouplesLocationsHubPage() {
               <Link key={loc.slug} href={loc.canonicalPath} className="fg-loc" data-reveal data-delay="1">
                 <div className="fg-loc-media">
                   {covers[loc.slug] ? (
-                    <OptimizedPhoto src={covers[loc.slug].image_url} alt={covers[loc.slug].alt || loc.heroAlt} sizes="(max-width: 700px) 100vw, 460px" loading="lazy" quality={75} />
+                    <OptimizedPhoto src={covers[loc.slug].image_url} alt={covers[loc.slug].alt || loc.heroAlt} sizes={PUBLIC_PHOTO_SIZES.locationCard} loading="lazy" quality={75} />
                   ) : (
                     <div className="fg-loc-ph"><span aria-hidden="true">💞</span><p>{locationDisplayName(loc)}</p></div>
                   )}

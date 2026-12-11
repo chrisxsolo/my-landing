@@ -3,6 +3,7 @@
 // each location and routes to the full, indexable location pages. Detailed copy
 // lives on the individual pages, not here.
 
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -112,7 +113,7 @@ export default async function FamilyLocationsHubPage() {
             {locations.map((loc) => (
               <Link key={loc.slug} href={loc.canonicalPath} className="fg-loc" data-reveal data-delay="1">
                 <div className="fg-loc-media">
-                  <OptimizedPhoto src={loc.cover.image_url} alt={loc.cover.alt} sizes="(max-width: 700px) 100vw, 460px" quality={75} />
+                  <OptimizedPhoto src={loc.cover.image_url} alt={loc.cover.alt} sizes={PUBLIC_PHOTO_SIZES.locationCard} quality={75} />
                 </div>
                 <div className="fg-loc-body">
                   <span className="fg-loc-region">{loc.region}</span>

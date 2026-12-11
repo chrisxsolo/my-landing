@@ -1,3 +1,4 @@
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo/siteMetadata";
 import Link from "next/link";
@@ -110,7 +111,7 @@ export default function ContactPage() {
           <OptimizedPhoto
             src={CONTACT_IMAGE.src}
             alt={CONTACT_IMAGE.alt}
-            sizes="(max-width: 920px) 90vw, 360px"
+            sizes={PUBLIC_PHOTO_SIZES.contact}
             priority
             quality={90}
           />

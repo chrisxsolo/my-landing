@@ -1,6 +1,7 @@
 // Featured + grid cards for the /blog index. Markup is unchanged from the
 // original server-rendered page; it now renders inside the client-side
 // filter (BlogIndex), so dates arrive pre-formatted from the server.
+import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
 import { C } from "@/lib/colors";
@@ -45,7 +46,7 @@ export function FeaturedPostCard({ post, label }: { post: BlogIndexPost; label: 
     <Link href={`/blog/${post.slug}`} className="blog-featured glass-shimmer" data-reveal>
       <div className="blog-featured-media">
         {post.coverUrl ? (
-          <OptimizedPhoto src={post.coverUrl} alt={post.coverAlt} sizes="(max-width: 860px) 100vw, 50vw" priority quality={90} />
+          <OptimizedPhoto src={post.coverUrl} alt={post.coverAlt} sizes={PUBLIC_PHOTO_SIZES.blogFeatured} priority quality={90} />
         ) : (
           <div className="blog-featured-media-empty"><PhotoPlaceholder size={52} /></div>
         )}
@@ -86,7 +87,7 @@ export function PostCard({ post, index }: { post: BlogIndexPost; index: number }
     >
       <div className="blog-card-media">
         {post.coverUrl ? (
-          <OptimizedPhoto src={post.coverUrl} alt={post.coverAlt} sizes="(max-width: 760px) 100vw, 33vw" loading="lazy" />
+          <OptimizedPhoto src={post.coverUrl} alt={post.coverAlt} sizes={PUBLIC_PHOTO_SIZES.blogCard} loading="lazy" />
         ) : (
           <div className="blog-card-media-empty"><PhotoPlaceholder size={34} /></div>
         )}

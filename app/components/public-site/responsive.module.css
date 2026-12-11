@@ -3,8 +3,8 @@
   min-height: 0; height: auto; display: flex; align-items: center; justify-content: center;
 }
 .responsive :is([class*="contact-hero-media"], [class*="about-portrait-wrap"]) img {
-  position: relative !important; inset: auto !important; width: 100% !important; height: auto !important;
-  object-fit: contain !important;
+  position: relative !important; inset: auto !important; width: auto !important; height: auto !important;
+  max-width: 100%; max-height: min(780px, 85svh); object-fit: contain !important;
 }
 .responsive main { overflow-wrap: break-word; }
 @media (max-width: 540px) {

@@ -12,8 +12,11 @@
 }
 .lightboxFrame {
   position: relative;
-  width: min(96vw, 1600px);
-  height: min(86vh, 1200px);
+  width: min(calc(100vw - 112px), 1600px);
+  height: min(calc(100dvh - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 1200px);
+}
+@media (max-width: 600px) {
+  .lightboxFrame { width: calc(100vw - 32px); }
 }
 .lightboxCounter {
   position: absolute;
