@@ -3,7 +3,8 @@
 // numbers, deltas, sparklines, tooltips, skeletons and empty states.
 // All motion respects prefers-reduced-motion.
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { fmtMoney, fmtPct } from "@/lib/revenue/format";
 import type { Delta } from "@/lib/revenue/calc";
 import { REV } from "./palette";
@@ -126,25 +127,71 @@ export function Sparkline({ values, color = REV.accent, width = 96, height = 28 
   );
 }
 
-// ── Accessible tooltip (hover + focus) ──────────────────────────────────────
+// Revenue cards clip their contents, so position help outside the card.
+function placeTip(button: HTMLElement, tip: HTMLElement) {
+  const anchor = button.getBoundingClientRect();
+  tip.hidden = anchor.bottom < 0 || anchor.top > window.innerHeight;
+  if (tip.hidden) return;
+  const gap = 8;
+  const left = anchor.left + (anchor.width - tip.offsetWidth) / 2;
+  const above = anchor.top - tip.offsetHeight - gap;
+  const top = above >= gap ? above : anchor.bottom + gap;
+  tip.style.left = Math.max(gap, Math.min(left, window.innerWidth - tip.offsetWidth - gap)) + "px";
+  tip.style.top = Math.max(gap, Math.min(top, window.innerHeight - tip.offsetHeight - gap)) + "px";
+}
+
+function useTipPosition(open: boolean, close: () => void) {
+  const button = useRef<HTMLButtonElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    function place() {
+      if (button.current && tip.current) placeTip(button.current, tip.current);
+    }
+    function dismiss(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!button.current?.contains(target) && !tip.current?.contains(target)) close();
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") close();
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open, close]);
+  return { button, tip };
+}
+
 export function InfoTip({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"hover" | "focus" | "pinned" | null>(null);
+  const id = useId();
+  const close = useCallback(() => setMode(null), []);
+  const { button, tip } = useTipPosition(!!mode, close);
   return (
     <span className="relative inline-flex">
-      <button type="button" aria-label={`How this is calculated: ${text}`}
-        className="w-3.5 h-3.5 rounded-full text-[8px] font-black leading-none inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-        style={{ background: REV.neutralBg, color: REV.textSoft }}
-        onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
-        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}>
-        i
+      <button ref={button} type="button" aria-label="How this is calculated" aria-describedby={mode ? id : undefined}
+        className="inline-flex items-center justify-center size-6 -m-[5px] pointer-coarse:size-11 pointer-coarse:-m-[15px] rounded-full active:opacity-80 focus-visible:ring-2 focus-visible:ring-emerald-400"
+        onPointerEnter={e => { if (e.pointerType === "mouse" && !mode) setMode("hover"); }}
+        onPointerLeave={() => { if (mode === "hover") close(); }}
+        onFocus={() => { if (!mode) setMode("focus"); }} onBlur={close}
+        onClick={() => setMode(current => current === "pinned" ? null : "pinned")}>
+        <span className="w-3.5 h-3.5 rounded-full text-[8px] font-black leading-none inline-flex items-center justify-center"
+          style={{ background: REV.neutralBg, color: REV.textSoft }}>i</span>
       </button>
-      {open && (
-        <span role="tooltip"
-          className="absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 px-2.5 py-2 rounded-lg text-[10px] font-medium leading-snug normal-case tracking-normal text-left"
+      {mode && createPortal(
+        <span id={id} ref={tip} role="tooltip"
+          className="fixed z-50 w-52 max-w-[calc(100vw-16px)] max-h-[calc(100dvh-16px)] overflow-y-auto px-2.5 py-2 rounded-lg text-[10px] font-medium leading-snug normal-case tracking-normal text-left"
           style={{ background: REV.overlay, border: `1px solid ${REV.panelBorderStrong}`, color: REV.textSoft, boxShadow: REV.shadow }}>
           {text}
-        </span>
-      )}
+        </span>, document.body)}
     </span>
   );
 }
