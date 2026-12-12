@@ -26,7 +26,21 @@ it('preserves set references, cover and manual ordering while hiding photos from
  await request(`/api/admin/galleries/${gallery.id}/photos`,'PATCH',{action:'reorder',photo_ids:[b.id,a.id]});
  await publish(gallery.id);
  const photos=await request(`/api/galleries/${gallery.slug}/photos`,'GET',undefined,'');expect(photos.data.photos.map((p:{id:string})=>p.id)).toEqual([b.id,a.id]);
- await request(`/api/admin/galleries/${gallery.id}/photos`,'PATCH',{action:'hide',photo_ids:[a.id]});
- expect((await request(`/api/galleries/${gallery.slug}`,'GET',undefined,'')).data.gallery.cover_url).toBeNull();
+ const cover = async () => (await request(`/api/galleries/${gallery.slug}`, 'GET', undefined, '')).data.gallery.cover_url;
+ const coverMatches = async (photoId: string) => {
+   const { data } = await db.from('gallery_photos').select('derivatives').eq('id',photoId).single().throwOnError();
+   return new URL(await cover()).pathname.endsWith('/' + data.derivatives.fullscreen.key);
+ };
+ const hide = async (id: string) => {
+   const result = await request(`/api/admin/galleries/${gallery.id}/photos`, 'PATCH', { action:'hide', photo_ids:[id] });
+   expect(result.response.status).toBe(200);
+ };
+ // An explicit cover wins over manual ordering. Hiding it must expose only
+ // the remaining visible photograph. No visible originals means no cover.
+ expect(await coverMatches(a.id)).toBe(true);
+ await hide(a.id);
+ expect(await coverMatches(b.id)).toBe(true);
+ await hide(b.id);
+ expect(await cover()).toBeNull();
  expect((await request(`/api/galleries/${gallery.slug}/photos?set_id=${setA.id}`,'GET',undefined,'')).data.photos).toHaveLength(0);
 });
