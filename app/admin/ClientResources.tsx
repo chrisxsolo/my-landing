@@ -39,10 +39,12 @@ function ResourceLink({ resource }: { resource: ClientResource }) {
 export default function ClientResources({
   inquiryId,
   refreshKey = 0,
+  children,
   showToast,
 }: {
   inquiryId: number;
   refreshKey?: number;
+  children?: (resources: Resources | undefined, documents: React.ReactNode) => React.ReactNode;
   showToast: (message: string, ok?: boolean) => void;
 }) {
   const [result, setResult] = useState<{
@@ -89,7 +91,7 @@ export default function ClientResources({
     };
   }, [inquiryId, refreshKey, retry]);
   const current = result?.id === inquiryId ? result : null;
-  return (
+  const documents = (
     <section
       aria-label="Client documents and galleries"
       className="mt-4 pt-3 space-y-3"
@@ -139,4 +141,5 @@ export default function ClientResources({
       </a>
     </section>
   );
+  return children ? children(current?.data, documents) : documents;
 }

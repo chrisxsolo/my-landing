@@ -12,8 +12,10 @@ export type ClientResource = {
   status: string;
   href: string;
   practice: boolean;
+  sentAt?: string;
 };
 export type ClientResources = {
+  signedSession?: { date: string | null; dateLabel?: string; time?: string; location?: string };
   invoices: ClientResource[];
   contracts: ClientResource[];
   galleries: ClientResource[];
@@ -54,12 +56,23 @@ export async function loadClientResources(
     .neq("status", "deleted")
     .order("updated_at", { ascending: false });
   if (galleries.error) throw galleries.error;
+  const signed = contractRows.filter(row =>
+    !row.is_practice && contractDisplayStatus(row, today) === "signed"
+  );
+  const contract = signed.length === 1 ? signed[0] : null;
   return {
+    ...(contract && { signedSession: {
+      date: contract.session_date,
+      dateLabel: contract.variables?.SESSION_DATE,
+      time: contract.variables?.SESSION_TIME,
+      location: contract.variables?.SESSION_LOCATION,
+    } }),
     invoices: invoices.map((record) => ({
       id: record.invoice.id,
       label: `Invoice #${record.invoice.invoice_number}`,
       status: standingOf(record, today).display,
       practice: record.invoice.is_practice === true,
+      ...(!record.invoice.is_practice && record.invoice.sent_at && { sentAt: record.invoice.sent_at }),
       href: `/admin?tab=invoices&invoice=${record.invoice.id}`,
     })),
     contracts: contractRows.map((row) => ({
@@ -67,6 +80,7 @@ export async function loadClientResources(
       label: `Contract #${row.contract_number}`,
       status: contractDisplayStatus(row, today),
       practice: row.is_practice === true,
+      ...(!row.is_practice && row.sent_at && { sentAt: row.sent_at }),
       href: `/admin?tab=contracts&contract=${row.id}`,
     })),
     galleries: (galleries.data ?? []).map((row) => ({

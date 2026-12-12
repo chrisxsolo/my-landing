@@ -67,6 +67,7 @@ import BayAreaLocationsManager from "@/app/admin/BayAreaLocationsManager";
 import AnalyticsTab from "@/app/admin/AnalyticsTab";
 import QuickFormatTool from "@/app/admin/QuickFormatTool";
 import PaymentAnalyticsTab from "@/app/admin/PaymentAnalyticsTab";
+import ClientSessionDetails from "./ClientSessionDetails";
 import ClientResources from "@/app/admin/ClientResources";
 import ClientTimeline from "@/app/admin/ClientTimeline";
 import BookingPaymentBadge from "@/app/admin/BookingPaymentBadge";
@@ -128,6 +129,7 @@ import {
   inquiryCountsAsPaid,
   resolveInquiryPortalStatus,
   CLIENT_SESSION_STATUS_LABELS,
+  CLIENT_SESSION_TIME_ZONE,
   type AdminClientSessionDTO,
   type ClientSessionStatus,
 } from "@/lib/clientSessions";
@@ -3950,6 +3952,7 @@ function AdminDashboard() {
                                 ? portalStatusSavingKey.split(":")[1] as ClientSessionStatus
                                 : null;
                               const effectivePortalStatus=getEffectivePortalStatus(s,portalSession);
+                              const booked=s.booking_confirmed||(effectivePortalStatus!=="inquiry_received"&&effectivePortalStatus!=="booking_in_progress");
                               const portalStatusLabel=portalSession
                                 ? CLIENT_SESSION_STATUS_LABELS[effectivePortalStatus]
                                 : null;
@@ -3958,8 +3961,13 @@ function AdminDashboard() {
                               <div key={s.id}
                                    className="px-3 py-2.5 rounded-xl"
                                    style={{background:T.inset,border:`1px solid ${T.rowBorder}`}}>
+                                <ClientResources inquiryId={s.id} showToast={showToast}>
+                                {(resources,documents)=>{
+                                  const invoiceSent=s.invoice_sent_at??resources?.invoices.find(item=>item.sentAt)?.sentAt;
+                                  const contractSent=s.contract_sent_at??resources?.contracts.find(item=>item.sentAt)?.sentAt;
+                                  return <>
                                 <div className="flex items-center gap-3 flex-wrap">
-                                  <div className="flex-1 min-w-0">
+                                  <div className="flex-1 min-w-[min(100%,16rem)]">
                                     <div className="flex items-center gap-2 flex-wrap">
                                       {editingSessionType===s.id?(
                                         <SessionTypeEditor
@@ -3978,20 +3986,22 @@ function AdminDashboard() {
                                           <span className="opacity-0 group-hover:opacity-100 text-[9px] transition-opacity" style={{color:T.inkFaint}}>✏️</span>
                                         </button>
                                       )}
-                                      {s.date_in_mind&&!s.session_date&&<span className="text-xs" style={{color:T.inkFaint}}>{s.date_in_mind}</span>}
-                                      {s.session_date&&<span className="text-xs font-bold" style={{color:T.green}}>{new Date(s.session_date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}{s.preferred_time?` · ${fmt12h(s.preferred_time)}`:""}</span>}
+                                      {!booked&&s.date_in_mind&&!s.session_date&&<span className="text-xs" style={{color:T.inkFaint}}>{s.date_in_mind}</span>}
+                                      {!booked&&s.session_date&&<span className="text-xs font-bold" style={{color:T.green}}>{new Date(s.session_date+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}{s.preferred_time?` · ${fmt12h(s.preferred_time)}`:""}</span>}
                                     </div>
-                                    <p className="text-[11px] mt-0.5 truncate" style={{color:T.inkFaint}}>{s.message.slice(0,80)}{s.message.length>80?"…":""}</p>
-                                    {(s.deposit_paid_at||s.invoice_sent_at||s.contract_sent_at||s.confirmation_sent_at||s.gallery_delivered_at)&&(
+                                    {!booked&&(
+                                      <p className="text-[11px] mt-0.5 truncate" style={{color:T.inkFaint}}>{s.message.slice(0,80)}{s.message.length>80?"…":""}</p>
+                                    )}
+                                    {(s.deposit_paid_at||invoiceSent||contractSent||s.confirmation_sent_at||s.gallery_delivered_at)&&(
                                       <div className="flex flex-wrap gap-1 mt-1">
-                                        {s.invoice_sent_at&&<span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{background:T.blueBg,color:T.blue}}>📄 Invoice {new Date(s.invoice_sent_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>}
-                                        {s.contract_sent_at&&<span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{background:T.violetBg,color:T.violet}}>📝 Contract {new Date(s.contract_sent_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>}
-                                        {s.deposit_paid_at&&<span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full inline-flex items-center gap-1" style={{background:T.greenBg,color:T.green}}>💳 Paid {new Date(s.deposit_paid_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}{s.confirmation_sent_at?<span style={{color:T.green}}>· ✉ Confirmed</span>:<span style={{color:T.amber}}>· ✉ Not confirmed</span>}</span>}
-                                        {s.gallery_delivered_at&&<span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{background:T.amberBg,color:T.amber}}>🖼 Gallery {new Date(s.gallery_delivered_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>}
+                                        {invoiceSent&&<span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{background:T.blueBg,color:T.blue}}>📄 Invoice {new Date(invoiceSent).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:CLIENT_SESSION_TIME_ZONE})}</span>}
+                                        {contractSent&&<span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{background:T.violetBg,color:T.violet}}>📝 Contract {new Date(contractSent).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:CLIENT_SESSION_TIME_ZONE})}</span>}
+                                        {s.deposit_paid_at&&<span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full inline-flex flex-wrap items-center gap-1" style={{background:T.greenBg,color:T.green}}>💳 Paid {new Date(s.deposit_paid_at).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:CLIENT_SESSION_TIME_ZONE})}{s.confirmation_sent_at?<span style={{color:T.green}}>· Confirmation sent {new Date(s.confirmation_sent_at).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:CLIENT_SESSION_TIME_ZONE})}</span>:<span style={{color:T.amber}}>· Confirmation pending</span>}</span>}
+                                        {s.gallery_delivered_at&&<span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{background:T.amberBg,color:T.amber}}>🖼 Gallery {new Date(s.gallery_delivered_at).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:CLIENT_SESSION_TIME_ZONE})}</span>}
                                       </div>
                                     )}
                                   </div>
-                                  <div className="flex items-center gap-2 flex-shrink-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
                                     {/* Payment badge */}
                                     <BookingPaymentBadge
                                       state={resolveBookingPaymentState(s,reviewQueue)}
@@ -4043,6 +4053,7 @@ function AdminDashboard() {
                                     )}
                                   </div>
                                 </div>
+                                {booked&&<ClientSessionDetails inquiry={s} portal={portalSession} repeatClient={client.sessions.length>1} signed={resources?.signedSession} />}
                                 <div className="mt-3 rounded-xl p-3" style={{background:T.panelSolid,border:`1px solid ${T.border}`}}>
                                   <div className="flex items-center justify-between gap-3 flex-wrap">
                                     <div>
@@ -4073,11 +4084,16 @@ function AdminDashboard() {
                                     </div>
                                   )}
                                 </div>
-                                <ClientResources inquiryId={s.id} showToast={showToast} />
+                                {documents}
                                 <ClientTimeline
                                   inq={s}
+                                  invoiceSent={invoiceSent}
+                                  contractSent={contractSent}
                                   onUpdate={patch=>setInquiries(prev=>prev.map(x=>x.id===s.id?{...x,...patch}:x))}
                                 />
+                                  </>;
+                                }}
+                                </ClientResources>
                               </div>
                             )})}
                           </div>

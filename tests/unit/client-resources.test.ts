@@ -111,3 +111,18 @@ it("does not hide a database error behind an empty documents list", async () => 
   const { db } = database([], [], error);
   await expect(loadClientResources(db, 7, "2026-12-10")).rejects.toThrow(error);
 });
+
+it("returns only booking fields from one real signed contract and independent send dates", async () => {
+  const sent_at = "2026-04-03T12:00:00Z";
+  const row = { id: "real", sent_at, session_date: "2026-04-20",
+    variables: { SESSION_TIME: "3–4 PM", SESSION_LOCATION: "Park", CLIENT_NAME: "Private" } };
+  const practice = { ...row, id: "practice", is_practice: true };
+  mocks.invoices.mockResolvedValue([{ invoice: { id: "test", is_practice: true, sent_at } }]);
+  const result = await loadClientResources(database([row, practice]).db, 1, "2026-04-04");
+  expect(result.signedSession).toEqual({ date: row.session_date, time: "3–4 PM", location: "Park" });
+  expect(result.contracts.map(c => c.sentAt)).toEqual([sent_at, undefined]);
+  expect(result.invoices[0].sentAt).toBeUndefined();
+  expect((await loadClientResources(database([row, row]).db, 1, "2026-04-04")).signedSession).toBeUndefined();
+  mocks.status.mockReturnValue("superseded");
+  expect((await loadClientResources(database([row]).db, 1, "2026-04-04")).signedSession).toBeUndefined();
+});

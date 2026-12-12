@@ -1,7 +1,7 @@
 "use client";
 import { T } from "@/app/admin/adminTheme";
 import { updateAdminInquiry } from "@/lib/adminInquiries";
-import { inquiryCountsAsPaid } from "@/lib/clientSessions";
+import { CLIENT_SESSION_TIME_ZONE, inquiryCountsAsPaid } from "@/lib/clientSessions";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -37,8 +37,8 @@ const STEPS: Step[] = [
 
 function fmt(val: string | null): string {
   if (!val) return "";
-  const d = new Date(val.includes("T") ? val : val + "T12:00:00");
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const d = new Date(val.includes("T") ? val : val + "T12:00:00Z");
+  return d.toLocaleDateString("en-US", { timeZone: CLIENT_SESSION_TIME_ZONE, month: "short", day: "numeric", year: "numeric" });
 }
 
 const DEPOSIT_STEP = "deposit_paid_at";
@@ -53,10 +53,17 @@ function isDone(inq: TimelineInquiry, step: Step): boolean {
 
 type Props = {
   inq: TimelineInquiry;
+  invoiceSent?: string;
+  contractSent?: string;
   onUpdate: (updated: Partial<TimelineInquiry>) => void;
 };
 
-export default function ClientTimeline({ inq, onUpdate }: Props) {
+export default function ClientTimeline({ inq: original, invoiceSent, contractSent, onUpdate }: Props) {
+  const inq = {
+    ...original,
+    invoice_sent_at: original.invoice_sent_at ?? invoiceSent ?? null,
+    contract_sent_at: original.contract_sent_at ?? contractSent ?? null,
+  };
   const [saving, setSaving] = useState<string | null>(null);
 
   async function toggleStep(step: Step) {
@@ -119,7 +126,8 @@ export default function ClientTimeline({ inq, onUpdate }: Props) {
       <div className="flex items-start gap-0 overflow-x-auto pb-1">
         {STEPS.map((step, i) => {
           const done = isDone(inq, step);
-          const isFixed = step.key === "created_at" || step.key === "session_date";
+          const isFixed = step.key === "created_at" || step.key === "session_date" ||
+            (done && !original[step.key] && (step.key === "invoice_sent_at" || step.key === "contract_sent_at"));
           const isLast = i === STEPS.length - 1;
           const isSaving = saving === step.dateField;
           const dateVal = step.dateField ? inq[step.dateField] as string | null : null;
