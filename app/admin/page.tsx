@@ -1620,13 +1620,13 @@ function AdminDashboard() {
             <p className="text-sm mt-2 font-medium" style={{color:T.inkFaint}}>Where the business gets developed.</p>
           </div>
           <div className="rounded-2xl p-8" style={{background:T.panel,border:`1px solid ${T.border}`,boxShadow:T.shadowHover}}>
-            <label className="block text-[10px] font-bold tracking-[0.2em] uppercase mb-2" style={{color:T.inkFaint,fontFamily:T.mono}}>Password</label>
-            <input type="password" aria-invalid={pwErr} value={pw} onChange={e=>{setPw(e.target.value);setPwErr(false);}}
+            <label htmlFor="admin-password" className="block text-[10px] font-bold tracking-[0.2em] uppercase mb-2" style={{color:T.inkFaint,fontFamily:T.mono}}>Password</label>
+            <input id="admin-password" type="password" autoComplete="current-password" aria-invalid={pwErr} value={pw} onChange={e=>{setPw(e.target.value);setPwErr(false);}}
               onKeyDown={e=>{if(e.key==="Enter")login(pw).then(ok=>{if(!ok)setPwErr(true);});}}
               placeholder="Enter password" autoFocus
               className="w-full px-3 py-2.5 rounded-xl text-sm font-medium outline-none transition-colors mb-4"
               style={{background:T.inset,border:`1px solid ${pwErr?T.red:T.border}`,color:T.ink}}/>
-            {pwErr&&<p className="text-xs font-semibold mb-3" style={{color:T.red}}>Incorrect password</p>}
+            {pwErr&&<p role="alert" className="text-xs font-semibold mb-3" style={{color:T.red}}>Sign-in failed. Check your password or try again in a minute.</p>}
             <button onClick={()=>login(pw).then(ok=>{if(!ok)setPwErr(true);})}
               className="w-full py-2.5 rounded-xl font-bold text-sm transition-all hover:opacity-90" style={{background:T.action,color:T.actionText,boxShadow:T.glow}}>
               Step inside →

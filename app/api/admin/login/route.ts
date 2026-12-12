@@ -10,6 +10,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { rejectForeignWrite, requireAdmin } from "@/lib/requireAdmin";
+import { clientAddress } from "@/lib/invoices/publicAccess";
+import { rateLimit } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,10 @@ export function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const denied = rejectForeignWrite(req);
   if (denied) return denied;
+  const limit = rateLimit(`admin-login:${clientAddress(req.headers)}`, 10, 60_000);
+  if (!limit.ok) return NextResponse.json({ error: "Too many attempts. Wait a minute and try again." }, {
+    status: 429, headers: { "Retry-After": String(limit.retryAfter), "Cache-Control": "no-store" },
+  });
   let body: unknown;
   try { body = await req.json(); }
   catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }

@@ -94,3 +94,20 @@ describe("session races", () => {
     expect(auth.checkAuth()).toBe(true);
   });
 });
+
+it("limits login bursts independently from session checks and releases the limit", async () => {
+  vi.stubEnv("ADMIN_PASSWORD", "synthetic");
+  vi.useFakeTimers();
+  try {
+    const login = () => route.POST(new NextRequest("https://studio.test/api/admin/login", {
+      method: "POST", body: JSON.stringify({ password: "synthetic" }),
+    }));
+    for (let i = 0; i < 10; i++) expect((await login()).status).toBe(200);
+    const response = await login();
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect((await status("admin_session=test-session-secret")).status).toBe(200);
+    vi.advanceTimersByTime(61_000);
+    expect((await login()).status).toBe(200);
+  } finally { vi.useRealTimers(); }
+});
