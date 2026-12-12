@@ -60,7 +60,14 @@ done
 
 export ADMIN_BROWSER_BASE_URL=http://localhost:3100
 case "$suite" in
-  admin) npx playwright test --config playwright.admin.config.ts interactions.spec.ts document-tools.spec.ts workspaces.spec.ts contrast.spec.ts ;;
+  admin)
+    if [[ "${ADMIN_VISUAL:-}" == compare || "${ADMIN_VISUAL:-}" == record ]]; then
+      flags=(--update-snapshots=none)
+      if [[ "$ADMIN_VISUAL" == record ]]; then flags=(--update-snapshots=all); fi
+      npx playwright test --config playwright.admin.config.ts visual.spec.ts --project chromium "${flags[@]}"
+    else
+      npx playwright test --config playwright.admin.config.ts interactions.spec.ts document-tools.spec.ts workspaces.spec.ts contrast.spec.ts
+    fi ;;
   worker)
     if [[ "${FULL_GALLERY_TESTS:-}" == true ]]; then
       npm run test:galleries

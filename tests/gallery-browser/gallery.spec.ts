@@ -102,6 +102,8 @@ test("admin direct upload reaches ready and persists across dashboard navigation
   expect((await complete).ok()).toBe(true);
   await drain();
   const queue = page.getByRole("complementary", { name: "Photo upload queue" });
+  await expect(queue.getByText("Uploads complete")).toBeVisible({ timeout: 15000 });
+  await queue.getByRole("button", { name: "Details" }).click();
   await expect(queue.getByText("ready", { exact: true })).toBeVisible({ timeout: 15000 });
   await page.getByRole("link", { name: /Client Galleries/ }).click();
   await expect(queue.getByRole("link", { name: "Browser-upload.jpg" })).toBeVisible();
