@@ -57,9 +57,15 @@ test("browser-only processing and downloads preserve originals, orientation and 
   await page.getByRole("button", { name: /Download gallery/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Prepare download", exact: true }).click();
+  let grants = 0;
+  await page.route(/\/downloads\/[^/]+\/photo(?:\?|$)/, route => {
+    if (++grants === 1) return route.fulfill({ status: 503, json: { error: "Temporarily unavailable" } });
+    return route.continue();
+  });
   await dialog.getByRole("button", { name: "Prepare ZIP part", exact: true }).click();
   const save = dialog.getByRole("link", { name: /Save gallery-part-1.zip/ });
   await expect(save).toBeVisible({ timeout: 30000 });
+  expect(grants).toBe(2);
   const downloaded = page.waitForEvent("download"); await save.click();
   const zip = await downloaded;
   const dir = await mkdtemp(`${tmpdir()}/browser-zip-`);

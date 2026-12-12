@@ -12,6 +12,7 @@ import {
   errorMessage,
 } from "@/lib/galleries/client/api";
 import s from "./gallery.module.css";
+import { withRetry } from "@/lib/galleries/client/uploadTransport";
 export interface BrowserManifest {
   mode: "browser";
   job_id: string;
@@ -46,12 +47,14 @@ export default function BrowserDownloadParts({
     ? part.entries[0].filename
     : `gallery-part-${index + 1}.zip`;
   async function signed(entry: ArchiveEntry, signal: AbortSignal) {
-    return galleryApi<{ url: string; bytes: number }>(
+    // Requesting a fresh photo URL rechecks access and does not create a
+    // second archive. Keep bytes already prepared during transient outages.
+    return withRetry(() => galleryApi<{ url: string; bytes: number }>(
       url(`/downloads/${manifest.job_id}/photo`),
       { photo_id: entry.photo_id },
       "POST",
       signal,
-    );
+    ));
   }
   async function prepare() {
     controller.current?.abort();
