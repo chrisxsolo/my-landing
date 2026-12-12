@@ -1,7 +1,23 @@
 import type { NextConfig } from "next";
 import { galleryStorageOrigin } from "./lib/galleries/csp";
 
-const SUPABASE_ORIGIN = "https://dmtslzwglpezympptqls.supabase.co";
+const PRODUCTION_SUPABASE = "https://dmtslzwglpezympptqls.supabase.co";
+
+function supabaseOrigin(): string {
+  if (process.env.VERCEL_ENV !== "preview") return PRODUCTION_SUPABASE;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  // The operator also confirms separate admin, cron, OAuth and storage credentials.
+  if (process.env.PREVIEW_ISOLATED !== "true" ||
+      !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) ||
+      new URL(url).origin === PRODUCTION_SUPABASE ||
+      process.env.RESEND_API_KEY || process.env.INVOICE_EMAILS_LIVE === "true" ||
+      process.env.CLIENT_EMAILS_LIVE === "true") {
+    throw new Error("Preview isolation required. See docs/engineering/operations.md.");
+  }
+  return new URL(url).origin;
+}
+
+const SUPABASE_ORIGIN = supabaseOrigin();
 
 // Content-Security-Policy, built from an inventory of what the browser loads:
 // - scripts: Next's own bundles plus its inline hydration scripts, which need
@@ -99,7 +115,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "dmtslzwglpezympptqls.supabase.co",
+        hostname: new URL(SUPABASE_ORIGIN).hostname,
         pathname: "/storage/v1/object/**",
       },
     ],
