@@ -1,3 +1,6 @@
+import { portalScheduleFields } from "@/lib/portalSchedule";
+import { localToInstant } from "./invoiceDraft/localTime";
+import { parseSessionTime } from "./invoiceDraft/sessionTime";
 import { CLIENT_SESSION_TIME_ZONE, normalizeClientSessionDate } from "@/lib/clientSessions";
 
 export const INQUIRIES_TABLE = "inquiries";
@@ -43,54 +46,6 @@ function timestamp(value: string | null) {
   return Number.isNaN(time) ? 0 : time;
 }
 
-function parsePreferredTime(value: string | null | undefined) {
-  const text = cleanText(value);
-  if (!text) return null;
-
-  const match = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
-  if (!match) return null;
-
-  let hours = Number(match[1]);
-  const minutes = Number(match[2] ?? "0");
-  const meridiem = match[3]?.toLowerCase();
-  if (minutes > 59 || hours > (meridiem ? 12 : 23)) return null;
-  if (meridiem === "pm" && hours < 12) hours += 12;
-  if (meridiem === "am" && hours === 12) hours = 0;
-  return { hours, minutes };
-}
-
-function timeZoneOffsetMs(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: CLIENT_SESSION_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  const asUtc = Date.UTC(
-    Number(values.year),
-    Number(values.month) - 1,
-    Number(values.day),
-    Number(values.hour),
-    Number(values.minute),
-    Number(values.second),
-  );
-  return asUtc - date.getTime();
-}
-
-function pacificDateTimeToIso(date: string, hours: number, minutes: number) {
-  const [year, month, day] = date.split("-").map(Number);
-  const wallTime = Date.UTC(year, month - 1, day, hours, minutes);
-  let instant = new Date(wallTime);
-  instant = new Date(wallTime - timeZoneOffsetMs(instant));
-  instant = new Date(wallTime - timeZoneOffsetMs(instant));
-  return instant.toISOString();
-}
-
 export function pickNewestInquiry(rows: InquirySeedRow[]) {
   if (rows.length === 0) return null;
 
@@ -105,19 +60,24 @@ export function buildClientSessionDateTime(
   const date = normalizeClientSessionDate(sessionDate) ?? normalizeClientSessionDate(dateInMind);
   if (!date) return null;
 
-  const time = parsePreferredTime(preferredTime);
-  return time ? pacificDateTimeToIso(date, time.hours, time.minutes) : date;
+  const text = preferredTime?.trim() ?? "";
+  const stored = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text);
+  const time = parseSessionTime(text);
+  const minutes = stored ? Number(stored[1]) * 60 + Number(stored[2]) : time.kind === "clock" ? time.startMinutes : null;
+  if (minutes === null) return date;
+  const start = localToInstant(date, minutes, CLIENT_SESSION_TIME_ZONE);
+  return start.status === "ok" ? start.instant.toISOString() : date;
 }
 
 export function buildClientSessionSyncFields(inquiry: InquirySeedRow) {
   return {
     client_name: cleanText(inquiry.name),
     session_type: cleanText(inquiry.session_type),
-    session_date: buildClientSessionDateTime(
+    ...portalScheduleFields(buildClientSessionDateTime(
       inquiry.session_date,
       inquiry.date_in_mind,
       inquiry.preferred_time,
-    ),
+    )),
     location: cleanText(inquiry.location) ?? cleanText(inquiry.school),
   };
 }

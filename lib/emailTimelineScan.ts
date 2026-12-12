@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import Anthropic from "@anthropic-ai/sdk";
-import { AGREED_SCHEDULE, readSchedule, renderEmails, scheduleMessages, SCHEDULE_FIELDS, type ScheduleMessage } from "./emailSchedule";
+import { declined, AGREED_SCHEDULE, readSchedule, renderEmails, scheduleMessages, SCHEDULE_FIELDS, type ScheduleMessage } from "./emailSchedule";
 import { hasExcludedLabel, msgDate } from "@/lib/gmailSyncHelpers";
 import {
   CLIENT_SESSION_STATUS_VALUES,
@@ -221,7 +221,7 @@ export function parseMilestoneIndices(raw: string, messages: ScheduleMessage[]):
     ...indices,
     session_date: schedule.date,
     session_time: schedule.time,
-    meeting_point: cleanMeetingPoint(record.meeting_point),
+    meeting_point: declined(messages) ? null : cleanMeetingPoint(record.meeting_point),
   };
 }
 
@@ -255,7 +255,7 @@ export async function scanClientEmailMilestones(
   const anthropic = new Anthropic({ timeout: MODEL_TIMEOUT_MS, maxRetries: 0 });
   const res = await anthropic.messages.create({
     model: "claude-haiku-4-5",
-    max_tokens: 320,
+    max_tokens: 320, temperature: 0,
     system: SCAN_SYSTEM_PROMPT,
     messages: [{
       role: "user",

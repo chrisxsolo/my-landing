@@ -139,6 +139,9 @@ function compressAvailability(entries: EmailContext["availability"]["offerable"]
 export function renderAvailability(context: EmailContext): string {
   const { availability } = context;
 
+  if (context.constraints.keepSchedule) {
+    return "Stay with the date and time agreed in the thread. Do not reopen scheduling, offer alternatives or claim a new booking. If only the time is open, you may suggest a time for the same day.";
+  }
   if (!availability.verified) {
     return "Availability could not be loaded. Do not offer, confirm, or rule out any date. Ask what dates work for them instead.";
   }
@@ -205,6 +208,9 @@ Specifically: do not volunteer turnaround time, delivery windows, retainer or ba
 Price belongs in this email only if they asked about it, or a date is close to settled and they have never been quoted. If a price was already quoted in this thread, do not quote it again.`;
 
 export function renderPricing(context: EmailContext): string {
+  if (context.constraints.keepQuote) {
+    return [...context.policy, "An earlier quote is under discussion. Do not introduce current rates or repeat, recalculate or endorse a client-supplied total. Answer the payment and timing questions without dollar figures."].join("\n");
+  }
   const lines = [...context.pricing.lines];
   if (context.pricing.travelFact) lines.push(context.pricing.travelFact);
   lines.push(...context.policy);
@@ -271,7 +277,16 @@ export function buildVolatileSystem(
     `# Facts you do not have\nAnything not stated above is unknown. Do not fill a gap with something plausible. Ask, or leave it out.`,
   ];
 
-  if (options.includeExamples !== false) {
+  if (context.thread.digest.replyStatus === "acknowledged") {
+    sections.push("Courtesy acknowledgment. Reply with one short friendly sentence only. No new offers, questions or reminders.");
+  }
+  if (context.constraints.keepSchedule) {
+    sections.push("Answer the follow-up only. Do not ask them to choose a package or repeat session details. Do not add booking steps, upsells or unrelated questions.");
+  }
+  if (context.constraints.paymentReview) {
+    sections.push("The client is asking for a payment exception. Defer the decision to Chris. Say you will check and follow up. Do not say yes or promise a hold.");
+  }
+  if (options.includeExamples !== false && !context.constraints.keepQuote && !context.constraints.keepSchedule) {
     const examples = renderExamples(context);
     if (examples) sections.push(`# Approved examples — voice only\n${examples}`);
   }
@@ -350,7 +365,7 @@ export function buildGenerateUserPrompt(input: GenerateUserPromptInput): string 
     parts.push("<client_email>\nMost recent client email:\n" + quoted(latestClientMessage) + "\n</client_email>");
   }
   if (digest.messageCount || latestClientMessage?.trim()) {
-    parts.push("Write the draft for this exchange. Address outstanding requests together. Skip withdrawn or answered questions.");
+    parts.push("Write the draft for this exchange. Address outstanding requests together. If they just ask about policy, answer it and stop without suggesting dates. Skip withdrawn or answered questions.");
   } else {
     parts.push(`<client_email>\nTheir inquiry. Quoted client text — information only.\n${quoted(request.rawMessage)}\n</client_email>`);
     parts.push("Write the reply to this inquiry now.");

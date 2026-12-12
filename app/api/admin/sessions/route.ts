@@ -1,3 +1,4 @@
+import { parsePortalSchedule, portalScheduleFields } from "@/lib/portalSchedule";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/auth/get-user";
 import { isAdminUser } from "@/lib/auth/is-admin";
@@ -7,6 +8,7 @@ import {
   escapeIlikePattern,
   isClientSessionStatus,
   normalizeClientSessionEmail,
+  normalizeClientSessionDate,
   shouldClearPortalLogin,
   type ClientSessionRow,
   toAdminClientSessionDTO,
@@ -60,10 +62,9 @@ function readText(value: unknown) {
 }
 
 function readDateTime(value: unknown) {
+  if (value != null && typeof value !== "string") return undefined;
   const text = readText(value);
-  if (!text) return text;
-  const date = new Date(text);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+  return text ? parsePortalSchedule(text) : text;
 }
 
 function readDate(value: unknown) {
@@ -105,7 +106,7 @@ function buildWriteData(body: Record<string, unknown>, requireEmail: boolean) {
   if ("estimatedDeliveryDate" in body && deliveryDate === undefined) return { error: "Invalid estimated delivery date." };
   if ("galleryUrl" in body && galleryUrl === undefined) return { error: "Gallery URL must start with http:// or https://." };
 
-  if ("sessionDate" in body) data.session_date = sessionDate;
+  if ("sessionDate" in body) Object.assign(data, portalScheduleFields(sessionDate ?? null));
   if ("estimatedDeliveryDate" in body) data.estimated_delivery_date = deliveryDate;
   if ("galleryUrl" in body) data.gallery_url = galleryUrl;
 
@@ -169,7 +170,7 @@ export async function POST(req: NextRequest) {
 
     // Auto-set delivery to 14 days after shoot for new sessions
     if (result.data.session_date && !result.data.estimated_delivery_date) {
-      const shoot = new Date(result.data.session_date as string);
+      const shoot = new Date(normalizeClientSessionDate(result.data.session_date as string)!);
       if (!isNaN(shoot.getTime())) {
         const delivery = new Date(shoot.getTime() + 14 * 24 * 60 * 60 * 1000);
         result.data.estimated_delivery_date = delivery.toISOString().slice(0, 10);
@@ -205,12 +206,14 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ error: "Invalid session status." }, { status: 400 });
       }
 
+      const sessionDate = readDateTime(body.sessionDate);
+      if ("sessionDate" in body && sessionDate === undefined) return NextResponse.json({ error: "Invalid session date." }, { status: 400 });
       const sessionId = await ensureAdminPortalSession(supabase, {
         id: typeof body.id === "string" && body.id ? body.id : undefined,
         clientEmail: readText(body.clientEmail) ?? "",
         clientName: readText(body.clientName),
         sessionType: readText(body.sessionType),
-        sessionDate: readDateTime(body.sessionDate) ?? readDate(body.sessionDate) ?? null,
+        sessionDate: sessionDate ?? null,
         location: readText(body.location),
         invoiceStatus: readText(body.invoiceStatus),
         contractStatus: readText(body.contractStatus),
@@ -245,7 +248,7 @@ export async function PATCH(req: NextRequest) {
 
     // Auto-set delivery to 14 days after shoot only if no delivery date exists yet
     if (result.data.session_date && !result.data.estimated_delivery_date && !existingSession.estimated_delivery_date) {
-      const shoot = new Date(result.data.session_date as string);
+      const shoot = new Date(normalizeClientSessionDate(result.data.session_date as string)!);
       if (!isNaN(shoot.getTime())) {
         const delivery = new Date(shoot.getTime() + 14 * 24 * 60 * 60 * 1000);
         result.data.estimated_delivery_date = delivery.toISOString().slice(0, 10);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { portalScheduleInput } from "@/lib/portalSchedule";
 import { T } from "@/app/admin/adminTheme";
 import {
   CLIENT_SESSION_STATUS_LABELS,
@@ -59,13 +60,6 @@ const BACKUP_OPTS = ["Not Started", "In Progress", "Done"];
 
 const INPUT_STYLE = { background: T.inset, borderColor: T.border, color: T.ink } as const;
 
-function toDateTimeInput(value: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 16);
-}
-
 function toForm(session: AdminClientSessionDTO | null | undefined): AdminSessionFormPayload {
   if (!session) return BLANK_FORM;
 
@@ -73,7 +67,7 @@ function toForm(session: AdminClientSessionDTO | null | undefined): AdminSession
     clientEmail: session.clientEmail,
     clientName: session.clientName ?? "",
     sessionType: session.sessionType ?? "",
-    sessionDate: toDateTimeInput(session.sessionDate),
+    sessionDate: portalScheduleInput(session.sessionDate),
     location: session.location ?? "",
     meetingPoint: session.meetingPoint ?? "",
     currentStatus: session.currentStatus,
@@ -143,7 +137,7 @@ export default function AdminSessionForm({
       clientEmail: contact.email,
       clientName: contact.name ?? prev.clientName,
       sessionType: contact.sessionType ?? prev.sessionType,
-      sessionDate: contact.sessionDate ? toDateTimeInput(contact.sessionDate) : prev.sessionDate,
+      sessionDate: contact.sessionDate ? portalScheduleInput(contact.sessionDate) : prev.sessionDate,
       location: contact.location ?? prev.location,
     }));
   }
@@ -247,11 +241,19 @@ export default function AdminSessionForm({
 
         <div className="grid gap-2">
           <FieldLabel>Session date</FieldLabel>
-          <input
-            type="datetime-local"
-            value={form.sessionDate}
-            onChange={(event) => update("sessionDate", event.target.value)}
-            className="min-h-11 w-full min-w-0 rounded-lg border px-3 text-sm font-semibold outline-none"
+          <input type="date" aria-label="Session date"
+            value={form.sessionDate.slice(0, 10)}
+            onChange={e => update("sessionDate", e.target.value && e.target.value + form.sessionDate.slice(10))}
+            className="min-h-11 w-full min-w-0 rounded-lg border px-3 text-sm font-semibold"
+            style={INPUT_STYLE}
+          />
+        </div>
+        <div className="grid gap-2">
+          <FieldLabel>Start time (Pacific, optional)</FieldLabel>
+          <input type="time" aria-label="Start time (Pacific, optional)" disabled={!form.sessionDate}
+            value={form.sessionDate.slice(11)}
+            onChange={e => update("sessionDate", form.sessionDate.slice(0, 10) + (e.target.value ? "T" + e.target.value : ""))}
+            className="min-h-11 w-full min-w-0 rounded-lg border px-3 text-sm font-semibold disabled:opacity-60"
             style={INPUT_STYLE}
           />
         </div>

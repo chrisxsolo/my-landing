@@ -31,6 +31,7 @@ import {
 import {
   DAY_MS,
   pairSessionsWithInquiries,
+  scheduleReview,
   planInquiryStamps,
   planSessionUpdates,
   selectScanTargets,
@@ -48,7 +49,7 @@ import {
 } from "@/lib/timelineSync/report";
 
 const SESSION_COLUMNS =
-  "id, client_email, client_name, session_type, session_date, invoice_status, contract_status, current_status, " +
+  "id, client_email, client_name, session_type, session_date, session_day, invoice_status, contract_status, current_status, " +
   "estimated_delivery_date, meeting_point, gallery_url, portal_autofill";
 const INQUIRY_COLUMNS =
   "id, email, name, status, created_at, last_message_at, session_type, session_date, date_in_mind, preferred_time, " +
@@ -167,6 +168,7 @@ function planInquiries(
   reviewSince: string,
 ) {
   const planned: PlannedInquiry[] = [];
+  const scheduleReviews: string[] = [];
   let signedWithoutSession = 0;
   const emails = new Set(inquiries.map(i => i.email.toLowerCase()));
   for (const email of emails) {
@@ -178,7 +180,10 @@ function planInquiries(
       const evidence = evidenceInWindow(book, email, windows.get(inquiry.id) ?? OPEN_WINDOW);
       // The thread scan reads the latest conversation, so an agreed date
       // belongs to the client's newest inquiry only.
-      const stamps = planInquiryStamps(inquiry, evidence, inquiry.id === newestId ? agreed.get(email) ?? null : null);
+      const schedule = inquiry.id === newestId ? agreed.get(email) ?? null : null;
+      const review = scheduleReview(inquiry, schedule);
+      if (review) scheduleReviews.push(review);
+      const stamps = planInquiryStamps(inquiry, evidence, schedule);
       if (evidence.contractSigned && evidence.contractSigned >= reviewSince && !clientSessions.length) {
         signedWithoutSession++;
       }
@@ -190,7 +195,7 @@ function planInquiries(
       });
     }
   }
-  return { planned, signedWithoutSession };
+  return { planned, signedWithoutSession, scheduleReviews };
 }
 
 async function reconcileReplies(supabase: SupabaseClient, auth: string, ownerEmails: string[], startedAt: number) {
@@ -251,6 +256,7 @@ export async function runTimelineSync(
 
   report = {
     ...report,
+    scheduleReviews: inquiryPlans.scheduleReviews,
     applied: {
       inquiries: writes.inquiries, sessions: writes.sessions,
       sessionsCreated: writes.sessionsCreated, replyStatuses: reconcile.updated,

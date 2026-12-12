@@ -10,6 +10,7 @@
 // pipeline spent requests working out things a database query already knew.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { replyConstraints } from "./replyConstraints";
 import { classifySession } from "./sessionClassifier";
 import { TRAVEL_RATE_LABEL } from "@/lib/travelFee";
 import { renderTravelFact, buildPolicyFacts, buildContactFacts, type PricingFacts } from "./businessFacts";
@@ -53,6 +54,7 @@ export type InquiryInput = {
 
 export type ContextWarning = {
   code:
+    | "payment_exception"
     | "availability_unverified"
     | "availability_time_unverified"
     | "pricing_unverified"
@@ -71,6 +73,7 @@ export type ContextWarning = {
 };
 
 export type EmailContext = {
+  constraints: ReturnType<typeof replyConstraints>;
   client: {
     name: string;
     firstName: string;
@@ -240,7 +243,6 @@ export function buildEmailContext(input: BuildEmailContextInput): EmailContext {
     });
   }
 
-  // ── Availability ────────────────────────────────────────────────────────
   const requestedIso = normalizeDateInMind(inquiry.dateInMind);
   let requestedDateStatus: EmailContext["availability"]["requestedDateStatus"] = null;
 
@@ -265,8 +267,6 @@ export function buildEmailContext(input: BuildEmailContextInput): EmailContext {
     }
   }
 
-  // The availability table stores a status per DATE. It has no time windows, so
-  // a date being open says nothing about sunset specifically.
   if (availability) {
     warnings.push({
       code: "availability_time_unverified",
@@ -283,7 +283,6 @@ export function buildEmailContext(input: BuildEmailContextInput): EmailContext {
     });
   }
 
-  // ── Pricing ─────────────────────────────────────────────────────────────
   // The same inputs a restored draft and the contract check against
   // (lib/ai/inquiryQuote.ts), so no surface prices from its own copy.
   const confirmedPrices = input.confirmedPrices ?? [];
@@ -344,16 +343,16 @@ export function buildEmailContext(input: BuildEmailContextInput): EmailContext {
     hasSessionDate: Boolean(admin.sessionDate),
   });
 
-  // ── Golden hour ─────────────────────────────────────────────────────────
-  // Only computed for a date that is actually offerable, so the draft can never
-  // pair a precise sunset time with a date Chris cannot shoot.
-  const goldenHourDate = requestedDateStatus === "available"
-    ? requestedIso
-    : availability?.available[0]?.date ?? null;
-
-  const offerable = availability?.available ?? [];
+  const constraints = replyConstraints(digest, admin.sessionDate, latestClientMessage ?? inquiry.message);
+  if (constraints.paymentReview) warnings.push({
+    code: "payment_exception", severity: "high", message: "Review payment timing. Only you can approve an exception.",
+  });
+  const offerable = constraints.keepSchedule ? [] : availability?.available ?? [];
+  const goldenHourDate = constraints.keepSchedule ? null : requestedDateStatus === "available"
+    ? requestedIso : offerable[0]?.date ?? null;
 
   return {
+    constraints,
     client: {
       name: inquiry.name,
       firstName: firstNameOf(inquiry.name),
@@ -372,7 +371,7 @@ export function buildEmailContext(input: BuildEmailContextInput): EmailContext {
       verified: Boolean(availability),
       asOf: availability?.asOf ?? null,
       offerable,
-      unavailable: [...(availability?.booked ?? []), ...(availability?.onHold ?? [])],
+      unavailable: constraints.keepSchedule ? [] : [...(availability?.booked ?? []), ...(availability?.onHold ?? [])],
       timeVerified: false,
       requestedDateStatus,
     },
@@ -394,6 +393,6 @@ export function buildEmailContext(input: BuildEmailContextInput): EmailContext {
       },
       input.examplePool,
     ),
-    warnings,
+    warnings: constraints.keepSchedule ? warnings.filter(w => w.code !== "requested_date_unavailable") : warnings,
   };
 }

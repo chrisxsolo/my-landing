@@ -567,6 +567,10 @@ export function buildContactFacts(): string[] {
 export function buildPolicyFacts(): string[] {
   return [
     `Booking: ${BOOKING_POLICY.retainerPercent}% ${BOOKING_POLICY.retainerRefundability} retainer reserves the date. Contract signed ${BOOKING_POLICY.contractDeadline}. Remaining balance due ${BOOKING_POLICY.remainingBalanceDeadline}.`,
+    "Weather: Overcast is fine. For heavy rain or storms, monitor the forecast together and agree on a new date if necessary. Answer weather rescheduling questions directly.",
+    "Only if asked about fitting two outfits into a mini, recommend a full hour so there is time to change. Never introduce outfit advice unprompted.",
+    "When asked how to pay the deposit, explain that Zelle and Venmo are accepted. Never invent payment addresses.",
+    "Payment timing exceptions require Chris's explicit approval. Never agree to a delayed retainer, waive it or promise to hold the date. Say you will check and get back to them.",
     `Gallery delivery: ${PRICING_CATALOG.standardTurnaroundDays} days standard.`,
   ];
 }

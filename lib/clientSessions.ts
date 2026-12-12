@@ -1,3 +1,4 @@
+import { portalSchedule } from "@/lib/portalSchedule";
 import type { PortalDocuments } from "@/lib/portalDocuments/types";
 
 export const CLIENT_SESSION_TABLE = "client_sessions";
@@ -57,6 +58,7 @@ export type ClientSessionRow = {
   client_name: string | null;
   session_type: string | null;
   session_date: string | null;
+  session_day?: string | null;
   location: string | null;
   meeting_point: string | null;
   current_status: string;
@@ -295,6 +297,7 @@ type MatchableClientSession = {
   session_type?: string | null;
   sessionType?: string | null;
   session_date?: string | null;
+  session_day?: string | null;
   sessionDate?: string | null;
 };
 
@@ -307,7 +310,7 @@ function getMatchableSessionType(row: MatchableClientSession) {
 }
 
 function getMatchableSessionDate(row: MatchableClientSession) {
-  return row.session_date ?? row.sessionDate ?? null;
+  return portalSchedule(row) ?? row.sessionDate ?? null;
 }
 
 export function getClientSessionEmailMatches<T extends MatchableClientSession>(
@@ -360,7 +363,7 @@ export function toClientSessionDTO(row: ClientSessionRow, documents?: PortalDocu
     clientEmail: row.client_email,
     clientName: row.client_name,
     sessionType: row.session_type,
-    sessionDate: row.session_date,
+    sessionDate: portalSchedule(row),
     location: row.location,
     meetingPoint: row.meeting_point,
     currentStatus: normalizeClientSessionStatus(row.current_status),

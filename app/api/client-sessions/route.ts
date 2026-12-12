@@ -1,3 +1,4 @@
+import { portalSchedule, portalScheduleFields } from "@/lib/portalSchedule";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/auth/get-user";
 import {
@@ -68,7 +69,7 @@ function matchingInquiry(row: ClientSessionRow, inquiries: InquirySeedRow[]) {
   const target = buildClientSessionMatchKey({
     clientEmail: row.client_email,
     sessionType: row.session_type,
-    sessionDate: row.session_date,
+    sessionDate: portalSchedule(row),
   });
   const matches = inquiries.filter((inquiry) => {
     const candidate = buildClientSessionMatchKey({
@@ -95,7 +96,7 @@ async function reconcileRows(rows: ClientSessionRow[], inquiries: InquirySeedRow
     if (!row.client_name && details.client_name) updates.client_name = details.client_name;
     if (!row.session_type && details.session_type) updates.session_type = details.session_type;
     if (!row.location && details.location) updates.location = details.location;
-    if (!row.session_date && details.session_date) updates.session_date = details.session_date;
+    if (!row.session_date && details.session_date) Object.assign(updates, portalScheduleFields(details.session_date));
     if (Object.keys(updates).length === 0) return row;
 
     const { error } = await supabase.from(CLIENT_SESSION_TABLE).update(updates).eq("id", row.id)

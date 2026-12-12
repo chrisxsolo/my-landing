@@ -4,7 +4,7 @@ import { getValidTokens } from "@/lib/gmailTokens";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchClientThread, type ThreadEntry } from "@/lib/emailTimelineScan";
-import { DATE_EVIDENCE, emailDay, readSchedule, renderEmails, scheduleMessages } from "@/lib/emailSchedule";
+import { declined, DATE_EVIDENCE, emailDay, readSchedule, renderEmails, scheduleMessages } from "@/lib/emailSchedule";
 import { businessDate } from "@/lib/extension/sessionDates";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,7 @@ function suggestion(date: string, source: "email" | "inquiry", confidence: unkno
 
 async function fromThread(entries: ThreadEntry[], inquiry: { name: string; date_in_mind: string | null; message: string | null }) {
   const messages = scheduleMessages(entries);
+  if (declined(messages)) return NextResponse.json({ date: null, reason: "The client declined or canceled." });
   const response = await new Anthropic().messages.create({
     model: "claude-haiku-4-5", max_tokens: 200, temperature: 0,
     system: `Identify the photography session date for review. ${DATE_EVIDENCE}

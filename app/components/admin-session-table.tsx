@@ -1,11 +1,13 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { portalScheduleInput } from "@/lib/portalSchedule";
 import { T } from "@/app/admin/adminTheme";
 import AdminSessionSummary from "./admin-session-summary";
 import AdminSessionStatusStrip from "@/app/components/admin-session-status-strip";
 import { hasClientLoggedIn } from "@/lib/adminPortalSessionNavigation";
 import {
+  formatClientSessionDateTime,
   type AdminClientSessionDTO,
   type ClientSessionStatus,
 } from "@/lib/clientSessions";
@@ -50,14 +52,6 @@ function contractLabel(status: string | null) {
   if (s === "signed") return { label: "Contract Signed", bg: T.greenBg, color: T.green };
   if (s === "sent")   return { label: "Contract Sent",   bg: T.amberBg, color: T.amber };
   return { label: "No Contract", bg: T.neutralBg, color: T.inkFaint };
-}
-
-function toDatetimeLocalString(value: string | null): string {
-  if (!value) return "";
-  const d = new Date(value);
-  if (isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function formatDate(value: string | null) {
@@ -170,7 +164,7 @@ export default function AdminSessionTable({
               className="absolute top-3 right-3 z-10 min-h-9 rounded-lg border px-3 text-xs font-semibold sm:right-5"
               style={{ borderColor: T.borderStrong, color: T.ink }}>Edit</button>
             <details className="group/row">
-            <AdminSessionSummary session={session} date={formatDate(session.sessionDate)} />
+            <AdminSessionSummary session={session} date={formatClientSessionDateTime(session.sessionDate)} />
             <div className="border-t px-4 py-4 sm:px-5" style={{ borderColor: T.border }}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs" style={{ color: T.inkSoft }}>
@@ -277,16 +271,9 @@ export default function AdminSessionTable({
                 {renderInlineField(
                   session,
                   "sessionDate",
-                  toDatetimeLocalString(session.sessionDate),
-                  <>
-                    {formatDate(session.sessionDate)}
-                    {session.sessionDate && formatDateTime(session.sessionDate) !== formatDate(session.sessionDate) && (
-                      <span className="ml-1 text-[11px]" style={{ color: T.amber }}>
-                        {new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date(session.sessionDate))}
-                      </span>
-                    )}
-                  </>,
-                  "datetime-local",
+                  portalScheduleInput(session.sessionDate),
+                  formatClientSessionDateTime(session.sessionDate),
+                  session.sessionDate?.includes("T") ? "datetime-local" : "date",
                 )}
               </div>
               <div className="min-w-0">

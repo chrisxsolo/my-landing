@@ -29,6 +29,7 @@ describe("client session inquiry synchronization", () => {
       client_name: "Anna Babchanik",
       session_type: "Graduation Portrait",
       session_date: "2026-06-21T02:00:00.000Z",
+      session_day: "2026-06-20",
       location: "Stanford",
     });
   });

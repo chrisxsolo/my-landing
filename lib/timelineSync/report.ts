@@ -12,6 +12,7 @@ export type DiscoveryStage = (typeof DISCOVERY_STAGES)[number];
 export type SyncStatus = "complete" | "partial" | "failed";
 
 export type TimelineSyncReport = {
+  scheduleReviews?: string[];
   status: SyncStatus;
   applied: { inquiries: number; sessions: number; sessionsCreated: number; replyStatuses: number };
   failed: {
@@ -118,6 +119,7 @@ function reviewNotes(report: TimelineSyncReport): string[] {
     notes.push(`${plural(skipped.signedWithoutSession, "signed contract")} noted for clients without a portal session yet`);
   }
   if (remaining.scansOverLimit) notes.push(`${plural(remaining.scansOverLimit, "older client thread")} not scanned this run`);
+  if (report.scheduleReviews?.length) notes.push(...report.scheduleReviews);
   return notes;
 }
 
@@ -138,7 +140,8 @@ export function buildSyncMessage(report: TimelineSyncReport): string {
       applied.replyStatuses ? plural(applied.replyStatuses, "reply status", "reply statuses") : "",
     ].filter(Boolean);
     lead = `Timeline synced — updated ${parts.join(", ")}.`;
-  } else if (problems.length) lead = "Timeline sync finished with no changes, but it was incomplete.";
+  } else if (report.scheduleReviews?.length) lead = "Timeline checked. Review the schedule before changing the booking.";
+  else if (problems.length) lead = "Timeline sync finished with no changes, but it was incomplete.";
   else lead = "Everything checked is already up to date.";
 
   const problemPart = problems.length && report.status !== "failed" ? ` Incomplete: ${problems.join("; ")}.` : "";

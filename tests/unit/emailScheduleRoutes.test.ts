@@ -68,3 +68,16 @@ it("uses the form submission day without a second model request", async () => {
   expect(response).toMatchObject({ date: "2026-07-02", source: "inquiry" });
   expect(state.calls).toBe(1);
 });
+
+it("preserves an open time through storage and displays the agreed day", async () => {
+  state.answer = { date_text: "tomorrow", date_message: 1 };
+  await sync(request());
+  expect(state.row).toMatchObject({ session_day: "2026-07-02", session_date: "2026-07-02" });
+});
+
+it("surfaces a different Gmail schedule for owner review", async () => {
+  state.row.session_date = "2026-07-04T23:00:00Z";
+  const response = await (await sync(request())).json();
+  expect(response.message).toMatch(/review.*Jul 2, 2026.*6:00 PM/i);
+  expect(state.row.session_date).toBe("2026-07-04T23:00:00Z");
+});

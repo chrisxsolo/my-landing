@@ -1,3 +1,4 @@
+import { portalScheduleFields } from "@/lib/portalSchedule";
 import { type SupabaseClient } from "@supabase/supabase-js";
 import {
   CLIENT_SESSION_TABLE,
@@ -51,7 +52,7 @@ export async function ensureAdminPortalSession(
 
   const { data: existingRows, error: existingError } = await supabase
     .from(CLIENT_SESSION_TABLE)
-    .select("id,client_email,session_type,session_date")
+    .select("id,client_email,session_type,session_date,session_day")
     .eq("client_email", normalizedEmail)
     .returns<MatchableClientSessionRow[]>();
 
@@ -82,7 +83,7 @@ export async function ensureAdminPortalSession(
       client_email: normalizedEmail,
       client_name: input.clientName?.trim() || null,
       session_type: input.sessionType?.trim() || null,
-      session_date: input.sessionDate || null,
+      ...portalScheduleFields(input.sessionDate || null),
       location: input.location?.trim() || null,
       invoice_status: input.invoiceStatus || null,
       contract_status: input.contractStatus || null,
@@ -122,7 +123,7 @@ export async function advancePortalSessionForDeposit(
   type DepositMatchRow = MatchableClientSessionRow & Pick<ClientSessionRow, "current_status">;
   const { data: rows, error } = await supabase
     .from(CLIENT_SESSION_TABLE)
-    .select("id,client_email,session_type,session_date,current_status")
+    .select("id,client_email,session_type,session_date,session_day,current_status")
     .ilike("client_email", escapeIlikePattern(email))
     .returns<DepositMatchRow[]>();
   if (error) throw error;
@@ -132,7 +133,7 @@ export async function advancePortalSessionForDeposit(
       client_email: email,
       client_name: input.clientName?.trim() || null,
       session_type: input.sessionType?.trim() || null,
-      session_date: input.sessionDate || null,
+      ...portalScheduleFields(input.sessionDate || null),
       location: input.location?.trim() || null,
       invoice_status: "paid",
       current_status: "booked",
@@ -154,7 +155,7 @@ export async function advancePortalSessionForDeposit(
   const next = resolveEffectiveSessionStatus(stored, true);
   const updates: Record<string, unknown> = { invoice_status: "paid" };
   if (next !== stored) updates.current_status = next;
-  if (input.sessionDate && !target.session_date) updates.session_date = input.sessionDate;
+  if (input.sessionDate && !target.session_date) Object.assign(updates, portalScheduleFields(input.sessionDate));
 
   const { error: updateError } = await supabase
     .from(CLIENT_SESSION_TABLE)
@@ -174,7 +175,7 @@ export async function syncAdminInquiryPortalSession(
 
   const { data: rows, error } = await supabase
     .from(CLIENT_SESSION_TABLE)
-    .select("id,client_email,session_type,session_date")
+    .select("id,client_email,session_type,session_date,session_day")
     .ilike("client_email", escapeIlikePattern(email))
     .returns<MatchableClientSessionRow[]>();
   if (error) throw error;

@@ -1,3 +1,4 @@
+import { portalScheduleFields } from "@/lib/portalSchedule";
 // ─────────────────────────────────────────────────────────────────────────────
 // Database writes for the timeline sync. Every write is checked: a change only
 // counts as applied when the database confirms a row was updated, and a failed
@@ -82,7 +83,7 @@ async function applyAgreedDate(supabase: SupabaseClient, planned: PlannedInquiry
   }
   const [only] = clientSessions;
   if (clientSessions.length === 1 && !only.session_date) {
-    if (!await updateById(supabase, CLIENT_SESSION_TABLE, only.id, { session_date: portalDate(date, stamps) })) failed++;
+    if (!await updateById(supabase, CLIENT_SESSION_TABLE, only.id, portalScheduleFields(portalDate(date, stamps)))) failed++;
   }
   return failed;
 }

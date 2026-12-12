@@ -9,7 +9,8 @@
 //     contract never marks anything paid or booked.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { findMatchingClientSession, normalizeClientSessionDate } from "@/lib/clientSessions";
+import { portalSchedule } from "@/lib/portalSchedule";
+import { findMatchingClientSession, formatSessionTime12h, normalizeClientSessionDate } from "@/lib/clientSessions";
 import { computeAdvancedStatus } from "@/lib/emailTimelineScan";
 import { INQUIRY_STATUS } from "@/lib/inquiryReconcile";
 import type { WindowEvidence } from "@/lib/timelineSync/evidence";
@@ -43,6 +44,7 @@ export type SyncSession = {
   client_name: string | null;
   session_type: string | null;
   session_date: string | null;
+  session_day?: string | null;
   invoice_status: string | null;
   contract_status: string | null;
   current_status: string;
@@ -73,9 +75,21 @@ export function planInquiryStamps(
     if (!inquiry.deposit_paid_at) stamps.deposit_paid_at = evidence.depositPaid;
     if (inquiry.booking_confirmed !== true) stamps.booking_confirmed = true;
   }
+  if (agreed?.sessionDate && inquiry.session_date && inquiry.session_date !== agreed.sessionDate) return stamps;
   if (agreed?.sessionTime && !inquiry.preferred_time) stamps.preferred_time = agreed.sessionTime;
   if (agreed?.sessionDate && !inquiry.session_date) stamps.session_date = agreed.sessionDate;
   return stamps;
+}
+
+export function scheduleReview(inquiry: SyncInquiry, agreed: AgreedSession | null) {
+  if (!agreed) return null;
+  const { session_date: date, preferred_time: time } = inquiry;
+  const moved = date && agreed.sessionDate && date !== agreed.sessionDate;
+  const changedTime = time && agreed.sessionTime && time !== agreed.sessionTime &&
+    time.toLowerCase().replace(/\s/g, "") !== formatSessionTime12h(agreed.sessionTime)?.toLowerCase().replace(/\s/g, "");
+  if (!moved && !changedTime) return null;
+  const suggestion = [agreed.sessionDate, formatSessionTime12h(agreed.sessionTime)].filter(Boolean).join(" ");
+  return `#${inquiry.id} saved ${date ?? "no date"} ${time ?? ""} → Gmail ${suggestion} PT`;
 }
 
 export type SessionPlan = { updates: Record<string, string>; parts: string[] };
@@ -128,7 +142,9 @@ export function planSessionUpdates(
 ): SessionPlan {
   const plan: SessionPlan = evidence ? planDocumentStatuses(session, evidence) : { updates: {}, parts: [] };
 
-  const shootDay = shootCalendarDay(session.session_date, inquiry);
+  const shootDay = session.session_day == null
+    ? shootCalendarDay(session.session_date, inquiry)
+    : normalizeClientSessionDate(portalSchedule(session));
   if (evidence) {
     const nextStatus = computeAdvancedStatus(session.current_status, {
       replySent: !!evidence.reply || !!inquiry?.reply_sent_at,

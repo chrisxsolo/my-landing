@@ -36,3 +36,13 @@ it("keeps the login during a normal edit and rejects a stale save", async () => 
   expect((await edit({ clientEmail: session.client_email })).status).toBe(409);
   expect(db.tables.client_sessions[0].client_email).toBe("changed@example.invalid");
 });
+
+it("saves Pacific evenings and date-only edits without moving the calendar or the delivery day", async () => {
+  expect((await edit({ sessionDate: "2027-02-13T16:00" })).status).toBe(200);
+  expect(db.tables.client_sessions[0]).toMatchObject({
+    session_date: "2027-02-14T00:00:00.000Z", session_day: "2027-02-13", estimated_delivery_date: "2027-02-27",
+  });
+  expect((await edit({ sessionDate: "2027-02-14" })).status).toBe(200);
+  expect(db.tables.client_sessions[0]).toMatchObject({ session_date: "2027-02-14", session_day: "2027-02-14" });
+  expect((await edit({ sessionDate: "2027-02-31" })).status).toBe(400);
+});

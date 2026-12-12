@@ -349,3 +349,13 @@ describe("POST /api/admin/sessions/sync-sent-invoices", () => {
     expect(body.message).toMatch(/2 reply statuses/);
   });
 });
+
+it.each([["2027-01-16", null], ["2027-01-23", "Afternoon"]])("reports schedule conflicts without mixing old and new times (%s)", async (date, time) => {
+  const mail: FakeMail = { id: "move", box: `thread:${CLIENT}`, from: OWNER, to: CLIENT,
+    subject: "Session", at: recent(2), body: "Confirmed for January 23, 2027 at 4 pm." };
+  state.aiText = JSON.stringify({ date_text: "January 23, 2027", date_message: 1, time_text: "4 pm", time_message: 1 });
+  const tables = { inquiries: [inquiryRow({ session_date: date, preferred_time: time })], client_sessions: [] };
+  const { body } = await runSync([mail], tables);
+  expect(tables.inquiries[0]).toMatchObject({ session_date: date, preferred_time: time });
+  expect(body.message).toMatch(/review.*#1.*2027-01-23.*4:00 PM/i);
+});

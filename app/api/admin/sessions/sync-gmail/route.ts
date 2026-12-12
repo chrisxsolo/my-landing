@@ -1,12 +1,13 @@
+import { portalSchedule, portalScheduleFields } from "@/lib/portalSchedule";
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
-import { CLIENT_SESSION_TABLE, type ClientSessionRow, toAdminClientSessionDTO } from "@/lib/clientSessions";
+import { formatClientSessionDateTime, normalizeClientSessionDate, CLIENT_SESSION_TABLE, type ClientSessionRow, toAdminClientSessionDTO } from "@/lib/clientSessions";
 import { excludePaymentReportNotices } from "@/lib/paymentReportNotice";
 import { toThreadEntries, type GmailFullMessage, type ThreadEntry } from "@/lib/emailTimelineScan";
-import { AGREED_SCHEDULE, readSchedule, renderEmails, scheduleMessages, SCHEDULE_FIELDS } from "@/lib/emailSchedule";
+import { declined, AGREED_SCHEDULE, readSchedule, renderEmails, scheduleMessages, SCHEDULE_FIELDS } from "@/lib/emailSchedule";
 import { cleanMeetingPoint } from "@/lib/emailThreadDetails";
 import { addCalendarDays } from "@/lib/invoices/deadlinePresets";
 
@@ -33,6 +34,7 @@ async function fetchEmails(email: string, token: string) {
 
 async function extractDetails(session: ClientSessionRow, entries: ThreadEntry[]) {
   const messages = scheduleMessages(entries);
+  if (declined(messages)) return { sessionDate: null, sessionTime: null, instant: null, location: null, meetingPoint: null };
   const res = await new Anthropic().messages.create({
     model: "claude-haiku-4-5", max_tokens: 400, temperature: 0,
     system: `Extract the current photography booking for this client. Ignore other bookings. ${AGREED_SCHEDULE}
@@ -54,8 +56,15 @@ ${renderEmails(entries, messages)}` }],
 function sessionUpdates(session: ClientSessionRow, extracted: Awaited<ReturnType<typeof extractDetails>>) {
   const updates: Record<string, string> = {};
   const filled: string[] = [];
+  const existing = portalSchedule(session);
+  const conflict = existing && extracted.sessionDate && (normalizeClientSessionDate(existing) !== extracted.sessionDate ||
+    (extracted.instant && (existing.length === 10 || Date.parse(existing) !== Date.parse(extracted.instant))));
+  if (conflict) {
+    const suggested = formatClientSessionDateTime(extracted.instant ?? extracted.sessionDate);
+    return { updates, filled, review: `Review the Gmail schedule of ${suggested} PT. The saved session was left unchanged.` };
+  }
   if (extracted.sessionDate && !session.session_date) {
-    updates.session_date = extracted.instant ?? extracted.sessionDate;
+    Object.assign(updates, portalScheduleFields(extracted.instant ?? extracted.sessionDate));
     filled.push(extracted.instant ? "date & time" : "date");
     if (!session.estimated_delivery_date) {
       updates.estimated_delivery_date = addCalendarDays(extracted.sessionDate, 14);
@@ -97,9 +106,9 @@ export async function POST(req: NextRequest) {
     console.error("[sync-gmail] Gmail lookup or extraction failed");
     return NextResponse.json({ error: "Could not read the complete conversation. Try syncing again." }, { status: 502 });
   }
-  const { updates, filled } = sessionUpdates(session, extracted);
+  const { updates, filled, review } = sessionUpdates(session, extracted);
   if (!filled.length) {
-    return NextResponse.json({ session: toAdminClientSessionDTO(session), extracted, message: "No new confirmed details to fill from Gmail." });
+    return NextResponse.json({ session: toAdminClientSessionDTO(session), extracted, message: review ?? "No new confirmed details to fill from Gmail." });
   }
   const { data: updated, error: updateErr } = await db.from(CLIENT_SESSION_TABLE)
     .update(updates).eq("id", id).select("*").single<ClientSessionRow>();

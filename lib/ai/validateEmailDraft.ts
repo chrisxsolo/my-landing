@@ -1,3 +1,5 @@
+import { checkQuestionsAnswered } from "./questionCoverage";
+import { grantsPaymentException } from "./replyConstraints";
 import { bookingClaimIssues } from "./bookingClaims";
 // ─────────────────────────────────────────────────────────────────────────────
 // Deterministic validation of a generated draft.
@@ -38,6 +40,7 @@ export type IssueType =
   | "unsupported_turnaround"
   | "fabricated_booking_state"
   | "fabricated_payment"
+  | "payment_exception"
   | "unanswered_question"
   | "truncated"
   | "too_long"
@@ -465,6 +468,14 @@ function checkFacts(draft: string, context: EmailContext): ValidationIssue[] {
   const perPerson = new Set(
     perHeadPlaybook ? [...draft.matchAll(PER_HEAD_FIGURE)].map((m) => Number(m[1].replace(/,/g, ""))) : [],
   );
+  if (context.constraints.paymentReview && grantsPaymentException(draft)) {
+    issues.push({ type: "payment_exception", category: "factual", severity: "high",
+      description: "Approve payment timing yourself before offering an exception or holding the date." });
+  }
+  if (context.constraints.keepQuote && extractPrices(draft).length) {
+    issues.push({ type: "pricing_mismatch", category: "factual", severity: "high",
+      description: "Check the earlier quote before stating a dollar amount." });
+  }
   for (const price of extractPrices(draft)) {
     if (isSupportedPrice(price, context, perPerson.has(price))) continue;
     issues.push({
@@ -503,43 +514,6 @@ function checkFacts(draft: string, context: EmailContext): ValidationIssue[] {
   issues.push(...bookingClaimIssues(draft, context.admin));
   return issues;
 }
-
-/** Flags a client question the draft never addresses. */
-function checkQuestionsAnswered(draft: string, context: EmailContext): ValidationIssue[] {
-  const draftWords = new Set(draft.toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/));
-  const stopWords = new Set([
-    "the","a","an","is","are","do","does","can","could","would","will","you",
-    "your","i","we","my","me","and","or","to","for","of","in","on","at","it",
-    "that","this","have","has","be","any","if","so","what","when","where","how",
-  ]);
-
-  const issues: ValidationIssue[] = [];
-  for (const question of context.thread.digest.openQuestions) {
-    const keywords = question
-      .toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/)
-      .filter((word) => word.length > 3 && !stopWords.has(word));
-    if (!keywords.length) continue;
-
-    // Prefix-matched, so an answer worded differently still counts: a draft
-    // that says "for prep, I'd go with soft colors" does answer "any tips for
-    // preparing?", and exact matching called it unanswered.
-    const draftList = [...draftWords];
-    const covered = keywords.filter((word) => {
-      if (draftWords.has(word)) return true;
-      const stem = word.slice(0, 4);
-      return draftList.some((candidate) => candidate.length > 3 && candidate.startsWith(stem));
-    }).length / keywords.length;
-    if (covered < 0.34) {
-      issues.push({
-        type: "unanswered_question", category: "style", severity: "medium",
-        description: "A question in this conversation looks unanswered.",
-        excerpt: question,
-      });
-    }
-  }
-  return issues;
-}
-
 
 // ── Writing quality ─────────────────────────────────────────────────────────
 // Deterministic, cheap, and honest about what it is: these flag prose Chris

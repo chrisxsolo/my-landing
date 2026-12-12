@@ -21,6 +21,7 @@ import { T, CONV, STATUS_META, Icon, ConvStyles } from "../ui";
 import { getReplyContext } from "./replyContext";
 import { readJsonSafe, stripQuotes, tryParseDate, type ReminderDraft } from "./helpers";
 import { buildInquiryReplySubject, type SubjectSource } from "@/lib/schoolDetection";
+import { portalScheduleFields } from "@/lib/portalSchedule";
 import { buildBookedAvailabilityNote } from "@/lib/clientSessions";
 import PipelineRail from "./PipelineRail";
 import ThreadColumn from "./ThreadColumn";
@@ -1001,7 +1002,7 @@ export default function ConversationPage() {
       });
       // Keep client_sessions in sync so the ICS calendar feed stays accurate
       const { error: sessionError } = await supabase.from("client_sessions")
-        .update({ session_date: dateStr })
+        .update(portalScheduleFields(dateStr))
         .eq("client_email", inquiry.email)
         .is("session_date", null);
       const updated = await loadAdminInquiry(inquiry.id);

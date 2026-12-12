@@ -1,3 +1,4 @@
+import { portalSchedule } from "@/lib/portalSchedule";
 import { NextRequest, NextResponse } from "next/server";
 import { getUserFromRequest } from "@/lib/auth/get-user";
 import { isAdminUser } from "@/lib/auth/is-admin";
@@ -23,6 +24,7 @@ type InquiryContactRow = {
 };
 
 type SessionContactRow = {
+  session_day: string | null;
   id: string;
   client_name: string | null;
   client_email: string | null;
@@ -56,7 +58,7 @@ export async function GET(req: NextRequest) {
         .returns<InquiryContactRow[]>(),
       supabase
         .from(CLIENT_SESSION_TABLE)
-        .select("id,client_name,client_email,session_type,session_date,location,created_at")
+        .select("id,client_name,client_email,session_type,session_date,session_day,location,created_at")
         .order("created_at", { ascending: false })
         .limit(200)
         .returns<SessionContactRow[]>(),
@@ -84,7 +86,7 @@ export async function GET(req: NextRequest) {
       name: row.client_name,
       email: row.client_email,
       session_type: row.session_type,
-      session_date: row.session_date,
+      session_date: portalSchedule(row),
       location: row.location,
       created_at: row.created_at,
     }));

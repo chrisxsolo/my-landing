@@ -24,10 +24,19 @@ export function newMailText(body: string) {
   return /^(?:>|on .{0,200} wrote:|--+ ?(?:forwarded|original) message|from: .+\nsent:)/i.test(text) ? "" : text;
 }
 
+const INDIRECT_REQUEST = /\b(?:please|(?:i|we)(?:['’]d like| (?:(?:also )?would like|(?:just )?want|need)) to|if (?:you|we) (?:can|could)) (?:also )?(?:confirm|update|change|correct|fix|resend|send|share|add|remove|check|move|reschedule|let me know|book)\b/i;
+
+function courtesy(text: string) {
+  const body = text.replace(/^(?:hi|hey|hello) chris[!,.\s]+/i, "").replace(/\s+/g, " ").trim();
+  const parts = body.split(/(?<=[.!])\s+/);
+  return parts.every(s => THANKS.test(s) ||
+    /^(?:sounds great|thanks for the reminder|thanks for confirming (?:that )?you received (?:the|my|our) (?:1st payment|first payment|deposit|retainer)|(?:i['’]m |we['’]re )?looking forward to it(?: as well| too)?|see you tomorrow|thank you, [\p{L}'’-]+)[.! ]*$/iu.test(s));
+}
+
 function questionsIn(text: string) {
   return text.split(/(?<=[.!?])\s+|\n/)
     .map(s => s.trim())
-    .filter(s => s.endsWith("?") && s.length > 1)
+    .filter(s => (s.endsWith("?") || INDIRECT_REQUEST.test(s)) && s.length > 1)
     .map(s => s.slice(0, 400));
 }
 
@@ -54,14 +63,14 @@ export function assessReply(messages: readonly ThreadMessage[]): ReplyBrief {
   });
   const questions = [...new Set(turn.flatMap(questionsIn))].slice(-MAX_QUESTIONS);
   if (questions.length) return { status: "reply", questions };
-  if (turn.every(t => THANKS.test(t) || RESOLVED.test(t) || !t.replace(WITHDRAW_PREVIOUS, "").trim())) {
+  if (turn.every(t => courtesy(t) || RESOLVED.test(t) || !t.replace(WITHDRAW_PREVIOUS, "").trim())) {
     const previous = thread[lastSend];
     if (previous && outgoingStatus(newMailText(previous.body)) === "follow_up") {
       return { status: "follow_up", questions };
     }
     return { status: "acknowledged", questions };
   }
-  if (PROMISE.test(text) && !REQUEST.test(text) && turn.slice(0, -1).every(t => THANKS.test(t))) {
+  if (PROMISE.test(text) && !REQUEST.test(text) && turn.slice(0, -1).every(t => courtesy(t))) {
     return { status: "waiting", questions };
   }
   return { status: "reply", questions };

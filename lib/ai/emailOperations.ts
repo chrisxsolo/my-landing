@@ -84,7 +84,9 @@ function finishDraft(
   stopReason: string | null,
 ): Pick<OperationResult, "draft" | "validation" | "pricing"> {
   const cleaned = stripParagraphPeriods(stripSignoff(cleanDraft(raw)));
-  const { draft, originalDraft, corrections } = enforceDraftPricing(cleaned, quoteInputOf(context));
+  const { draft, originalDraft, corrections } = context.constraints.keepQuote
+    ? { draft: cleaned, originalDraft: null, corrections: [] }
+    : enforceDraftPricing(cleaned, quoteInputOf(context));
   return {
     draft,
     validation: validateEmailDraft(draft, context, stopReason),

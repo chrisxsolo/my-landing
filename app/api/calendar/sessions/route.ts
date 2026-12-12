@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
-import { CLIENT_SESSION_TABLE, type ClientSessionRow } from "@/lib/clientSessions";
+import { portalSchedule } from "@/lib/portalSchedule";
+import { CLIENT_SESSION_TABLE, normalizeClientSessionDate, type ClientSessionRow } from "@/lib/clientSessions";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +83,7 @@ export async function GET(req: NextRequest) {
   const [portalRes, inquiryRes] = await Promise.all([
     supabase
       .from(CLIENT_SESSION_TABLE)
-      .select("id, client_name, client_email, session_type, session_date, location, meeting_point")
+      .select("id, client_name, client_email, session_type, session_date, session_day, location, meeting_point")
       .not("session_date", "is", null)
       .order("session_date", { ascending: true }),
     supabase
@@ -103,13 +104,14 @@ export async function GET(req: NextRequest) {
   const events: CalEvent[] = [];
 
   // Portal sessions (client_sessions table)
-  const portalRows = (portalRes.data ?? []) as Pick<ClientSessionRow, "id" | "client_name" | "client_email" | "session_type" | "session_date" | "location" | "meeting_point">[];
+  const portalRows = (portalRes.data ?? []) as Pick<ClientSessionRow, "id" | "client_name" | "client_email" | "session_type" | "session_date" | "session_day" | "location" | "meeting_point">[];
   for (const row of portalRows) {
     const summary = [row.session_type, row.client_name].filter(Boolean).join(" — ");
     events.push({
       uid: `soloxsnaps-session-${row.id}@soloxsnaps.com`,
       summary: summary || "Photography Session",
-      dateStr: row.session_date!,
+      // Unreviewed legacy calendar entries keep the day already published.
+      dateStr: row.session_day ? normalizeClientSessionDate(portalSchedule(row))! : row.session_date!.slice(0, 10),
       location: row.location ?? null,
       meetingPoint: row.meeting_point ?? null,
       preferredTime: null,
@@ -123,7 +125,7 @@ export async function GET(req: NextRequest) {
   // Key on client + date: two different clients booked on the same day must
   // BOTH appear, so date alone can never suppress an event.
   const portalKeys = new Set(
-    portalRows.map(r => `${(r.client_email ?? "").toLowerCase()}|${r.session_date!.slice(0, 10)}`),
+    events.map(r => `${(r.email ?? "").toLowerCase()}|${r.dateStr}`),
   );
   const inquiryRows = inquiryRes.data ?? [];
   for (const row of inquiryRows) {
