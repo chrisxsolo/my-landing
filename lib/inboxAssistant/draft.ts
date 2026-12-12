@@ -1,3 +1,4 @@
+import { handoffMode, safeReply } from "@/lib/crmOrchestration/policy";
 import { generateDraft } from "@/lib/ai/emailOperations";
 import { buildRawMessage } from "@/lib/gmailMime";
 import { replySubject } from "@/lib/inquiryFollowUp/draftWriter";
@@ -24,6 +25,8 @@ export async function prepareDraft(ctx: Context, inquiryId: number, create: Crea
     };
     const result = await generateDraft(input, budgetedCall(ctx, check));
     const body = checkedReply(result, input.latestClientMessage!);
+    if (["review", "prepare"].includes(handoffMode()) && !safeReply(body, input.latestClientMessage ?? ""))
+      throw new DraftHold("Check booking status before replying");
     if (body.includes(signature.text.trim())) throw new DraftHold("Review signature");
     const raw = buildRawMessage({
       from: ctx.mailbox, to: last.from, subject: replySubject(last.subject), body, signature,

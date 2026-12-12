@@ -1,4 +1,5 @@
 import { portalSchedule, portalScheduleFields } from "@/lib/portalSchedule";
+import { TABLE as APPROVALS } from "@/lib/bookingApprovals/model";
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { getValidTokens } from "@/lib/gmailTokens";
@@ -93,6 +94,11 @@ export async function POST(req: NextRequest) {
   const db = createSupabaseAdminClient();
   const { data: session, error } = await db.from(CLIENT_SESSION_TABLE).select("*").eq("id", id).single<ClientSessionRow>();
   if (error || !session) return NextResponse.json({ error: "Session not found" }, { status: 404 });
+  if (process.env.CRM_ORCHESTRATION_ENABLED === "true" && process.env.BOOKING_SHADOW !== "true") {
+    const managed = await db.from(APPROVALS).select("id,invoices!inner(client_session_id)").eq("invoices.client_session_id", id).limit(1);
+    if (managed.error || !managed.data || managed.data.length)
+      return NextResponse.json({ error: "Check Booking approvals before changing this session." }, { status: 409 });
+  }
 
   const tokens = await getValidTokens();
   if (!tokens) return NextResponse.json({ error: "Gmail not connected. Connect Gmail in Studio Dashboard first." }, { status: 400 });

@@ -35,3 +35,14 @@ it("rejects an idempotency key reused with different details", async () => {
   await expect(prepareCrmDrafts(client, "request", booking, "2027-04-25")).rejects.toMatchObject({ code: "crm_request_conflict" });
   expect(rpc).not.toHaveBeenCalled();
 });
+it("blocks new requests for managed bookings before drafting, preserving idempotent reads",async()=>{
+  vi.stubEnv("CRM_ORCHESTRATION_ENABLED","true");
+  const {client,rpc}=database();
+  const from = client.from;
+  const spy = vi.spyOn(client,"from").mockImplementationOnce(from)
+    .mockImplementationOnce(database({id:"managed"}).client.from);
+  try {
+    await expect(prepareCrmDrafts(client,"request",booking,"2027-04-25")).rejects.toMatchObject({code:"crm_managed_booking"});
+    expect(rpc).not.toHaveBeenCalled();
+  } finally { spy.mockRestore(); vi.unstubAllEnvs(); }
+});

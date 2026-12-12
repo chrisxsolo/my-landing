@@ -81,3 +81,16 @@ it("surfaces a different Gmail schedule for owner review", async () => {
   expect(response.message).toMatch(/review.*Jul 2, 2026.*6:00 PM/i);
   expect(state.row.session_date).toBe("2026-07-04T23:00:00Z");
 });
+
+it("keeps a managed session in booking approvals without reading mail or calling the model", async () => {
+  vi.stubEnv("CRM_ORCHESTRATION_ENABLED","true");
+  const lookup = vi.fn().mockResolvedValue({ data:[{id:"approval"}], error:null });
+  const spy = vi.spyOn(db,"from").mockReturnValueOnce(db).mockReturnValueOnce({ ...db, select: () => ({
+    eq: () => ({ limit:lookup }),
+  }) } as unknown as typeof db);
+  try {
+    expect((await sync(request())).status).toBe(409);
+    expect(lookup).toHaveBeenCalledWith(1);
+    expect(state.calls).toBe(0);
+  } finally { spy.mockRestore(); vi.unstubAllEnvs(); }
+});

@@ -192,3 +192,24 @@ it("holds legacy partial address matches when another booking exists",async()=>{
   rows.inquiries=[inquiry,{...inquiry,id:35,gmail_thread_ids:[]}]
   expect((await reconcile(ctx)).inquiryId).toBeNull()
 })
+
+it("requests the atomic handoff only for a verified latest live event", async () => {
+  const spy = vi.spyOn(db, "rpc");
+  try {
+    vi.stubEnv("CRM_ORCHESTRATION_ENABLED","true");
+    vi.stubEnv("INBOX_LIVE_APPROVED","true");
+    vi.stubEnv("BOOKING_APPROVALS","true");
+    vi.stubEnv("BOOKING_SHADOW","true");
+    await reconcile({ ...ctx, mode: "preview" });
+    expect(spy).not.toHaveBeenCalled();
+    await reconcile({ ...ctx, messageId: offer.id });
+    expect(spy.mock.calls[0][0]).toBe("inbox_apply_evidence");
+    await reconcile(ctx);
+    expect(spy.mock.calls[1][0]).toBe("crm_handoff");
+    expect(applied[1]).toMatchObject({ p_mode: "shadow", p_inquiry: 22 });
+    expect(JSON.stringify(applied[1])).not.toContain(reply.text);
+  } finally {
+    spy.mockRestore();
+    vi.unstubAllEnvs();
+  }
+});

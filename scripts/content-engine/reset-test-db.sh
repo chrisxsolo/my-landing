@@ -145,6 +145,7 @@ for f in $(printf '%s\n' supabase/migrations/*_verify.sql | sort); do
 done
 
 FILES+=(docs/galleries/verify.sql supabase/test/portal-ownership.sql supabase/test/critical-schema.sql supabase/test/availability-access.sql)
+FILES+=(supabase/test/crm-orchestration.sql)
 # One connection avoids hundreds of handshakes on every test-file reset.
 # Each migration retains its own transaction boundaries and error locations.
 if [[ -n "$PSQL_BIN" ]]; then

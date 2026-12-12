@@ -27,7 +27,7 @@ export function result<T>(data: T, error: { message: string; code: string } | nu
   return block("Could not confirm this operation. Reload the booking before trying again.");
 }
 
-export async function save(ctx: InvoiceRouteContext, person: Inquiry, current: Approval | null, f: Facts, actor: "sync" | "admin" = "admin") {
+async function preflight(ctx: InvoiceRouteContext, person: Inquiry, current: Approval | null, f: Facts, actor: "sync" | "admin" = "admin") {
   const mode = flags();
   if (!mode.enabled || mode.shadow || (actor === "sync" && !mode.auto)) block("Preparation is paused.");
   if (!mode.gallery && !current?.preparation_id) block("Gallery preparation is paused. Use the standalone editors or enable gallery drafts.");
@@ -41,10 +41,19 @@ export async function save(ctx: InvoiceRouteContext, person: Inquiry, current: A
   const payload = await review(ctx, person, f, current);
   if (current?.source?.quoted != null && current.source.quoted !== payload.total && (actor === "sync" || f.reason.length < 3))
     block("The quote differs from the rate card. Verify the amount and enter a reason.");
+  return { ...payload, actor };
+}
+
+export async function save(ctx: InvoiceRouteContext, person: Inquiry, current: Approval | null, f: Facts, actor: "sync" | "admin" = "admin") {
+  const payload = await preflight(ctx, person, current, f, actor);
+  return persist(ctx, person, current, payload);
+}
+
+async function persist(ctx: InvoiceRouteContext, person: Inquiry, current: Approval | null, payload: Awaited<ReturnType<typeof preflight>>) {
   const { data, error } = await ctx.db.rpc("save_booking_review", {
     p_inquiry: person.id,
     p_revision: current?.revision ?? 0,
-    p_payload: { ...payload, actor },
+    p_payload: payload,
   });
   return result(data, error) as Approval;
 }
@@ -66,7 +75,7 @@ async function record(db: SupabaseClient, person: Inquiry, current: Approval | n
   return result(data, error) ?? block(stale);
 }
 
-async function automatic(ctx: InvoiceRouteContext, person: Inquiry, row: Approval, source: Source) {
+export async function automaticPreflight(ctx: InvoiceRouteContext, person: Inquiry, row: Approval | null, source: Source) {
   const duplicates = checked(
     await ctx.db.from("inquiries").select("id").ilike("email", escapeIlikePattern(person.email)).neq("id", person.id).limit(1),
   );
@@ -84,7 +93,10 @@ async function automatic(ctx: InvoiceRouteContext, person: Inquiry, row: Approva
     !candidate.data.packageKey.includes(person.session_type.toLowerCase())
   )
     block("Service differs from the original request.");
-  return save(ctx, person, row, candidate.data, "sync");
+  if (source.status !== "agreed" || row?.facts || row?.preparation_id || row?.intent) block("Check existing documents and agreement.");
+  const payload = await preflight(ctx, person, row, candidate.data, "sync");
+  if (source.quoted != null && source.quoted !== payload.total) block("The quote differs from the rate card.");
+  return payload;
 }
 
 export async function sync(ctx: InvoiceRouteContext, person: Inquiry, current: Approval | null) {
@@ -118,7 +130,7 @@ export async function sync(ctx: InvoiceRouteContext, person: Inquiry, current: A
   const row = await record(ctx.db, person, current, source, reason, true);
   if (row.facts || row.intent || source.status !== "agreed" || !flags().auto) return row;
   try {
-    return await automatic(ctx, person, row, source);
+    return await persist(ctx, person, row, await automaticPreflight(ctx, person, row, source));
   } catch (err) {
     return record(
       ctx.db,

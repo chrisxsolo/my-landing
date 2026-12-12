@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { TABLE as APPROVALS } from "@/lib/bookingApprovals/model";
+import { LIVE_ORIGIN } from "@/lib/invoices/origin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadTemplate } from "@/lib/contracts/templates";
 import { loadContractSettings } from "@/lib/contracts/settings";
@@ -23,6 +25,11 @@ export async function prepareCrmDrafts(db: SupabaseClient, requestId: string, in
     if (previous.request_hash !== hash) throw new InvoiceError("crm_request_conflict", 409, SAVE_ERRORS.crm_request_conflict);
     if (!previous.invoice_id || !previous.contract_id) throw new InvoiceError("crm_records_removed", 409, SAVE_ERRORS.crm_records_removed);
     return { ...await savedDraftDetails(db, previous.invoice_id, previous.contract_id, today), reused: true };
+  }
+  if (process.env.CRM_ORCHESTRATION_ENABLED === "true" && process.env.BOOKING_SHADOW !== "true") {
+    const managed = checked(await db.from(APPROVALS).select("id").eq("inquiry_id", input.inquiry_id).maybeSingle());
+    if (managed) throw new InvoiceError("crm_managed_booking", 409,
+      "Review the managed booking at " + LIVE_ORIGIN + "/admin/booking-approvals?inquiry=" + input.inquiry_id);
   }
   const [inquiry, template, settings] = await Promise.all([loadBooking(db, input.inquiry_id), loadTemplate(db, input.template_id), loadContractSettings(db)]);
   if (inquiry.email.trim().toLowerCase() !== input.client_email || !inquiry.name?.trim())

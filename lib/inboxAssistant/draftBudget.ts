@@ -34,7 +34,7 @@ export function aiApproved() {
 
 // A deliberately high estimate: one input token per UTF-8 byte, with room
 // for framing, at the most expensive input tier, plus the full output cap.
-function reservation(req: EmailCallRequest, model: string) {
+export function reservation(req: EmailCallRequest, model: string) {
   const rate = EMAIL_MODEL_RATES[model];
   const bytes = Buffer.byteLength(JSON.stringify(req), "utf8") + 1024;
   if (!Object.hasOwn(EMAIL_MODEL_RATES, model) || bytes > 90_000) throw new DraftHold(ACCOUNTING);

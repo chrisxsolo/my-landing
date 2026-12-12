@@ -8,7 +8,7 @@ import type { Inquiry, Source } from "./model";
 import { block } from "./pricing";
 
 const root = "https://gmail.googleapis.com/gmail/v1/users/me/";
-type Raw = Parameters<typeof toLabelledMessage>[0];
+export type Raw = Parameters<typeof toLabelledMessage>[0];
 type Part = NonNullable<Raw["payload"]> & { filename?: string; parts?: Part[] };
 function clean(part: Part): Part {
   if (part.filename || part.mimeType?.startsWith("message/")) return {};
@@ -71,17 +71,30 @@ export async function scan(person: Inquiry, previous?: Source | null, sent?: str
     );
     if (delta?.historyId && !delta.history?.length && !delta.nextPageToken) return { ...previous, cursor: delta.historyId };
   }
+  return scanMailbox(person, account, async <T>(path: string) => {
+    const value = await read<T>(tokens, path.slice(1));
+    if (!value) block("Gmail response missing.");
+    return value;
+  }, sent, previous);
+}
+
+// An inbox scan always revalidates full headers. Only manual sync may reuse a prior hash.
+export async function scanMailbox(person: Inquiry, account: string, reader: <T>(path: string) => Promise<T>,
+  sent?: string | null, previous?: Source | null, verify?: (messages: Raw[]) => void): Promise<Source> {
+  const email = z.email().parse(person.email.trim().toLowerCase());
+  if (email === account) block("Use the isolated practice workflow for the studio inbox.");
   // Capture before search so mail arriving during a rescan cannot fall through the cursor.
-  const profile = await read<{ historyId: string; emailAddress: string }>(tokens, "profile");
+  const profile = await reader<{ historyId: string; emailAddress: string }>("/profile");
   if (!profile?.historyId || profile.emailAddress.toLowerCase() !== account) block("Verify the connected Gmail account.");
   const q = bookingQuery(email, { after: person.created_at, before: null });
-  const list = await read<{ messages?: { id: string }[]; nextPageToken?: string }>(tokens, "messages?maxResults=25&q=" + encodeURIComponent(q));
+  const list = await reader<{ messages?: { id: string }[]; nextPageToken?: string }>("/messages?maxResults=25&q=" + encodeURIComponent(q));
   const ids = [...new Set(list?.messages?.map((m) => m.id) ?? [])].filter((id) => id !== sent).sort();
   const hash = createHash("sha256")
     .update(JSON.stringify([email, account, ids, Boolean(list?.nextPageToken)]))
     .digest("hex");
   if (previous?.hash === hash) return { ...previous, cursor: profile.historyId };
-  const raw = await Promise.all(ids.map((id) => read<Raw>(tokens, "messages/" + encodeURIComponent(id) + "?format=full")));
+  const raw = await Promise.all(ids.map((id) => reader<Raw>("/messages/" + encodeURIComponent(id) + "?format=full")));
+  verify?.(raw);
   const messages = orderMessages(raw.flatMap((m, i) => (m && m.id === ids[i] ? label(m, email, account) : block("Gmail message mismatch."))));
   const result = assess(messages);
   const coverage = list?.nextPageToken ? { status: "review" as const, reason: "Long conversation. Verify all terms in Gmail." } : {};

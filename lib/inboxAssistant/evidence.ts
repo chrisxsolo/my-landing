@@ -1,3 +1,4 @@
+import { handoffMode } from "@/lib/crmOrchestration/policy";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
 import { escapeIlikePattern } from "@/lib/clientSessions";
@@ -93,9 +94,11 @@ function updates(row: Inquiry, messages: Mail[], documents: Documents) {
   };
 }
 
-async function apply(db: SupabaseClient, ctx: Context, row: Inquiry, changes: ReturnType<typeof updates>) {
+async function apply(db: SupabaseClient, ctx: Context, row: Inquiry, changes: ReturnType<typeof updates>, latest: boolean) {
   await ctx.guard();
-  const { data, error } = await db.rpc("inbox_apply_evidence", {
+  const mode = latest ? handoffMode() : "off";
+  const { data, error } = await db.rpc(mode === "off" ? "inbox_apply_evidence" : "crm_handoff", {
+    ...(mode !== "off" && { p_mode: mode }),
     p_job: ctx.jobId, p_lease: ctx.lease, p_inquiry: row.id, p_expected: row,
     p_patch: changes.patch, p_refs: changes.refs,
   });
@@ -115,10 +118,11 @@ export async function reconcile(ctx: Context): Promise<Decision> {
   if (!row) return { inquiryId: null, canDraft: false, reason };
   const documents = await loadEvidenceDocuments(db, row.id, client(current));
   const changes = updates(row, messages, documents);
-  if (ctx.mode === "live" && !(await apply(db, ctx, row, changes))) {
+  const newer = row.last_message_at && Date.parse(row.last_message_at) > Date.parse(current.at);
+  const latest = !newer && messages.at(-1) === current && messages.at(-2)?.at !== current.at;
+  if (ctx.mode === "live" && !(await apply(db, ctx, row, changes, latest))) {
     return { inquiryId: row.id, canDraft: false, reason: "The booking changed. Check it before retrying." };
   }
-  const newer = row.last_message_at && Date.parse(row.last_message_at) > Date.parse(current.at);
   return {
     inquiryId: row.id, reason: changes.reason,
     canDraft: !current.sent && messages.at(-1) === current && changes.needsReply && !changes.reason && !newer,
