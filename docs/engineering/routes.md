@@ -93,7 +93,7 @@ The last column is a review guide inferred at file level. See adminBoundaries.te
 | `/api/admin/location-library` | GET L15, POST L25 | requireAdmin |
 | `/api/admin/location-library/sync` | POST L18 | requireAdmin |
 | `/api/admin/location-spots` | POST L18, PATCH L43, DELETE L78 | requireAdmin |
-| `/api/admin/login` | GET L25, POST L31, DELETE L62 | Login, session probe, logout |
+| `/api/admin/login` | GET L27, POST L33, DELETE L68 | Login, session probe, logout |
 | `/api/admin/manual-payments` | GET L140, POST L168 | requireAdmin |
 | `/api/admin/nav-config` | GET L20, PUT L41 | requireAdmin |
 | `/api/admin/page-photos` | GET L39, POST L54, PATCH L84, PUT L106 | requireAdmin |
@@ -139,7 +139,7 @@ The last column is a review guide inferred at file level. See adminBoundaries.te
 | `/api/admin/session-content/sessions/[id]` | GET L16, PATCH L66 | requireAdmin |
 | `/api/admin/session-content/sessions` | GET L13, POST L32 | requireAdmin |
 | `/api/admin/session-content/takedown` | POST L11 | requireAdmin |
-| `/api/admin/sessions` | GET L138, POST L161, PATCH L194, DELETE L277 | requireAdmin |
+| `/api/admin/sessions` | GET L138, POST L161, PATCH L194, DELETE L289 | requireAdmin |
 | `/api/admin/sessions/sync-gmail` | POST L147 | requireAdmin |
 | `/api/admin/sessions/sync-sent-invoices` | POST L25 | requireAdmin |
 | `/api/admin/site-settings` | GET L25, PUT L45, DELETE L77 | requireAdmin |
