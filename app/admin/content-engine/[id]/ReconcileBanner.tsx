@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // §9.4 banner: items stuck publishing past the lease, failed items whose
 // target detectably exists (Link to existing — auto for hash/constraint
 // proofs, confirm for slug matches), and the orphaned-derivative count.
@@ -50,7 +51,7 @@ export default function ReconcileBanner({ sessionId, onChanged }: Props) {
       {report.stuckPublishing.map((s) => (
         <p key={s.itemId} style={{ fontSize: 13, display: "flex", gap: 8, alignItems: "center" }}>
           {CONTENT_TYPE_LABELS[s.contentType] ?? s.contentType} stuck publishing since{" "}
-          {new Date(s.publishingStartedAt).toLocaleTimeString()}.
+          {new Date(s.publishingStartedAt).toLocaleTimeString("en-US", { timeZone: PT })}.
           <button style={btn(false, true)} onClick={() => void act({ action: "mark_failed", itemId: s.itemId })}>
             Mark failed
           </button>

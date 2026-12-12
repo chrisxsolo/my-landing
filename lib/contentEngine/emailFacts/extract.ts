@@ -1,3 +1,4 @@
+import { pacificDay } from "@/lib/pacific";
 // AI extraction of session facts from a client's email conversation.
 //
 // The model's job is to read a numbered, chronological transcript and report
@@ -125,7 +126,7 @@ function renderMessage(message: NumberedMessage): string {
   const direction = message.direction === "photographer" ? "PHOTOGRAPHER → CLIENT" : "CLIENT → PHOTOGRAPHER";
   const subject = message.subject ? ` | Subject: ${message.subject}` : "";
   const body = message.body.slice(0, MAX_BODY_CHARS);
-  return `--- Message ${message.index} | ${direction} | ${message.at.slice(0, 10)}${subject} ---\n${body}`;
+  return `--- Message ${message.index} | ${direction} | ${pacificDay(message.at)}${subject} ---\n${body}`;
 }
 
 export interface ExtractArgs {

@@ -72,7 +72,7 @@ export function ArticleFields({ form, source, change }: Fields) {
           setManual(!!slug); change({ slug });
         }}
         onBlur={() => { if (!manual && !form.slug) change({ slug: slugify(form.title) }); }} /></label>
-      {!(source && "revision" in source) && <label>Publication date (local time)
+      {!(source && "revision" in source) && <label>Publication date (Pacific time)
         <input className={field} type="datetime-local" style={inputStyle} value={form.published_at}
           onChange={event => change({ published_at: event.target.value })} /></label>}
     </div>

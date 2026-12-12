@@ -24,7 +24,7 @@ function formatDate(value: string | null) {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(`${value}T12:00:00`));
+  }).format(new Date(`${value}T12:00:00Z`));
 }
 
 type DetailTile = {

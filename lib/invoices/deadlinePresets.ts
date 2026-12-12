@@ -1,3 +1,4 @@
+import { PT } from "@/lib/pacific";
 // Quick deadlines for due dates and Sign by: "in N days" is N calendar days
 // after today on the studio's own calendar. The date is worked out once,
 // when it is picked, and stored as a plain YYYY-MM-DD like any other date,
@@ -48,6 +49,6 @@ export function parseCustomDays(text: string): number | null {
 export function formatDeadlineDate(date: string, today: string): string {
   const [year, month, day] = date.split("-").map(Number);
   const sameYear = date.slice(0, 4) === today.slice(0, 4);
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) })
-    .format(new Date(Date.UTC(year, month - 1, day)));
+  return new Intl.DateTimeFormat("en-US", { timeZone: PT, weekday: "short", month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) })
+    .format(new Date(Date.UTC(year, month - 1, day, 12)));
 }

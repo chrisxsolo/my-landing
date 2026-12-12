@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { estimateUsageCostUsd, type TokenUsage } from "./modelPricing";
+import { businessDate, pacificParts, pacificMidnight } from "@/lib/pacific";
 import type { EnvLike } from "./emailModel";
 
 export const AI_USAGE_TABLE = "ai_email_usage";
@@ -169,9 +170,14 @@ export function summarizeUsage(rows: UsageRecord[], month: string): UsageSummary
 
 /** First day of the current month as "YYYY-MM-01", for the spend query. */
 export function currentMonthStart(now: Date = new Date()): string {
-  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-01`;
+  return currentMonthLabel(now) + "-01";
 }
 
 export function currentMonthLabel(now: Date = new Date()): string {
-  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  return businessDate(now).slice(0, 7);
+}
+
+export function currentMonthInstant(now: Date): string {
+  const { year, month } = pacificParts(now);
+  return pacificMidnight(year, month).toISOString();
 }

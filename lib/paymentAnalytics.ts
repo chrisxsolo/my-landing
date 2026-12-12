@@ -1,3 +1,5 @@
+import { dateForDisplay, pacificMidnight, pacificParts, PT } from "./pacific.ts";
+
 export type RevenuePeriod = "all" | "thisMonth" | "lastMonth" | "thisYear";
 
 export type PaymentPeriod = {
@@ -18,8 +20,7 @@ export type PaymentPeriodRow = {
 
 function parsePaymentDate(value: string | null | undefined): Date | null {
   if (!value) return null;
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  const parsed = new Date(dateOnly ? `${value}T12:00:00` : value);
+  const parsed = dateForDisplay(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
@@ -31,25 +32,26 @@ function parsePaymentCents(amount: string | null | undefined): number {
 }
 
 export function buildMonthPeriod(year: number, month: number): PaymentPeriod {
-  const start = new Date(year, month, 1);
-  const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
+  const start = pacificMidnight(year, month);
+  const end = new Date(pacificMidnight(year, month + 1).getTime() - 1);
 
   return {
     start,
     end,
-    label: start.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+    label: start.toLocaleDateString("en-US", { timeZone: PT, month: "long", year: "numeric" }),
   };
 }
 
 export function buildRelativePeriod(period: RevenuePeriod, now = new Date()): PaymentPeriod {
   if (period === "all") return { start: null, end: null, label: "All Time" };
-  if (period === "thisMonth") return buildMonthPeriod(now.getFullYear(), now.getMonth());
-  if (period === "lastMonth") return buildMonthPeriod(now.getFullYear(), now.getMonth() - 1);
+  const { year, month } = pacificParts(now);
+  if (period === "thisMonth") return buildMonthPeriod(year, month);
+  if (period === "lastMonth") return buildMonthPeriod(year, month - 1);
 
   return {
-    start: new Date(now.getFullYear(), 0, 1),
-    end: new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999),
-    label: `${now.getFullYear()}`,
+    start: pacificMidnight(year, 0),
+    end: new Date(pacificMidnight(year + 1, 0).getTime() - 1),
+    label: `${year}`,
   };
 }
 

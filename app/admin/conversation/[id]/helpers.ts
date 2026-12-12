@@ -1,3 +1,4 @@
+import { businessDate, pacificParts, PT } from "@/lib/pacific";
 // Formatting + parsing helpers for the conversation workspace. No React —
 // shared by the page and its panel components.
 
@@ -28,11 +29,11 @@ export function fmt12h(t: string | null): string {
 export function fmtDate(ts: number) {
   const d = new Date(ts);
   const now = new Date();
-  const isToday = d.toDateString() === now.toDateString();
-  const isThisYear = d.getFullYear() === now.getFullYear();
-  if (isToday) return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  if (isThisYear) return d.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const isToday = businessDate(d) === businessDate(now);
+  const isThisYear = pacificParts(d).year === pacificParts(now).year;
+  if (isToday) return d.toLocaleTimeString("en-US", { timeZone: PT, hour: "numeric", minute: "2-digit" });
+  if (isThisYear) return d.toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric" });
 }
 
 // Strip Gmail quote blocks (lines starting with >) for cleaner display
@@ -49,7 +50,7 @@ export function stripQuotes(text: string): string {
 // Requires a recognizable month name — rejects vague strings like "Flexible".
 export function tryParseDate(str: string): string | null {
   if (!str) return null;
-  const year = new Date().getFullYear();
+  const year = pacificParts().year;
 
   // Try each comma/semicolon/or/and-separated segment — take the first that parses
   for (const seg of str.split(/[,;]|\bor\b|\band\b/i).map(s => s.trim()).filter(Boolean)) {
@@ -58,7 +59,7 @@ export function tryParseDate(str: string): string | null {
     if (num) {
       const [, m, d, y] = num;
       const fullYear = y.length === 2 ? 2000 + parseInt(y) : parseInt(y);
-      const date = new Date(fullYear, parseInt(m) - 1, parseInt(d));
+      const date = new Date(Date.UTC(fullYear, parseInt(m) - 1, parseInt(d)));
       if (!isNaN(date.getTime())) return date.toISOString().split("T")[0];
     }
 
@@ -73,7 +74,7 @@ export function tryParseDate(str: string): string | null {
       const alreadyHasYear = /\b(20\d{2})\b/.test(cleaned);
       const attempts = alreadyHasYear ? [cleaned] : [`${cleaned} ${year}`, `${cleaned} ${year + 1}`];
       for (const attempt of attempts) {
-        const d = new Date(attempt);
+        const d = new Date(attempt + " UTC");
         if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
       }
     }
@@ -84,8 +85,7 @@ export function tryParseDate(str: string): string | null {
 /** Whole days from today until a YYYY-MM-DD date. 0 = today, negative = past. */
 export function daysUntil(dateStr: string): number {
   const target = new Date(dateStr + "T12:00:00");
-  const now = new Date();
-  now.setHours(12, 0, 0, 0);
+  const now = new Date(businessDate() + "T12:00:00");
   return Math.round((target.getTime() - now.getTime()) / 86_400_000);
 }
 

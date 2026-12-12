@@ -82,7 +82,7 @@ function Overview({data,submit,busy}: {data:Operations;submit:Submit;busy:boolea
       {queue && <p>Worker check · {when(queue.control.heartbeat)} · Last success · {when(queue.control.last_success)}</p>}
       {!!stats?.extractHeld && <p role="alert">Extraction usage is unresolved. Check provider records before resuming.</p>}
       <p>Inbox {email.mode} · {when(email.sync)} · Checks are overdue after 30 minutes.</p>
-      <p>{email.spend == null ? "Usage unavailable" : "Estimated email usage and reservations · $"+email.spend.toFixed(2)+" of $"+email.budget.toFixed(2)+" · "+email.month+" UTC"}</p>
+      <p>{email.spend == null ? "Usage unavailable" : "Estimated email usage and reservations · $"+email.spend.toFixed(2)+" of $"+email.budget.toFixed(2)+" · "+email.month+" PT"}</p>
     </div>
     {data.mode==="off" && <p>Booking automation is off. You can still use manual booking approvals and inbox controls.</p>}
     {health==="Not configured" && <p>Check the inbox connection and server settings before enabling automation.</p>}
@@ -109,7 +109,7 @@ function Roles({queue,submit,busy,email}:Controls & {email:Operations["email"]})
     <p className="my-3">Last seven days · {stats ? stats.recent+" runs · "+stats.recentFailed+" failed · "+stats.unchanged+" unchanged" : "No data"}</p>
     {stats && <Results stats={stats}/>}
     {stats?.median != null && stats.p95 != null && <p className={muted}>Latest attempt duration · median {stats.median.toFixed(1)}s · 95th percentile {stats.p95.toFixed(1)}s</p>}
-    {stats && <p className={muted}>Review-only extraction · {stats.extractCalls} calls or holds · {email.extractionDaily ? "$"+stats.extractSpend.toFixed(3)+" of $"+email.extractionDaily+" today (UTC)" : "Off"}</p>}
+    {stats && <p className={muted}>Review-only extraction · {stats.extractCalls} calls or holds · {email.extractionDaily ? "$"+stats.extractSpend.toFixed(3)+" of $"+email.extractionDaily+" today (PT)" : "Off"}</p>}
     {roles.map(({id,action,version,depends,model})=>{
       const disabled = control.disabled.includes(id);
       const runs = !stats ? null : id==="email" ? stats.replies : id==="orchestrator" ? stats.recent : id==="booking" ? stats.evaluated : stats.prepared;
@@ -142,8 +142,8 @@ function Filters({filter}:{filter:(query:string)=>void}) {
     </select></label>
     <label>Inquiry<input type="number" name="inquiry" min="1" placeholder="ID"/></label>
     <label>Trigger<select name="origin"><option value="">All</option><option value="inbox">Inbox</option><option value="shadow">Manual shadow</option></select></label>
-    <label>From (UTC)<input name="from" type="date"/></label>
-    <label>To (UTC)<input name="to" type="date"/></label>
+    <label>From (PT)<input name="from" type="date"/></label>
+    <label>To (PT)<input name="to" type="date"/></label>
   </form>;
 }
 

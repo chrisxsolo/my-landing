@@ -1,3 +1,4 @@
+import { PT } from "@/lib/pacific";
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import layout from "./dashboard.module.css";
@@ -26,7 +27,7 @@ export function GalleryDashboardCard({ gallery, checkedAt, checked, disabled, on
         <h2>{gallery.title}</h2>
         <p className={`${s.muted} ${s.small}`}>
           {gallery.client_name || "Standalone gallery"}
-          {gallery.session_date && ` · ${new Date(`${gallery.session_date}T12:00:00`).toLocaleDateString()}`}
+          {gallery.session_date && ` · ${new Date(`${gallery.session_date}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: PT })}`}
         </p>
         <p className={`${s.muted} ${s.small}`} style={{ marginTop: 8 }}>
           {gallery.photo_count ?? 0} photographs · {bytesLabel(gallery.storage_bytes ?? 0)}

@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // The durable change history (photo_change_log): who changed which field,
 // from what to what, newest first. Restore puts a field back to its old
 // value through the normal apply path, so it is itself a new "manual" entry
@@ -24,7 +25,7 @@ const TOUCH = { minHeight: 44, padding: "8px 14px", fontSize: 13 } as const;
 
 function when(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { timeZone: PT, dateStyle: "medium", timeStyle: "short" });
 }
 
 /** A logged value as a person reads it; link lists show their count. */

@@ -1,3 +1,4 @@
+import { AI_PAUSED } from "@/lib/ai/siteBudget";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { DEFAULT_MONTHLY_BUDGET_USD, DEFAULT_WARNING_PERCENT, estimateRecordCostUsd, resolveBudgetConfig } from "@/lib/ai/aiUsage";
 import { EMAIL_MODEL_RATES } from "@/lib/ai/modelPricing";
@@ -94,6 +95,10 @@ export function budgetedCall(ctx: Context, check: () => Promise<void>): EmailMod
       // SDK retries would be invisible to the reservation ledger.
       result = await createEmailModelCaller(key, config, "automatic")(request);
     } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 403 && error.message.includes(AI_PAUSED)) {
+        await release(ctx);
+        throw new DraftHold(AI_PAUSED);
+      }
       if (error instanceof Error && "status" in error && error.status === 429) {
         await release(ctx);
         throw new Error("Model rate limited");

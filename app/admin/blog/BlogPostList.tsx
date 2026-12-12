@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 import { memo, useMemo, useState } from "react";
 import { resolvePostCategories } from "@/lib/blog/postCategories";
 import { GRAD_LOCATION_OPTIONS, GRAD_SCHOOL_OPTIONS } from "@/lib/portfolioSeoDescription";
@@ -30,7 +31,7 @@ type Criteria = typeof initial;
 const status = (post: BlogPost) => post.is_unpublished ? "Unpublished" :
   new Date(post.published_at).getTime() > Date.now() ? "Future dated" : "Published";
 const updated = (post: BlogPost) => post.content_modified_at || post.updated_at;
-const dateText = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const dateText = (date: string) => new Date(date).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric" });
 
 function indexPost(p: BlogPost) {
   const labels = resolvePostCategories(p, null).map(c => c.label);

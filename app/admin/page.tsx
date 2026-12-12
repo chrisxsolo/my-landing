@@ -1,4 +1,6 @@
 "use client";
+import { parsePortalSchedule } from "@/lib/portalSchedule";
+import { businessDate, pacificMidnight, PT, dateForDisplay } from "@/lib/pacific";
 import type { InboxThread } from "@/app/api/gmail/inbox/route";
 import { AssistantPanel, GmailLink, InboxReplyAction, unreadByInquiry, useInboxAssistant } from "./InboxAssistant";
 import { EditorActivity } from "./EditorActivity";
@@ -1062,10 +1064,10 @@ function AdminDashboard() {
   }
   async function rescheduleSession(id:number,datetimeLocal:string){
     // datetimeLocal is "YYYY-MM-DDTHH:mm" from datetime-local input
-    const date=new Date(datetimeLocal);
-    if(isNaN(date.getTime())){showToast("Invalid date",false);return;}
+    const date=new Date(parsePortalSchedule(datetimeLocal) ?? NaN);
+    if(isNaN(date.getTime())){showToast("Choose an unambiguous Pacific date and time",false);return;}
     const sessionDate=`${datetimeLocal.slice(0,10)}`;
-    const preferredTime=new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit"}).format(date);
+    const preferredTime=new Intl.DateTimeFormat("en-US",{timeZone: PT, hour:"numeric",minute:"2-digit"}).format(date);
     try{
       const updated=await updateAdminInquiry(id,{session_date:sessionDate,preferred_time:preferredTime});
       setInquiries(p=>p.map(x=>x.id===id?updated:x));
@@ -1856,9 +1858,9 @@ function AdminDashboard() {
 
         {/* ── HOME ── */}
         {tab==="home"&&(()=>{
-          const today=new Date();today.setHours(0,0,0,0);
+          const today=new Date(businessDate() + "T00:00:00");
           const now=new Date();
-          const monthStart=new Date(now.getFullYear(),now.getMonth(),1);
+          const monthStart=pacificMidnight(today.getFullYear(),today.getMonth());
 
           // Upcoming confirmed sessions
           const upcoming=inquiries
@@ -1907,7 +1909,7 @@ function AdminDashboard() {
                 <div>
                   <h1 className="text-[clamp(2rem,4vw,3.4rem)] leading-none" style={{color:T.ink,fontFamily:T.display}}>Studio dashboard</h1>
                   <p className="text-sm mt-2 font-medium" style={{color:T.inkSoft}}>
-                    {now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}
+                    {now.toLocaleDateString("en-US",{ timeZone: PT,weekday:"long",month:"long",day:"numeric"})}
                     <span style={{color:T.inkFaint}}> · </span>
                     {pendingInquiries>0?(
                       <button onClick={()=>setTab("inquiries")} className="font-bold hover:underline" style={{color:T.amber}}>
@@ -3078,7 +3080,7 @@ function AdminDashboard() {
                           {r.email&&<span style={{color:T.inkFaint}}>{r.email}</span>}
                           {r.amount&&<span className="font-bold" style={{color:T.green}}>{r.amount}</span>}
                           {r.method&&<span style={{color:T.inkFaint}}>via {r.method}</span>}
-                          {r.paidAt&&<span style={{color:T.inkFaint}}>{new Date(r.paidAt).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</span>}
+                          {r.paidAt&&<span style={{color:T.inkFaint}}>{dateForDisplay(r.paidAt).toLocaleDateString("en-US",{ timeZone: PT,month:"short",day:"numeric",year:"numeric"})}</span>}
                           {r.paymentType&&r.paymentType!=="deposit_1"&&<span className="font-semibold capitalize" style={{color:T.amber}}>{r.paymentType.replace("_"," ")}</span>}
                           {r.orphan&&<span className="font-bold" style={{color:T.red}}>no inquiry</span>}
                         </div>
@@ -3100,7 +3102,7 @@ function AdminDashboard() {
                 const needsReply=inquiryNeedsReply;
                 const unread=unreadByInquiry(inquiries,inboxThreads);
                 const hasUnread=(i:Inquiry)=>unread.has(i.id);
-                const todayMs=new Date().setHours(0,0,0,0);
+                const todayMs=new Date(businessDate() + "T00:00:00").getTime();
                 const filteredInquiries=inquiries.filter(i=>{
                   if(inquiryFilter==="all")return true;
                   if(inquiryFilter==="needs_reply")return needsReply(i);
@@ -3182,7 +3184,7 @@ function AdminDashboard() {
                             )}
                             <p className="text-sm font-black" style={{color:T.ink}}>{inq.name}</p>
                             <p className="text-xs" style={{color:T.inkFaint}}>
-                              {new Date(inq.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+                              {new Date(inq.created_at).toLocaleString("en-US",{ timeZone: PT,month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
                             </p>
                           </div>
                           {/* Contact + session info — links stop propagation so they don't toggle the card */}
@@ -3230,19 +3232,19 @@ function AdminDashboard() {
                               {inq.invoice_sent_at&&(
                                 <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full"
                                       style={{background:T.blueBg,color:T.blue}}>
-                                  📄 Invoice {new Date(inq.invoice_sent_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}
+                                  📄 Invoice {new Date(inq.invoice_sent_at).toLocaleDateString("en-US",{ timeZone: PT,month:"short",day:"numeric"})}
                                 </span>
                               )}
                               {inq.contract_sent_at&&(
                                 <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full"
                                       style={{background:T.violetBg,color:T.violet}}>
-                                  📝 Contract {new Date(inq.contract_sent_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}
+                                  📝 Contract {new Date(inq.contract_sent_at).toLocaleDateString("en-US",{ timeZone: PT,month:"short",day:"numeric"})}
                                 </span>
                               )}
                               {inq.deposit_paid_at&&(
                                 <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1"
                                       style={{background:T.greenBg,color:T.green}}>
-                                  💳 Paid {new Date(inq.deposit_paid_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}
+                                  💳 Paid {new Date(inq.deposit_paid_at).toLocaleDateString("en-US",{ timeZone: PT,month:"short",day:"numeric"})}
                                   {inq.confirmation_sent_at?(
                                     <span style={{color:T.green}}>· ✉ Confirmed</span>
                                   ):(
@@ -3253,7 +3255,7 @@ function AdminDashboard() {
                               {inq.gallery_delivered_at&&(
                                 <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full"
                                       style={{background:T.amberBg,color:T.amber}}>
-                                  🖼 Gallery {new Date(inq.gallery_delivered_at).toLocaleDateString("en-US",{month:"short",day:"numeric"})}
+                                  🖼 Gallery {new Date(inq.gallery_delivered_at).toLocaleDateString("en-US",{ timeZone: PT,month:"short",day:"numeric"})}
                                 </span>
                               )}
                               {inq.deposit_paid_at&&finalPaymentIds.has(inq.id)&&(
@@ -3665,7 +3667,7 @@ function AdminDashboard() {
             if(!clientMap.has(key))clientMap.set(key,{name:inq.name,email:inq.email,phone:inq.phone,sessions:[]});
             clientMap.get(key)!.sessions.push(inq);
           });
-          const today=new Date();today.setHours(0,0,0,0);
+          const today=new Date(businessDate() + "T00:00:00");
           const nearestSessionDate=(sessions:Inquiry[])=>{
             const future=sessions.filter(s=>s.session_date&&new Date(s.session_date+"T12:00:00")>=today).map(s=>new Date(s.session_date!+"T12:00:00").getTime());
             return future.length?Math.min(...future):Infinity;
@@ -3882,7 +3884,7 @@ function AdminDashboard() {
                           {r.email&&<span style={{color:T.inkFaint}}>{r.email}</span>}
                           {r.amount&&<span className="font-bold" style={{color:T.green}}>{r.amount}</span>}
                           {r.method&&<span style={{color:T.inkFaint}}>via {r.method}</span>}
-                          {r.paidAt&&<span style={{color:T.inkFaint}}>{new Date(r.paidAt).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</span>}
+                          {r.paidAt&&<span style={{color:T.inkFaint}}>{dateForDisplay(r.paidAt).toLocaleDateString("en-US",{ timeZone: PT,month:"short",day:"numeric",year:"numeric"})}</span>}
                           {r.paymentType&&r.paymentType!=="deposit_1"&&<span className="font-semibold capitalize" style={{color:T.amber}}>{r.paymentType.replace("_"," ")}</span>}
                           {r.orphan&&<span className="font-bold" style={{color:T.red}}>no inquiry</span>}
                         </div>

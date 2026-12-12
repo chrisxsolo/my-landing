@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 
 import { useEffect, useState } from "react";
 import { C } from "@/lib/colors";
@@ -18,7 +19,7 @@ type Props = {
 };
 
 function formatJoinedAt(isoString: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("en-US", { timeZone: PT,
     month: "short",
     day: "numeric",
     year: "numeric",

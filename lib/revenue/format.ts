@@ -1,3 +1,4 @@
+import { dateForDisplay, PT } from "@/lib/pacific";
 // Centralized currency / date / percentage formatting for the Revenue dashboard.
 // Every component formats numbers through here so the ledger, charts and KPIs
 // can never disagree about rounding.
@@ -21,17 +22,16 @@ export function fmtMoneyPrecise(cents: number): string {
 
 export function fmtDate(value: string | null | undefined): string {
   if (!value) return "—";
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  const d = new Date(dateOnly ? `${value}T12:00:00` : value);
+  const d = dateForDisplay(value);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric" });
 }
 
 export function fmtDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString("en-US", { timeZone: PT,
     month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
   });
 }

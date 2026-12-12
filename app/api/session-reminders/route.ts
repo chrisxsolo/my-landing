@@ -4,7 +4,8 @@
 // Response: { reminders: ReminderDraft[] }
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { z } from "zod";
 import { daysUntilSession, normalizeReminderTiming, studioDate, STUDIO_TIME_ZONE } from "@/lib/sessionReminderTiming";
 import { getValidTokens } from "@/lib/gmailTokens";
@@ -172,7 +173,7 @@ Use explicitly agreed meeting details from the latest email thread; do not treat
 Phone: (408) 722-7680. Do not include any sign-off or signature — the email client adds that automatically.
 TIMING: The context tells you today's date and exactly how far away the session is. Always use the actual timing — never assume "yesterday" or "tomorrow" if the numbers say otherwise.`;
 
-  const anthropic = new Anthropic();
+  const anthropic = budgetedAnthropic();
 
   const specs: { id: string; label: string; emoji: string; subject: string; systemAddition: string }[] = [
     {

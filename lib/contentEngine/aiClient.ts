@@ -1,6 +1,7 @@
 // Thin seam over the Anthropic SDK so services accept an injected ModelCaller
 // and integration tests run with a deterministic fake (never the real API).
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 
 // spec §8.3: claude-sonnet-4-6 is the engine default for analysis + generation,
 // recorded per call, overridable via generation_settings.overrides.model_name.
@@ -42,7 +43,7 @@ function requestOptions(req: ModelCallRequest): Anthropic.RequestOptions {
 }
 
 export function createAnthropicCaller(apiKey: string): ModelCaller {
-  const client = new Anthropic({ apiKey });
+  const client = budgetedAnthropic({ apiKey });
   return async (req) => {
     const response = await client.messages.create({
       model: req.model,

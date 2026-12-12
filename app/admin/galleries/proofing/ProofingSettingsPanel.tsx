@@ -1,4 +1,5 @@
 "use client";
+import { parsePortalSchedule, portalScheduleInput } from "@/lib/portalSchedule";
 import type { Dispatch, SetStateAction } from "react";
 import type { ProofingSettings } from "@/lib/galleries/settings";
 import { Field, s } from "../ui";
@@ -95,19 +96,21 @@ export function ProofingSettingsPanel({
               />
             </Field>
           )}
-          <Field label="Selection deadline (your local time)">
+          <Field label="Selection deadline (Pacific time)">
             <input
               type="datetime-local"
               className={s.input}
-              value={form.deadline ? localDate(form.deadline) : ""}
-              onChange={(e) =>
-                field(
-                  "deadline",
-                  e.target.value
-                    ? new Date(e.target.value).toISOString()
-                    : null,
-                )
-              }
+              value={form.deadline ? portalScheduleInput(form.deadline) : ""}
+              onChange={(e) => {
+                const instant = e.target.value ? parsePortalSchedule(e.target.value) : null;
+                if (instant === undefined) {
+                  e.target.setCustomValidity("Choose a Pacific time outside a skipped or repeated hour.");
+                  e.target.reportValidity();
+                  return;
+                }
+                e.target.setCustomValidity("");
+                field("deadline", instant);
+              }}
             />
           </Field>
         </div>
@@ -128,11 +131,5 @@ export function ProofingSettingsPanel({
       </fieldset>
     </section>
   );
-}
-function localDate(value: string) {
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
 }
 export default ProofingSettingsPanel;

@@ -1,3 +1,4 @@
+import { businessDate } from "@/lib/pacific";
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/admin/sync-tone-from-sent
 //
@@ -12,7 +13,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchWritingRules, insertWritingRule, recordUsage } from "@/lib/ai/aiEmailStore";
@@ -148,8 +149,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Ask Claude to extract tone + style rules from these real sent emails
-  const client = new Anthropic({ apiKey });
-  const today = new Date().toISOString().slice(0, 10);
+  const client = budgetedAnthropic({ apiKey });
+  const today = businessDate();
   const modelConfig = resolveEmailModelConfig();
 
   const analysisRes = await client.messages.create({

@@ -1,4 +1,5 @@
 "use client";
+import { businessDate, dayEnd, dayStart, pacificDay, pacificParts, PT } from "@/lib/pacific";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { T } from "@/app/admin/adminTheme";
 import {
@@ -46,38 +47,28 @@ function fmt12h(h: number): string {
 }
 
 function dateFromKey(k: string) {
-  const [y, m, d] = k.split("-").map(Number);
-  return new Date(y, m - 1, d);
+  return new Date(k + "T12:00:00Z");
 }
-
-function isoDay(d: Date) { return d.toISOString().split("T")[0]; }
 
 function periodStart(daysAgo: number): Date {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  d.setHours(0, 0, 0, 0);
-  return d;
+  return dayStart(new Date(), -daysAgo);
 }
 
-// Monday-anchored week start, offset by N weeks back
 function getWeekStart(weeksBack: number): Date {
-  const d = new Date();
-  const day = d.getDay(); // 0=Sun
-  const daysToMon = day === 0 ? 6 : day - 1;
-  d.setDate(d.getDate() - daysToMon - weeksBack * 7);
-  d.setHours(0, 0, 0, 0);
-  return d;
+  const now = new Date();
+  const weekday = dateFromKey(businessDate(now)).getUTCDay();
+  return dayStart(now, -((weekday + 6) % 7) - weeksBack * 7);
 }
 
 function buildRangeStats(start: Date, end: Date, clicks: ClickEvent[], views: ViewEvent[]) {
   const map: Record<string, { clicks: number; views: number }> = {};
-  const cur = new Date(start);
+  let cur = start;
   while (cur <= end) {
-    map[isoDay(cur)] = { clicks: 0, views: 0 };
-    cur.setDate(cur.getDate() + 1);
+    map[businessDate(cur)] = { clicks: 0, views: 0 };
+    cur = dayStart(cur, 1);
   }
-  views.forEach(v => { const k = v.viewed_at?.split("T")[0]; if (k && map[k]) map[k].views++; });
-  clicks.forEach(c => { const k = c.clicked_at?.split("T")[0]; if (k && map[k]) map[k].clicks++; });
+  views.forEach(v => { const k = pacificDay(v.viewed_at); if (k && map[k]) map[k].views++; });
+  clicks.forEach(c => { const k = pacificDay(c.clicked_at); if (k && map[k]) map[k].clicks++; });
   return Object.entries(map)
     .map(([date, s]) => ({ date, ...s, ctr: s.views > 0 ? (s.clicks / s.views) * 100 : 0 }))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -146,18 +137,18 @@ export default function AnalyticsTab() {
 
   // ── Derive date boundaries ────────────────────────────────────────────
   const now = new Date();
-  now.setHours(23, 59, 59, 999);
+
 
   let currStart: Date, currEnd: Date, prevStart: Date, prevEnd: Date;
   let periodLabel = "";
   let dayTrendLabel = "";
 
   if (viewMode === "today") {
-    currStart = new Date(); currStart.setHours(0, 0, 0, 0);
+    currStart = dayStart(now);
     currEnd   = now;
-    prevStart = new Date(currStart); prevStart.setDate(prevStart.getDate() - 1);
-    prevEnd   = new Date(now);       prevEnd.setDate(prevEnd.getDate() - 1);
-    periodLabel = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    prevStart = dayStart(now, -1);
+    prevEnd   = dayEnd(prevStart);
+    periodLabel = new Date().toLocaleDateString("en-US", { timeZone: PT, weekday: "short", month: "short", day: "numeric" });
   } else if (viewMode === "day") {
     const range = buildAdminDayRange(new Date(), dayOffset);
     currStart = range.currStart;
@@ -168,15 +159,15 @@ export default function AnalyticsTab() {
     dayTrendLabel = range.trendLabel;
   } else if (viewMode === "week") {
     currStart = getWeekStart(weeksBack);
-    currEnd   = new Date(currStart); currEnd.setDate(currStart.getDate() + 6); currEnd.setHours(23, 59, 59, 999);
+    currEnd   = dayEnd(currStart, 6);
     prevStart = getWeekStart(weeksBack + 1);
-    prevEnd   = new Date(prevStart); prevEnd.setDate(prevStart.getDate() + 6); prevEnd.setHours(23, 59, 59, 999);
-    const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    prevEnd   = dayEnd(prevStart, 6);
+    const fmt = (d: Date) => d.toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" });
     periodLabel = `${fmt(currStart)} – ${fmt(currEnd)}`;
   } else {
     const days = viewMode === "7d" ? 7 : 30;
-    currStart = periodStart(days); currEnd = now;
-    prevStart = periodStart(days * 2); prevEnd = new Date(currStart); prevEnd.setMilliseconds(-1);
+    currStart = periodStart(days - 1); currEnd = now;
+    prevStart = periodStart(days * 2 - 1); prevEnd = dayEnd(currStart, -1);
     periodLabel = `Last ${days} days`;
   }
 
@@ -211,7 +202,7 @@ export default function AnalyticsTab() {
 
   // ── Hour heatmap ──────────────────────────────────────────────────────
   const hourData = Array(24).fill(0) as number[];
-  currViews.forEach(v => { if (v.viewed_at) hourData[new Date(v.viewed_at).getHours()]++; });
+  currViews.forEach(v => { if (v.viewed_at) hourData[pacificParts(new Date(v.viewed_at)).hour]++; });
   const maxHourVal = Math.max(...hourData, 1);
   const peakHour   = hourData.indexOf(Math.max(...hourData));
 
@@ -250,11 +241,11 @@ export default function AnalyticsTab() {
   }
 
   const trendLabel = viewMode === "today"
-    ? "vs. yesterday (same time)"
+    ? "vs. yesterday"
     : viewMode === "day"
     ? dayTrendLabel
     : viewMode === "week"
-    ? `vs. week of ${getWeekStart(weeksBack + 1).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+    ? `vs. week of ${getWeekStart(weeksBack + 1).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" })}`
     : `vs. previous ${viewMode === "7d" ? 7 : 30} days`;
 
   return (
@@ -511,7 +502,7 @@ export default function AnalyticsTab() {
             </div>
             {busiestDay && busiestDay.views + busiestDay.clicks > 0 && (
               <p className="text-xs font-bold" style={{ color: T.inkSoft }}>
-                Busiest: {dateFromKey(busiestDay.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · {fmtNum(busiestDay.views + busiestDay.clicks)} events
+                Busiest: {dateFromKey(busiestDay.date).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" })} · {fmtNum(busiestDay.views + busiestDay.clicks)} events
               </p>
             )}
           </div>
@@ -533,7 +524,7 @@ export default function AnalyticsTab() {
                         <div className="rounded-xl px-3 py-2 shadow-xl whitespace-nowrap"
                           style={{ background: T.ink }}>
                           <p className="text-xs font-bold mb-1" style={{ color: T.actionText }}>
-                            {d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                            {d.toLocaleDateString("en-US", { timeZone: PT, weekday: "short", month: "short", day: "numeric" })}
                           </p>
                           <div className="flex gap-3">
                             <span className="text-xs" style={{ color: "rgba(255,255,255,0.85)" }}>👁 {s.views}</span>
@@ -566,9 +557,9 @@ export default function AnalyticsTab() {
                               style={{ height: `${ch}%`, minHeight: ch > 0 ? 4 : 0, background: isHov ? T.violet : `${T.violet}55` }} />
                           </div>
                           <div className="text-center">
-                            <p className="text-[9px] font-black" style={{ color: isHov ? T.ink : T.inkSoft }}>{date.getDate()}</p>
+                            <p className="text-[9px] font-black" style={{ color: isHov ? T.ink : T.inkSoft }}>{date.getUTCDate()}</p>
                             <p className="text-[8px] font-bold uppercase" style={{ color: isHov ? T.inkSoft : T.inkFaint }}>
-                              {date.toLocaleDateString("en-US", { weekday: "short" })}
+                              {date.toLocaleDateString("en-US", { timeZone: PT, weekday: "short" })}
                             </p>
                           </div>
                         </div>

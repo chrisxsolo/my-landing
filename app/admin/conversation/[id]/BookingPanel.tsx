@@ -1,4 +1,5 @@
 "use client";
+import { businessDate, PT } from "@/lib/pacific";
 // Payment & booking panel + the golden-hour sunset card. State and API
 // handlers live in the page; only the ephemeral mark-paid form fields are
 // local to this file.
@@ -11,11 +12,6 @@ import { countdownLabel } from "./helpers";
 
 const PAYMENT_METHODS = ["Venmo", "Zelle", "PayPal", "Cash App", "Square", "Cash", "Other"];
 
-function localToday(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 export type ManualPaymentForm = { method: string; amount: string; paid_at: string; note: string };
 
 // ── Manual payment override form ─────────────────────────────────────────────
@@ -26,7 +22,7 @@ function MarkPaidForm({ loading, onSubmit, onCancel }: {
 }) {
   const [method, setMethod] = useState(PAYMENT_METHODS[0]);
   const [amount, setAmount] = useState("");
-  const [paidAt, setPaidAt] = useState(localToday());
+  const [paidAt, setPaidAt] = useState(businessDate());
   const [note,   setNote]   = useState("");
 
   async function submit() {
@@ -176,7 +172,7 @@ export default function BookingPanel(p: BookingProps) {
             <span className="flex-1 truncate">{inquiry.payment_note}</span>
             {inquiry.payment_detected_at && (
               <span className="text-[10px] flex-shrink-0" style={{ fontFamily: T.mono }}>
-                {new Date(inquiry.payment_detected_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                {new Date(inquiry.payment_detected_at).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" })}
               </span>
             )}
           </div>

@@ -3,6 +3,7 @@
 // derives every section from one memoized pipeline, and owns the global
 // filter state that all sections respond to.
 
+import { pacificParts } from "@/lib/pacific";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { loadAdminInquiries, type AdminInquiry } from "@/lib/adminInquiries";
@@ -177,9 +178,10 @@ export default function RevenueDashboard({ focusReviewToken = 0, onReviewFocused
   // Seasonal high: the period's collected total beats every full prior month.
   const isSeasonalHigh = useMemo(() => {
     if (summary.collectedCents <= 0 || !period.start) return false;
+    const { year, month } = pacificParts(period.start);
     const cells = monthlyHeatmap(enriched).filter(c =>
-      c.year < period.start!.getFullYear()
-      || (c.year === period.start!.getFullYear() && c.month < period.start!.getMonth()));
+      c.year < year
+      || (c.year === year && c.month < month));
     return cells.length > 0 && cells.every(c => c.cents < summary.collectedCents);
   }, [enriched, summary.collectedCents, period]);
 

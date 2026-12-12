@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // Review an invoice email before it goes: the recipient, an editable subject
 // and message, and the email exactly as the client will see it. Nothing is
 // sent until Send is pressed, and one key per dialog means it sends once.
@@ -9,7 +10,7 @@ import { errorMessage, invoicesApi, type EmailKind, type EmailPreviewResponse } 
 import { Button, Dialog, Field, inputClass, inputStyle, Notice, TextField } from "./ui";
 
 const TITLES: Record<EmailKind, string> = { invoice: "Send invoice", reminder: "Send a payment reminder", receipt: "Send a payment receipt" };
-const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: PT, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 interface Props {
   invoiceId: string;

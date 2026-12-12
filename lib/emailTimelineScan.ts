@@ -7,7 +7,7 @@
 // email, not the model.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { declined, AGREED_SCHEDULE, readSchedule, renderEmails, scheduleMessages, SCHEDULE_FIELDS, type ScheduleMessage } from "./emailSchedule";
 import { hasExcludedLabel, msgDate } from "@/lib/gmailSyncHelpers";
 import {
@@ -252,7 +252,7 @@ export async function scanClientEmailMilestones(
   const thread = renderEmails(entries, messages);
 
   // No retries and a hard timeout: one slow call must not eat the route budget.
-  const anthropic = new Anthropic({ timeout: MODEL_TIMEOUT_MS, maxRetries: 0 });
+  const anthropic = budgetedAnthropic({ timeout: MODEL_TIMEOUT_MS, maxRetries: 0 });
   const res = await anthropic.messages.create({
     model: "claude-haiku-4-5",
     max_tokens: 320, temperature: 0,

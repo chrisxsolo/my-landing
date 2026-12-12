@@ -1,3 +1,4 @@
+import { PT, dateForDisplay } from "@/lib/pacific";
 // Async server component: "From the family journal" related-posts strip, shown on
 // the family hub and location pages. Self-fetches family-tagged posts and renders
 // nothing until at least one exists (no empty section, no fabricated posts). Relies
@@ -8,7 +9,7 @@ import { getBlogPostSummariesForCategory } from "@/lib/professionalData";
 import { FAMILY_JOURNAL_CATEGORY, FAMILY_JOURNAL_PATH } from "@/lib/familyGuide/journal";
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  return dateForDisplay(iso).toLocaleDateString("en-US", { timeZone: PT, month: "long", day: "numeric", year: "numeric" });
 }
 
 export default async function FamilyJournalStrip({ heading = "From the family journal" }: { heading?: string }) {

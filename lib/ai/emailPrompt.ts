@@ -1,3 +1,4 @@
+import { PT } from "@/lib/pacific";
 // ─────────────────────────────────────────────────────────────────────────────
 // Prompt assembly.
 //
@@ -100,7 +101,7 @@ function compressAvailability(entries: EmailContext["availability"]["offerable"]
   const flush = () => {
     if (!run.length) return;
     const monthOf = (entry: (typeof run)[number]) =>
-      new Date(`${entry.date}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+      new Date(`${entry.date}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: PT });
     const dayOf = (entry: (typeof run)[number]) => Number(entry.date.slice(8, 10));
 
     if (run.length < 3) {

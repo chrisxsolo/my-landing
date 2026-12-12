@@ -30,6 +30,7 @@ type RulesResponse = {
 };
 
 type UsageResponse = {
+  siteBudget: { spent: number; held: number; limit: number } | null;
   summary: {
     month: string;
     estimatedSpendUsd: number;
@@ -141,8 +142,17 @@ export default function AiRulesPanel() {
         <div className={card} style={cardStyle}>
           <div className="h-[3px]" style={{ background: "linear-gradient(90deg,#10b981,#059669)" }} />
           <div className="p-4 space-y-3">
+            <div className="space-y-1" role="status">
+              <p className="text-sm font-black" style={{ color: T.ink }}>Monthly AI budget · Claude and transcription</p>
+              {usage.siteBudget ? (
+                <p className="text-sm font-semibold tabular-nums" style={{ color: T.ink }}>
+                  ${usage.siteBudget.spent.toFixed(2)} estimated · ${usage.siteBudget.held.toFixed(2)} on hold · ${usage.siteBudget.limit} limit
+                </p>
+              ) : <p className="text-sm" style={{ color: T.red }}>Budget unavailable. Paid AI pauses when the limit can’t be checked.</p>}
+              <p className="text-xs" style={{ color: T.inkSoft }}>Resets at midnight Pacific time on the first of each month.</p>
+            </div>
             <div className="flex items-baseline justify-between gap-3 flex-wrap">
-              <p className="text-sm font-black text-slate-900">Claude usage this month</p>
+              <p className="text-sm font-black text-slate-900">Email assistant this month</p>
               <p className="text-xs text-slate-400">{usage.config.model} · effort {usage.config.effort}</p>
             </div>
 
@@ -187,10 +197,10 @@ export default function AiRulesPanel() {
             )}
             {usage.config.unpricedModel && (
               <p className="text-xs font-semibold" style={{ color: T.red }}>
-                {usage.config.model} is not in the rate card, so spend for it cannot be estimated.
+                {usage.config.model} has no email price estimate. Unpriced requests are blocked.
               </p>
             )}
-            <p className="text-[10px] leading-snug text-slate-400">{usage.disclaimer}</p>
+            <p className="text-xs leading-snug" style={{ color: T.inkSoft }}>{usage.disclaimer}</p>
           </div>
         </div>
       )}

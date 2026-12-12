@@ -1,3 +1,4 @@
+import { PT } from "@/lib/pacific";
 // Small shared pieces for the Locations admin, built on the engine's Darkroom
 // primitives so the section matches the rest of the Content Engine.
 import type { CSSProperties, ReactNode } from "react";
@@ -59,7 +60,7 @@ export function Muted({ children, style }: { children: ReactNode; style?: CSSPro
 export function formatWhen(iso: string | null): string {
   if (!iso) return "never";
   const d = new Date(iso);
-  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleString(undefined, { timeZone: PT, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 export const selectStyle: CSSProperties = {

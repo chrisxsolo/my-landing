@@ -11,7 +11,7 @@ import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { normalizeRule, type WritingRule, type RuleCategory, type RuleStatus } from "./writingRules";
 import { SEED_EXAMPLES, type ApprovedExample, type ExampleScenario } from "./approvedExamples";
 import {
-  AI_USAGE_TABLE, currentMonthStart, estimateRecordCostUsd,
+  AI_USAGE_TABLE, currentMonthInstant, estimateRecordCostUsd,
   type UsageRecord,
 } from "./aiUsage";
 import { estimateUsageCostUsd, type TokenUsage } from "./modelPricing";
@@ -216,7 +216,7 @@ export async function fetchMonthToDateUsage(now: Date = new Date()): Promise<Usa
     const { data, error } = await supabase
       .from(AI_USAGE_TABLE)
       .select("operation, model, input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, duration_ms, success, error_kind, is_regeneration")
-      .gte("created_at", `${currentMonthStart(now)}T00:00:00Z`);
+      .gte("created_at", currentMonthInstant(now));
     if (error) throw error;
     return (data ?? []) as UsageRecord[];
   } catch (err) {

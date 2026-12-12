@@ -15,6 +15,8 @@ const claim = () => db.rpc("crm_claim", { p_mailbox: mailbox, p_lease: randomUUI
 const control = (patch: object) => db.rpc("crm_control", { p_action: { mailbox,...patch } }).throwOnError();
 beforeAll(async () => {
   resetDb();
+  expect((await db.from("crm_controls").select("paused").single().throwOnError()).data.paused).toBe(true);
+  await control({action:"pause",paused:false});
   await db.from("contract_templates").insert({ name: "Synthetic", body: STARTER_TEMPLATE_BODY, service_keys: [], countersign_required: true }).throwOnError();
   await db.from("contract_settings").update(STUDIO).eq("id", 1).throwOnError();
   await db.from("invoice_settings").update({ zelle_recipient: mailbox, accepted_methods: ["zelle"] }).eq("id", 1).throwOnError();

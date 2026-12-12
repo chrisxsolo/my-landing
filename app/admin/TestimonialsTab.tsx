@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { T } from "@/app/admin/adminTheme";
@@ -60,7 +61,7 @@ const inputStyle = { color: T.ink, background: T.panelSolid, border: `1px solid 
 
 function formatDate(value: string | null): string {
   if (!value) return "Not set";
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("en-US", { timeZone: PT,
     month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
   }).format(new Date(value));
 }

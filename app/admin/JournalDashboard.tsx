@@ -1,4 +1,5 @@
 "use client";
+import { PT, dateForDisplay } from "@/lib/pacific";
 import { useState, useEffect, useMemo } from "react";
 import { reviewLibrary, type Destination } from "@/lib/blog/review";
 import type { BlogPost } from "./blog/BlogPostList";
@@ -231,7 +232,7 @@ function StoryResult({ r, check, data, onEdit, busy, retry, section }: StoryProp
         </span>
       </summary>
       <p>
-        Content dated {new Date(date).toLocaleDateString()} ·{" "}
+        Content dated {dateForDisplay(date).toLocaleDateString("en-US", { timeZone: PT })} ·{" "}
         {check?.checked_at ? "Checked " + new Date(check.checked_at).toLocaleString() : "Awaiting verification"}
       </p>
       <ul className="pl-5 list-disc my-2">

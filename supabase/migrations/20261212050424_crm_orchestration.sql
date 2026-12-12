@@ -4,7 +4,7 @@ set local lock_timeout = '4s';
 -- One studio. Never put message bodies, prompts, addresses or document links in these tables.
 create table public.crm_controls (
   singleton boolean primary key default true check(singleton),
-  generation uuid not null default gen_random_uuid(), paused boolean not null default false,
+  generation uuid not null default gen_random_uuid(), paused boolean not null default true,
   disabled text[] not null default '{}' check(disabled <@ array['booking','invoice','contract','gallery']),
   heartbeat timestamptz, last_success timestamptz
 );
@@ -276,7 +276,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('crm_extraction_budget',0));
   perform 1 from public.crm_controls where not paused and not ('booking'=any(disabled)) for share;
   if not found or exists(select 1 from public.crm_jobs where reserved is not null and cost is null) then return false; end if;
-  select coalesce(sum(cost),0) into spent from public.crm_jobs where model_at>=date_trunc('day',now(),'UTC');
+  select coalesce(sum(cost),0) into spent from public.crm_jobs where model_at>=date_trunc('day',now(),'America/Los_Angeles');
   if spent+p_amount>p_limit then return false; end if;
   update public.crm_jobs w set model=p_model,model_at=clock_timestamp(),reserved=p_amount,prompt_version=1
     from public.inbox_jobs i join public.inbox_accounts a using(mailbox,generation)
@@ -325,7 +325,7 @@ language sql stable security invoker set search_path='' as $$
     'unchanged',count(*) filter(where recent and reason='unchanged'),
     'extractCalls',count(*) filter(where recent and reserved is not null),
     'extractHeld',count(*) filter(where reserved is not null and cost is null),
-    'extractSpend',coalesce(sum(coalesce(cost,reserved)) filter(where model_at>=date_trunc('day',now(),'UTC')),0),
+    'extractSpend',coalesce(sum(coalesce(cost,reserved)) filter(where model_at>=date_trunc('day',now(),'America/Los_Angeles')),0),
     'replies',count(distinct inbox_id) filter(where recent and email_cost is not null and origin='inbox'),
     'median',percentile_cont(0.5) within group(order by seconds) filter(where recent),
     'p95',percentile_cont(0.95) within group(order by seconds) filter(where recent))

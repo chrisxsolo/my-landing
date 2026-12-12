@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 import { useState, useEffect, useCallback } from "react";
 import { T } from "@/app/admin/adminTheme";
 import { loadAdminInquiries, type AdminInquiry } from "@/lib/adminInquiries";
@@ -259,7 +260,7 @@ export default function InquiryAnalyticsTab() {
                      style={{ background: T.amberBg }}>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold truncate" style={{ color: T.ink }}>{i.name}</p>
-                      <p className="text-[10px] truncate" style={{ color: T.inkFaint }}>{i.session_type ?? "No type"} · {new Date(i.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</p>
+                      <p className="text-[10px] truncate" style={{ color: T.inkFaint }}>{i.session_type ?? "No type"} · {new Date(i.created_at).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" })}</p>
                     </div>
                     <span className="text-xs font-black ml-3 flex-shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: T.amber }}>Open →</span>
                   </a>

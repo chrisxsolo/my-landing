@@ -1,4 +1,5 @@
 "use client";
+import { PT, dateForDisplay } from "@/lib/pacific";
 // The ways into /admin/follow-ups from the CRM: the sidebar row, the mobile
 // strip pill, the Inquiries header button and the chip on an inquiry card.
 // All four read one FollowUpSummary, so they can never disagree.
@@ -18,7 +19,7 @@ const BLUE: Tone = { color: T.blue, bg: T.blueBg, border: T.blueBorder };
 const RED: Tone = { color: T.red, bg: T.redBg, border: T.redBorder };
 
 const shortDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  dateForDisplay(iso).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" });
 
 const CHIPS: Partial<Record<FollowUpStatus, { tone: Tone; text: (lead: FollowUpLeadState) => string }>> = {
   [FOLLOW_UP_STATUS.DRAFTED]: { tone: GREEN, text: () => "✉ Follow-up draft ready" },

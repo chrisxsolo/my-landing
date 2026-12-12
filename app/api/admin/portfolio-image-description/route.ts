@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { buildPortfolioSeoDescription, normalizeAiPortfolioSeoDescription } from "@/lib/portfolioSeoDescription";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
@@ -61,7 +61,7 @@ async function polishWithAi(fallback: { title: string; alt: string }, body: Requ
     ? `Look at the photo, then use these editor-selected tags to write SEO metadata. Describe what is actually visible (pose, setting, light, attire) so the alt text is unique to this image. Tags: ${tags}`
     : tags;
 
-  const anthropic = new Anthropic({ apiKey });
+  const anthropic = budgetedAnthropic({ apiKey });
   const response = await anthropic.messages.create({
     model: "claude-opus-4-7",
     max_tokens: 200,

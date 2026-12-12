@@ -1,3 +1,4 @@
+import { businessDate, pacificDay } from "@/lib/pacific";
 import { calculatePaymentScheduleCents, inferTotalFromRetainer } from "@/lib/pricingCatalog";
 import {
   inferSessionTotalCents,
@@ -15,14 +16,14 @@ export const PAYMENT_TYPES = [
 ];
 
 export function today() {
-  return new Date().toISOString().slice(0, 10);
+  return businessDate();
 }
 
 export function parseToIsoDate(value: string | null | undefined): string {
   if (!value) return "";
-  if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) return pacificDay(value);
   const cleaned = value.replace(/(\d+)(st|nd|rd|th)\b/gi, "$1");
-  const d = new Date(cleaned);
+  const d = new Date(cleaned + " UTC");
   return isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
 }
 
@@ -172,7 +173,7 @@ export function rowsFromInquiries(list: InquiryOption[], payments: SavedPayment[
       amount: "",
       method: "Venmo",
       payment_type: seed.nextType,
-      paid_at: inquiry.deposit_paid_at?.slice(0, 10) ?? inquiry.payment_detected_at?.slice(0, 10) ?? today(),
+      paid_at: pacificDay(inquiry.deposit_paid_at ?? inquiry.payment_detected_at) || today(),
       session_date: parseToIsoDate(inquiry.session_date ?? inquiry.date_in_mind),
       invoice: "",
       note: "",

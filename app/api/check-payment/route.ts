@@ -20,7 +20,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -183,7 +183,7 @@ Output contract — follow it exactly:
 // If the API rejects the option (e.g. an older model), retry once without it —
 // the defensive parser still guards the plain-text path.
 async function runPaymentAnalysis(system: string, userContent: string) {
-  const anthropic = new Anthropic();
+  const anthropic = budgetedAnthropic();
   const base = {
     model:      "claude-sonnet-4-6" as const,
     max_tokens: 300,

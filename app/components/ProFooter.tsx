@@ -1,3 +1,4 @@
+import { pacificParts } from "@/lib/pacific";
 import Link from "next/link";
 import { C } from "@/lib/colors";
 import { FOOTER_LINK_GROUPS, INSTAGRAM_URL } from "@/lib/footerLinks";
@@ -38,7 +39,7 @@ export default function ProFooter() {
         </div>
 
         <div className={styles.professionalFooterBottom}>
-          <span>© {new Date().getFullYear()} soloxsnaps</span>
+          <span>© {pacificParts().year} soloxsnaps</span>
           <div style={{ display: "flex", gap: 16 }}>
             <Link href="/privacy" style={{ color: C.proMuted, textDecoration: "none" }}>Privacy</Link>
             <Link href="/terms" style={{ color: C.proMuted, textDecoration: "none" }}>Terms</Link>

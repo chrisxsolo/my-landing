@@ -50,3 +50,9 @@ it("accepts only scoped binary owner labels with no client content or privileges
   for (const input of [{ ...label,correct:"yes" },{ ...label,reason:"private" },{ ...label,mailbox:"other" }])
     expect((await POST(request(input))).status).toBe(400);
 });
+it("filters on studio dates across both Pacific clock changes",async()=>{
+  const { runDay }=await import("@/lib/crmOrchestration/admin");
+  expect(runDay("2027-03-14")).toBe("2027-03-14T08:00:00.000Z");
+  expect(runDay("2027-03-14",1)).toBe("2027-03-15T07:00:00.000Z");
+  expect(runDay("2027-11-07",1)).toBe("2027-11-08T08:00:00.000Z");
+});

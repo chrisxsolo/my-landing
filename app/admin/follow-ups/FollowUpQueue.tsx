@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // The review queue: one card per follow-up, grouped by what Chris needs to do.
 import { T } from "@/app/admin/adminTheme";
 import { followUpLeadAnchor } from "@/lib/inquiryFollowUp/summary";
@@ -25,7 +26,7 @@ const TONES: Record<Tone, { color: string; bg: string; border: string }> = {
 
 export function formatWhen(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return new Date(iso).toLocaleString("en-US", { timeZone: PT, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 export function reasonLabel(reason: string | null): string {

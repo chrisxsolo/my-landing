@@ -1,3 +1,4 @@
+import { businessDate } from "@/lib/pacific";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/requireAdmin";
 import {
@@ -60,7 +61,7 @@ function parseCents(amount: string): number {
 
 function normalizeDate(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const date = new Date(`${value}T12:00:00`);
+  const date = new Date(`${value}T12:00:00Z`);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
@@ -95,7 +96,7 @@ function formatAmount(cents: number): string {
 }
 
 function buildPlanRows(input: PaymentPlanInput, existingTypes: Set<string>, totalCents: number) {
-  const paidAt = normalizeDate(input.paid_at?.trim() || new Date().toISOString().slice(0, 10));
+  const paidAt = normalizeDate(input.paid_at?.trim() || businessDate());
   if (!paidAt) return [];
 
   const types = input.paid === "full" ? ["deposit_1", "deposit_2"] : [input.paid ?? "deposit_1"];
@@ -300,7 +301,7 @@ async function confirmInquiryPaid(input: ConfirmInquiryPaidInput) {
     return NextResponse.json({ error: "inquiry_id and method are required." }, { status: 400 });
   }
 
-  const paidAt = normalizeDate(input.paid_at?.trim() || new Date().toISOString().slice(0, 10));
+  const paidAt = normalizeDate(input.paid_at?.trim() || businessDate());
   if (!paidAt) {
     return NextResponse.json({ error: "paid_at must be a YYYY-MM-DD date." }, { status: 400 });
   }

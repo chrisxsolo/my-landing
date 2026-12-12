@@ -1,3 +1,4 @@
+import { siteBudget } from "@/lib/ai/siteBudget";
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/ai/usage — month-to-date Claude usage for the email assistant.
 //
@@ -28,6 +29,7 @@ export async function GET(req: NextRequest) {
   const modelConfig = resolveEmailModelConfig();
 
   return NextResponse.json({
+    siteBudget: await siteBudget(),
     summary,
     budget: evaluateBudget(estimateUsageCostUsd(rows as TokenUsage[]).totalUsd, budgetConfig),
     config: {
@@ -39,6 +41,6 @@ export async function GET(req: NextRequest) {
       enforceLimit: budgetConfig.enforceLimit,
     },
     disclaimer:
-      "Costs are estimates from API-reported token counts, not Anthropic billing. Concurrent requests, other usage on the same key, and reporting delays all mean the real invoice can differ.",
+      "The site reserves funds before each request. Incomplete requests can keep funds on hold. Provider invoices may differ from these estimates.",
   });
 }

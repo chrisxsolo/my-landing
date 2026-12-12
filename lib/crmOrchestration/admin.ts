@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dateForDisplay, dayStart } from "@/lib/pacific";
 import { configuration } from "@/lib/inboxAssistant/auth";
 import { gmailId } from "@/lib/inboxAssistant/history";
 import { current } from "@/lib/inboxAssistant/admin";
@@ -65,6 +66,7 @@ type Stats = { pending:number; review:number; failed:number; unknown:number; rec
 type Event = { job_id:string; event:string; at:string; reason:string|null; attempt:number };
 type Artifacts = { inquiry_id:number; state:string; invoice:string|null; agreement:string|null; gallery:string|null; paid:number };
 const PAGE = 15;
+export const runDay = (date: string, offset = 0) => dayStart(dateForDisplay(date), offset).toISOString();
 async function runs(q: Filter, mailbox: string) {
   const client = db();
   let query = client.from(JOBS).select("id,inquiry_id,expected_revision,state,reason,attempts,correct,created_at,started_at,finished_at,mode,origin,version,model,prompt_version,cost,usage,decision,source_hash,inbox_jobs!inner(thread_id,state,uncertain,cost)", { count:"exact" })
@@ -75,8 +77,8 @@ async function runs(q: Filter, mailbox: string) {
   if (q.role === "booking") query = query.not("decision","is",null);
   if (q.role === "email") query = query.not("inbox_jobs.cost","is",null);
   if (q.role && workers.slice(1).some(role => role === q.role)) query = query.eq("reason","prepared");
-  if (q.from) query = query.gte("created_at",q.from + "T00:00:00Z");
-  if (q.to) query = query.lt("created_at",new Date(Date.parse(q.to) + 86400000).toISOString());
+  if (q.from) query = query.gte("created_at",runDay(q.from));
+  if (q.to) query = query.lt("created_at",runDay(q.to,1));
   const { data, count } = await query.order("created_at",{ ascending:false }).order("id").range(q.page*PAGE,(q.page+1)*PAGE-1)
     .returns<Job[]>().throwOnError();
   if (!data.length) return { rows:[], count:count ?? 0 };

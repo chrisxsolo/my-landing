@@ -25,7 +25,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -242,7 +243,7 @@ async function syncPayments(req: NextRequest) {
   if (!tokens) return NextResponse.json({ error: "Gmail not connected" }, { status: 401 });
 
   const auth = `Bearer ${tokens.access_token}`;
-  const anthropic = new Anthropic();
+  const anthropic = budgetedAnthropic();
 
   // ── Load all inquiries upfront ────────────────────────────────────────────
   const supabase = createSupabaseServerClient();

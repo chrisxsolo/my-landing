@@ -1,5 +1,6 @@
+import { PT } from "@/lib/pacific";
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -13,7 +14,7 @@ const MAX_EMAILS = 15;
 
 function suggestion(date: string, source: "email" | "inquiry", confidence: unknown) {
   const readable = new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC", weekday: "long", year: "numeric", month: "long", day: "numeric",
+    timeZone: PT, weekday: "long", year: "numeric", month: "long", day: "numeric",
   }).format(new Date(date + "T12:00:00Z"));
   return NextResponse.json({ date, readable, source, confidence: confidence === "high" || confidence === "medium" ? confidence : "low" });
 }
@@ -21,7 +22,7 @@ function suggestion(date: string, source: "email" | "inquiry", confidence: unkno
 async function fromThread(entries: ThreadEntry[], inquiry: { name: string; date_in_mind: string | null; message: string | null }) {
   const messages = scheduleMessages(entries);
   if (declined(messages)) return NextResponse.json({ date: null, reason: "The client declined or canceled." });
-  const response = await new Anthropic().messages.create({
+  const response = await budgetedAnthropic().messages.create({
     model: "claude-haiku-4-5", max_tokens: 200, temperature: 0,
     system: `Identify the photography session date for review. ${DATE_EVIDENCE}
 Prefer the final agreed date (high confidence). If none is agreed, a single current proposal is medium confidence. If unresolved or absent, use null. Ignore other bookings.

@@ -1,3 +1,4 @@
+import { PT, dateForDisplay } from "@/lib/pacific";
 import { T } from "./adminTheme";
 import type { ClientResources } from "@/lib/clientResources";
 import type { AdminInquiry } from "@/lib/adminInquiries";
@@ -12,7 +13,7 @@ type Props = {
 };
 
 const dayFormat = new Intl.DateTimeFormat("en-US", {
-  weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+  weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: PT,
 });
 
 function matchingPortal({ inquiry, portal, repeatClient }: Props) {
@@ -43,7 +44,7 @@ export default function ClientSessionDetails(props: Props) {
   const venue = signed?.location?.trim() || portal?.location?.trim() || inquiry.location?.trim();
   const meeting = signed?.location?.trim() ? null : portal?.meetingPoint?.trim();
   const fields = [
-    ["Session date", day ? dayFormat.format(new Date(day)) : signed?.dateLabel],
+    ["Session date", day ? dayFormat.format(dateForDisplay(day)) : signed?.dateLabel],
     [timeLabel, sessionTime],
     ["Location", [venue, meeting !== venue && meeting].filter(Boolean).join(" · ")],
   ];

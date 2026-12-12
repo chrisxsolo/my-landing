@@ -1,3 +1,4 @@
+import { businessDate } from "@/lib/pacific";
 // POST /api/vault/update-rules
 //
 // Takes new rules from the admin UI and merges them into the Supabase-backed
@@ -7,7 +8,7 @@
 // Response: { updated: true, note_path: string }
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 
@@ -60,8 +61,8 @@ export async function POST(req: NextRequest) {
   if (!new_rules?.length) return NextResponse.json({ updated: false, reason: "no rules" });
 
   const { id, content: currentNote } = await readCurrentRules();
-  const today = new Date().toISOString().slice(0, 10);
-  const client = new Anthropic({ apiKey });
+  const today = businessDate();
+  const client = budgetedAnthropic({ apiKey });
 
   const response = await client.messages.create({
     model: "claude-sonnet-4-6",

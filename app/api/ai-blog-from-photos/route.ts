@@ -22,7 +22,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { trustedImage, publicDerivative } from "@/lib/blog/imageSafety";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
   if (sites.length === 0) sites.push("journal");
   const category = (sites.includes("professional") ? "professional" : "journal") as "professional" | "journal";
 
-  const client = new Anthropic({ apiKey });
+  const client = budgetedAnthropic({ apiKey });
 
   // ── Step 1: Score all images ──────────────────────────────────────────────
   // Send all images to Claude with a request to rank them

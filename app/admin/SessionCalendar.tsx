@@ -302,7 +302,7 @@ export default function SessionCalendar({
                   {isRescheduling && (
                     <div className="px-3 pb-3 pt-0">
                       <div className="rounded-xl p-3" style={{ background: T.inset, border: `1px solid ${T.border}` }}>
-                        <p className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: T.amber, fontFamily: T.mono }}>New date &amp; time</p>
+                        <p className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: T.amber, fontFamily: T.mono }}>New date &amp; time (Pacific)</p>
                         <input
                           type="datetime-local"
                           value={rescheduleValue}

@@ -1,3 +1,4 @@
+import { AI_PAUSED } from "./siteBudget";
 // ─────────────────────────────────────────────────────────────────────────────
 // The single Claude call the email assistant makes.
 //
@@ -17,7 +18,8 @@
 // effort would spend thinking tokens on "Hi Sarah, Friday at 5:30 pm works!".
 // ─────────────────────────────────────────────────────────────────────────────
 
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { isKnownEmailModel } from "./modelPricing";
 
 export const DEFAULT_EMAIL_MODEL = "claude-sonnet-5-5";
@@ -53,10 +55,7 @@ export type EmailModelConfig = {
 };
 
 /**
- * Reads model config from the environment, falling back to the defaults rather
- * than throwing — a typo in CLAUDE_EMAIL_MODEL should not take drafting
- * offline, but it must be visible, so an unpriced model is flagged instead of
- * silently costing an untracked amount.
+ * Preserve unknown overrides for the dashboard. The budget transport blocks them.
  */
 export function resolveEmailModelConfig(env: EnvLike = process.env): EmailModelConfig {
   const model = (env.CLAUDE_EMAIL_MODEL ?? "").trim() || DEFAULT_EMAIL_MODEL;
@@ -135,12 +134,8 @@ export function createEmailModelCaller(
   config: EmailModelConfig,
   mode: "manual" | "automatic" = "manual",
 ): EmailModelCaller {
-  const client = new Anthropic({
+  const client = budgetedAnthropic({
     apiKey, timeout: mode === "automatic" ? 20000 : EMAIL_TIMEOUT_MS, maxRetries: mode === "automatic" ? 0 : 1,
-    ...(mode === "automatic" && {
-      baseURL: "https://api.anthropic.com", authToken: null, logLevel: "off",
-      fetchOptions: { redirect: "error" },
-    }),
   });
 
   return async (req) => {
@@ -221,6 +216,7 @@ const OPERATION_ERRORS: Record<ModelOperationContext, { timeout: string; unknown
  * deterministic comparison had already succeeded.
  */
 export function friendlyModelError(err: unknown, operation: ModelOperationContext = "draft"): string {
+  if (err instanceof Error && err.message.includes(AI_PAUSED)) return AI_PAUSED;
   const kind = classifyModelError(err);
   if (kind === "timeout" || kind === "unknown") return OPERATION_ERRORS[operation][kind];
   return SHARED_ERRORS[kind];
