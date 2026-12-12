@@ -9,7 +9,7 @@
 //     contract never marks anything paid or booked.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { findMatchingClientSession } from "@/lib/clientSessions";
+import { findMatchingClientSession, normalizeClientSessionDate } from "@/lib/clientSessions";
 import { computeAdvancedStatus } from "@/lib/emailTimelineScan";
 import { INQUIRY_STATUS } from "@/lib/inquiryReconcile";
 import type { WindowEvidence } from "@/lib/timelineSync/evidence";
@@ -100,6 +100,14 @@ function planDocumentStatuses(session: SyncSession, evidence: WindowEvidence): S
   return { updates, parts };
 }
 
+// A date saved without a clock comes back from timestamptz at midnight UTC.
+// The same instant can also be a real Pacific evening the day before.
+function shootCalendarDay(value: string | null, inquiry: SyncInquiry | null) {
+  const midnight = value?.match(/^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.0+)?(?:Z|\+00:00)$/);
+  if (midnight && (!inquiry?.session_date || inquiry.session_date === midnight[1])) return midnight[1];
+  return normalizeClientSessionDate(value);
+}
+
 function estimatedDelivery(sessionDate: string): string | null {
   const shoot = new Date(sessionDate);
   if (Number.isNaN(shoot.getTime())) return null;
@@ -120,6 +128,7 @@ export function planSessionUpdates(
 ): SessionPlan {
   const plan: SessionPlan = evidence ? planDocumentStatuses(session, evidence) : { updates: {}, parts: [] };
 
+  const shootDay = shootCalendarDay(session.session_date, inquiry);
   if (evidence) {
     const nextStatus = computeAdvancedStatus(session.current_status, {
       replySent: !!evidence.reply || !!inquiry?.reply_sent_at,
@@ -127,7 +136,7 @@ export function planSessionUpdates(
       contractSent: !!evidence.contractSent || !!inquiry?.contract_sent_at,
       depositPaid: !!evidence.depositPaid || !!inquiry?.deposit_paid_at,
       contractSigned: !!evidence.contractSigned,
-      sessionDatePast: !!session.session_date && session.session_date < today,
+      sessionDatePast: !!shootDay && shootDay < today,
       galleryDelivered: !!evidence.galleryDelivered || !!inquiry?.gallery_delivered_at,
     });
     if (nextStatus) {
@@ -136,8 +145,8 @@ export function planSessionUpdates(
     }
   }
 
-  if (session.session_date && !session.estimated_delivery_date) {
-    const delivery = estimatedDelivery(session.session_date);
+  if (shootDay && !session.estimated_delivery_date) {
+    const delivery = estimatedDelivery(shootDay);
     if (delivery) {
       plan.updates.estimated_delivery_date = delivery;
       plan.parts.push("delivery date set");

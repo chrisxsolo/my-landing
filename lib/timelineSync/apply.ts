@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { buildClientSessionDateTime } from "@/lib/clientSessionInquirySeed";
 import { advancePortalSessionForDeposit } from "@/lib/adminPortalSessionUpsert";
 import { buildBookedAvailabilityNote, CLIENT_SESSION_TABLE } from "@/lib/clientSessions";
 import type { InquiryStamps, SessionPlan, SyncInquiry, SyncSession } from "@/lib/timelineSync/plan";
@@ -55,6 +56,11 @@ export type PlannedInquiry = {
   clientSessions: SyncSession[];
 };
 
+function portalDate(date: string, stamps: InquiryStamps) {
+  const time = typeof stamps.preferred_time === "string" ? stamps.preferred_time : null;
+  return buildClientSessionDateTime(date, null, time);
+}
+
 /**
  * A shoot date agreed over email: once the deposit is in, the calendar day is
  * marked booked, and the client's single dateless portal session gets the
@@ -76,7 +82,7 @@ async function applyAgreedDate(supabase: SupabaseClient, planned: PlannedInquiry
   }
   const [only] = clientSessions;
   if (clientSessions.length === 1 && !only.session_date) {
-    if (!await updateById(supabase, CLIENT_SESSION_TABLE, only.id, { session_date: date })) failed++;
+    if (!await updateById(supabase, CLIENT_SESSION_TABLE, only.id, { session_date: portalDate(date, stamps) })) failed++;
   }
   return failed;
 }
@@ -93,7 +99,7 @@ async function ensureSessionForDeposit(supabase: SupabaseClient, planned: Planne
       clientEmail: inquiry.email,
       clientName: inquiry.name,
       sessionType: inquiry.session_type,
-      sessionDate: inquiry.session_date ?? (stamps.session_date as string | undefined) ?? null,
+      sessionDate: inquiry.session_date ?? (typeof stamps.session_date === "string" ? portalDate(stamps.session_date, stamps) : null),
       location: inquiry.location,
     });
     return { created: result === "created", failed: 0 };

@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import Anthropic from "@anthropic-ai/sdk";
+import { AGREED_SCHEDULE, readSchedule, renderEmails, scheduleMessages, SCHEDULE_FIELDS, type ScheduleMessage } from "./emailSchedule";
 import { hasExcludedLabel, msgDate } from "@/lib/gmailSyncHelpers";
 import {
   CLIENT_SESSION_STATUS_VALUES,
@@ -105,14 +106,14 @@ export type ThreadEntry = {
  * be searched or none of the found messages could be read — an unreadable
  * thread must surface as a failed scan, not as "no milestones".
  */
-async function fetchClientThread(auth: string, clientEmail: string): Promise<ThreadEntry[]> {
+export async function fetchClientThread(auth: string, clientEmail: string, limit = MAX_EMAILS_PER_CLIENT): Promise<ThreadEntry[]> {
   const searchRes = await fetch(
     `${GMAIL_API}/messages?q=${encodeURIComponent(excludePaymentReportNotices(`from:${clientEmail} OR to:${clientEmail}`))}&maxResults=20`,
     { headers: { Authorization: auth } },
   );
   if (!searchRes.ok) throw new Error(`Gmail thread search failed (${searchRes.status})`);
   const data = await searchRes.json() as { messages?: { id: string }[] };
-  const ids = (data.messages ?? []).map(m => m.id).slice(0, MAX_EMAILS_PER_CLIENT);
+  const ids = (data.messages ?? []).map(m => m.id).slice(0, limit);
   if (!ids.length) return [];
 
   const messages = await Promise.all(ids.map(async id => {
@@ -181,14 +182,13 @@ Identify the FIRST email (lowest number) that clearly shows each milestone:
 - gallery_delivered: photographer delivered the final photo gallery (gallery link such as Pixieset, "your photos are ready", download link)
 
 Also extract:
-- session_date: the shoot date once both sides clearly agree on it (e.g. client says "let's lock in 8/1" and the photographer confirms). Output as YYYY-MM-DD, inferring the year from the email dates around it. If the date was later rescheduled, use the FINAL agreed date. null when no date is clearly agreed — a list of candidate dates the client is still deciding between does NOT count.
-- session_time: the shoot start time once both sides clearly agree on it (e.g. photographer proposes "Would 4:00pm work?" and the client confirms). Output as 24-hour HH:MM. If the time was later changed, use the FINAL agreed time. null when no time is clearly agreed.
+${AGREED_SCHEDULE}
 - meeting_point: the exact spot where the photographer and client will meet at the start of the shoot (e.g. "front steps of Tower Hall", "the fountain by the main entrance"), in the words used in the thread and under 120 characters. Only when the photographer states it or both sides clearly agree on it. If it later changed, use the FINAL one. A campus, park or city on its own is the location, NOT a meeting point. null when no specific spot is given.
 
 Be conservative: only report a milestone when the evidence is clear for THIS client. Mentioning a future invoice ("I'll send an invoice") does NOT count as invoice_sent. Discussing price is not deposit_paid.
 
 Respond ONLY with valid JSON — no markdown, no code fences, no explanation:
-{"reply_sent":<email number or null>,"invoice_sent":<email number or null>,"contract_sent":<email number or null>,"deposit_paid":<email number or null>,"contract_signed":<email number or null>,"gallery_delivered":<email number or null>,"session_date":<"YYYY-MM-DD" or null>,"session_time":<"HH:MM" or null>,"meeting_point":<text or null>}`;
+{"reply_sent":<email number or null>,"invoice_sent":<email number or null>,"contract_sent":<email number or null>,"deposit_paid":<email number or null>,"contract_signed":<email number or null>,"gallery_delivered":<email number or null>,${SCHEDULE_FIELDS},"meeting_point":<text or null>}`;
 
 const INDEX_FIELDS = [
   "reply_sent", "invoice_sent", "contract_sent", "deposit_paid", "contract_signed", "gallery_delivered",
@@ -199,7 +199,8 @@ const INDEX_FIELDS = [
  * and every milestone must be null or a whole email number that exists in the
  * thread — anything else is discarded, never coerced. Throws on non-JSON.
  */
-export function parseMilestoneIndices(raw: string, emailCount: number): MilestoneIndices {
+export function parseMilestoneIndices(raw: string, messages: ScheduleMessage[]): MilestoneIndices {
+  const emailCount = messages.length;
   let parsed: unknown;
   try {
     parsed = JSON.parse(extractJson(raw));
@@ -213,15 +214,13 @@ export function parseMilestoneIndices(raw: string, emailCount: number): Mileston
   const record = parsed as Record<string, unknown>;
   const index = (value: unknown) =>
     typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= emailCount ? value : null;
-  const text = (value: unknown, pattern: RegExp) =>
-    typeof value === "string" && pattern.test(value) ? value : null;
-
+  const schedule = readSchedule(record, messages);
   const indices = Object.fromEntries(INDEX_FIELDS.map(field => [field, index(record[field])])) as
     Pick<MilestoneIndices, (typeof INDEX_FIELDS)[number]>;
   return {
     ...indices,
-    session_date: text(record.session_date, /^\d{4}-\d{2}-\d{2}$/),
-    session_time: text(record.session_time, /^([01]\d|2[0-3]):[0-5]\d$/),
+    session_date: schedule.date,
+    session_time: schedule.time,
     meeting_point: cleanMeetingPoint(record.meeting_point),
   };
 }
@@ -249,9 +248,8 @@ export async function scanClientEmailMilestones(
   const entries = await fetchClientThread(auth, client.email);
   if (!entries.length) return null;
 
-  const thread = entries
-    .map(e => `--- Email ${e.index} | ${e.direction} | ${e.iso.slice(0, 10)} | Subject: ${e.subject} ---\n${e.body}`)
-    .join("\n\n");
+  const messages = scheduleMessages(entries);
+  const thread = renderEmails(entries, messages);
 
   // No retries and a hard timeout: one slow call must not eat the route budget.
   const anthropic = new Anthropic({ timeout: MODEL_TIMEOUT_MS, maxRetries: 0 });
@@ -266,7 +264,7 @@ export async function scanClientEmailMilestones(
   });
 
   const first = res.content[0];
-  const indices = parseMilestoneIndices(first?.type === "text" ? first.text : "", entries.length);
+  const indices = parseMilestoneIndices(first?.type === "text" ? first.text : "", messages);
   const dateOf = (n: number | null) =>
     n === null ? null : entries.find(e => e.index === n)?.iso ?? null;
 

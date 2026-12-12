@@ -318,11 +318,21 @@ describe("POST /api/admin/sessions/sync-sent-invoices", () => {
     expect(body.report.applied.sessionsCreated).toBe(0);
   });
 
+  it("keeps the agreed Pacific clock time when filling an empty portal session", async () => {
+    const mail: FakeMail = { id: "date", box: `thread:${CLIENT}`, from: OWNER, to: CLIENT,
+      subject: "Session", at: recent(2), body: "Confirmed for January 5, 2027 at 4 pm." };
+    state.aiText = JSON.stringify({ date_text: "January 5, 2027", date_message: 1, time_text: "4 pm", time_message: 1 });
+    const tables = { inquiries: [inquiryRow()], client_sessions: [sessionRow()] };
+    await runSync([mail], tables);
+    expect(tables.inquiries[0]).toMatchObject({ session_date: "2027-01-05", preferred_time: "16:00" });
+    expect(tables.client_sessions[0].session_date).toBe("2027-01-06T00:00:00.000Z");
+  });
+
   it("retries the calendar write next run when it fails", async () => {
     const thread: FakeMail[] = [
-      { id: "t1", box: `thread:${CLIENT}`, from: OWNER, to: CLIENT, subject: "Re: hi", at: recent(4), body: "Confirmed for the 5th." },
+      { id: "t1", box: `thread:${CLIENT}`, from: OWNER, to: CLIENT, subject: "Re: hi", at: recent(4), body: "Confirmed for January 5, 2027." },
     ];
-    state.aiText = JSON.stringify({ session_date: "2027-01-05" });
+    state.aiText = JSON.stringify({ date_text: "January 5, 2027", date_message: 1 });
     const tables = { inquiries: [inquiryRow({ deposit_paid_at: recent(5), booking_confirmed: true })], client_sessions: [sessionRow({ current_status: "booked", invoice_status: "paid" })] };
     const failed = await runSync(thread, tables, {}, { failUpdatesOn: ["client_sessions"] });
     expect(tables.inquiries[0].session_date).toBeNull();

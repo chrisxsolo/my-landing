@@ -113,6 +113,19 @@ describe("planSessionUpdates", () => {
     expect(planSessionUpdates(later, evidence, inquiry(), today).updates).toEqual({});
   });
 
+  it("uses the Pacific shoot day for delivery and completion after an evening shoot", () => {
+    const evening = session({ session_date: "2027-01-06T00:30:00.000Z", current_status: "booked" });
+    expect(planSessionUpdates(evening, NONE, null, "2027-01-06").updates).toMatchObject({
+      estimated_delivery_date: "2027-01-19", current_status: "session_completed",
+    });
+  });
+
+  it("keeps the inquiry day of a legacy date-only timestamp stored at UTC midnight", () => {
+    const dateOnly = session({ session_date: "2027-01-06T00:00:00+00:00", current_status: "booked" });
+    const source = inquiry({ session_date: "2027-01-06" });
+    expect(planSessionUpdates(dateOnly, NONE, source, "2027-01-06").updates).toEqual({ estimated_delivery_date: "2027-01-20" });
+  });
+
   it("applies no evidence to a session that could not be tied to one booking", () => {
     const dated = session({ session_date: "2026-12-01" });
     expect(planSessionUpdates(dated, null, null, today).updates).toEqual({ estimated_delivery_date: "2026-12-15" });

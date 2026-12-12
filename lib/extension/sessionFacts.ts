@@ -10,6 +10,7 @@
 
 import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
+import { readSchedule } from "../emailSchedule";
 import { sportsTeamScopeMatches } from "../ai/sportsTeamPortraitScope";
 import {
   FACT_STATUSES, NO_FACTS, NO_PACKAGE, TOTAL_KINDS,
@@ -29,7 +30,7 @@ const MIN_PACKAGE_MINUTES = 15;
 const MAX_PACKAGE_MINUTES = 480;
 const EXTRACTION_MODEL = "claude-haiku-4-5";
 /** Part of the cache key: bump when the prompt or the normalizer changes what a thread yields. */
-const EXTRACTION_VERSION = "2026-12-09";
+const EXTRACTION_VERSION = "2026-12-12-chrono";
 
 const SESSION_TYPES = new Set([
   "graduation", "senior-portraits", "family", "extended-family", "couples", "engagement", "proposal", "elopement", "maternity", "event", "other",
@@ -61,6 +62,7 @@ Extract:
    date_text: that date exactly as the message wrote it (e.g. "29th Nov", "May 16", "next Saturday"). date_message: the number of the message that wrote it.
    date_status: "confirmed" when both sides settled on it (one named it and the other accepted, including a short reply such as "sounds good" to the message that named it), "proposed" when one side asked for or offered it and the other has not accepted yet, "conflicting" when different dates are still on the table. null when date is null.
 2. Time: the standing session time (e.g. "10:00 AM", "6:00 PM - 7:00 PM", "golden hour"). An explicitly agreed clock time or range always wins; keep it exactly as agreed and format it like "6:00 PM". If none was agreed, use the most recently proposed time from either party: a time the client asks for later replaces a general suggestion made earlier ("around 3pm" is "3:00 PM"). Return "golden hour" only when someone affirmatively asked for or agreed to golden-hour / sunset timing for this session ("around sunset", "golden hour", "a start time around sunset") and no clock time was requested or agreed afterwards. "Not golden hour", "golden hour is unavailable" or a general description of golden hour is not a request. Never work out a clock time from "golden hour" yourself. null only if no time was ever requested in any email.
+   time_text: the exact time phrase including range and zone, time_message: the number of the original message containing it.
    time_status: "confirmed" when both sides agreed on that time (one proposed it and the other accepted), "proposed" when it was suggested or requested but not yet accepted, "conflicting" when different times are still on the table and none was settled. null when time is null.
 3. Location: the named place most recently discussed for the shoot itself: a school, park, field, venue, neighborhood or city (e.g. "UC Berkeley", "SJSU", "Golden Gate Park", "San Francisco City Hall"). If only a city was mentioned for the shoot, return the city (e.g. "SF" → "San Francisco"). The photographer's own base, service area or the city in an email signature is not the shoot location. Return a short place name only — never a sentence or a quote from the email. null if not found.
 4. Session type: one of "graduation", "senior-portraits", "family", "extended-family", "couples", "engagement", "proposal", "elopement", "maternity", "event", "other" — what the client is booking, from the inquiry and the emails. "graduation" only for graduation photos (cap and gown, commencement, graduating). "senior-portraits" for senior portraits and for team or athlete portraits that are not graduation photos. The word "senior", a school or team name, or the mention of a campus does not make a session a graduation. An email signature or footer that lists services (such as "Portrait | Graduation") describes the photographer's business, never this booking. "engagement" is a couple who are already engaged and want photos together; "proposal" only when the proposal itself is going to be photographed. A couple describing a proposal that already happened, or one that fell through, is booking an engagement session, not a proposal. Decide from the whole conversation, not from the subject line or the form's category alone: what both sides most recently agreed replaces what the first message asked for. null if unclear.
@@ -95,7 +97,7 @@ Rules:
 - Do NOT invent a price — only extract amounts actually written in the emails. Never add, subtract or multiply amounts yourself.
 
 Respond ONLY with valid JSON:
-{"date":"YYYY-MM-DD","date_text":"as written","date_message":6,"date_status":"confirmed|proposed|conflicting","readable":"e.g. July 24th, 2026","time":"e.g. 10:00 AM","time_status":"confirmed|proposed|conflicting","location":"e.g. UC Berkeley","session_type":"family","total_fee":350,"total_kind":"agreed_total","total_status":"confirmed|proposed|conflicting","includes_travel":true,"total_fee_message":2,"rush_preview":{"status":"selected|removed|unclear|none","source_message":3,"evidence":"exact quote","in_total":false},"package":{"status":"selected|conflicting|none","minutes":60,"source_message":4,"evidence":"exact quote"},"people":2,"deliverables":"short summary",${CONTRACT_TERMS_JSON},"confidence":"high|medium|low"}
+{"date":"YYYY-MM-DD","date_text":"as written","date_message":6,"date_status":"confirmed|proposed|conflicting","readable":"e.g. July 24th, 2026","time":"e.g. 10:00 AM","time_text":"as written","time_message":6,"time_status":"confirmed|proposed|conflicting","location":"e.g. UC Berkeley","session_type":"family","total_fee":350,"total_kind":"agreed_total","total_status":"confirmed|proposed|conflicting","includes_travel":true,"total_fee_message":2,"rush_preview":{"status":"selected|removed|unclear|none","source_message":3,"evidence":"exact quote","in_total":false},"package":{"status":"selected|conflicting|none","minutes":60,"source_message":4,"evidence":"exact quote"},"people":2,"deliverables":"short summary",${CONTRACT_TERMS_JSON},"confidence":"high|medium|low"}
 Use null for any field not found.`;
 }
 
@@ -136,6 +138,7 @@ export interface NormalizeOptions {
   inquiryMessage?: string | null;
   /** Business-local send date of each transcript message, in order: the reference for a yearless date. */
   messageDates?: readonly string[];
+  messages?: readonly { direction: string; body: string }[];
   /** Business-local "today", used when the message that wrote the date is not known. */
   today?: string;
 }
@@ -193,14 +196,21 @@ function feeOf(value: unknown): number {
 /** Checks and coerces the model's JSON. Unusable fields become null; nothing throws. */
 export function normalizeExtractedFacts(raw: unknown, options: NormalizeOptions = {}): SessionFacts {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const { iso, worked_out } = resolveDate(r, options);
+  const schedule = readSchedule(r, (options.messages ?? []).map((m, i) => ({
+    day: options.messageDates?.[i] ?? "", body: m.direction === "other" ? "" : m.body,
+  })));
+  const fallback = resolveDate(r, options);
+  const iso = schedule.date ?? fallback.iso;
+  const needsReview = options.messages ? !schedule.date || !parseLooseDate(String(r.date_text), schedule.date) : fallback.worked_out;
   const dateStatus = factStatus(r.date_status, iso !== null);
   const fee = feeOf(r.total_fee);
   const total_fee = Number.isFinite(fee) && fee > 0 && fee < MAX_FEE_DOLLARS ? Math.round(fee * 100) / 100 : null;
   const kind = typeof r.total_kind === "string" && (TOTAL_KINDS as readonly string[]).includes(r.total_kind) ? r.total_kind as TotalKind : null;
   const sessionType = typeof r.session_type === "string" && SESSION_TYPES.has(r.session_type) ? r.session_type : null;
   const confidence = r.confidence === "high" || r.confidence === "medium" ? r.confidence : "low";
-  const time = shortText(r.time, 40);
+  const time = schedule.range ?? shortText(r.time, 40);
+  const timeStatus = time && (FACT_STATUSES as readonly string[]).includes(r.time_status as string) ? r.time_status as FactStatus : null;
+  const unverified = options.messages && !schedule.range;
   const people = typeof r.people === "number" && Number.isInteger(r.people) && r.people >= 1 && r.people <= MAX_PEOPLE ? r.people : null;
   const fromEmail = normalizeRushPreviewEvidence(r.rush_preview, total_fee === null ? null : r.total_fee_message, options.messageCount ?? 0);
   return {
@@ -208,9 +218,9 @@ export function normalizeExtractedFacts(raw: unknown, options: NormalizeOptions 
     date: iso,
     readable: iso ? formatReadable(iso) : null,
     // A date the model worked out from relative wording is shown for review, never as settled.
-    date_status: worked_out && dateStatus === "confirmed" ? "proposed" : dateStatus,
+    date_status: needsReview && dateStatus === "confirmed" ? "proposed" : dateStatus,
     time,
-    time_status: time && (FACT_STATUSES as readonly string[]).includes(r.time_status as string) ? r.time_status as FactStatus : null,
+    time_status: unverified && timeStatus === "confirmed" ? "proposed" : timeStatus,
     package: normalizePackageEvidence(r.package, options.messageCount ?? 0),
     location: shortText(r.location, MAX_LOCATION_CHARS),
     session_type: sessionType,
@@ -286,7 +296,7 @@ async function askModel(inq: FactsInquiry, thread: ReadThread): Promise<ModelAns
     return { kind: "unparsed" };
   }
   const facts = normalizeExtractedFacts(parsed, {
-    messageCount: thread.messageCount, inquiryMessage: inq.message, messageDates: thread.messageDates, today,
+    messageCount: thread.messageCount, inquiryMessage: inq.message, messageDates: thread.messageDates, messages: thread.messages, today,
   });
   return hasUsefulFacts(facts) ? { kind: "facts", facts } : { kind: "empty" };
 }

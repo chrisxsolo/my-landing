@@ -102,7 +102,7 @@ const ACCEPTANCE = { id: "syn-09", from: STUDIO, date: "2026-11-12T19:00:00Z", b
 // wrong one: the date must come from the client's own words, not from here.
 const answer = (over: Record<string, unknown> = {}) => JSON.stringify({
   date: "2027-11-29", date_text: "29th Nov", date_message: 8, date_status: "proposed",
-  time: "3:00 PM", time_status: "proposed", location: VENUE, session_type: "senior-portraits",
+  time: "3:00 PM", time_text: "3pm", time_message: 8, time_status: "proposed", location: VENUE, session_type: "senior-portraits",
   total_fee: 1200, total_kind: "agreed_total", total_status: "confirmed", includes_travel: null, total_fee_message: 7,
   package: { status: "selected", minutes: 60, source_message: 6 }, people: 8, deliverables: DELIVERABLES, confidence: "medium",
   ...over,

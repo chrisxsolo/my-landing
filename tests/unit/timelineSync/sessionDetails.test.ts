@@ -59,8 +59,8 @@ describe("cleanMeetingPoint", () => {
 
   it("is applied to the model's reply", () => {
     const raw = JSON.stringify({ meeting_point: "see https://example.com" });
-    expect(parseMilestoneIndices(raw, 2).meeting_point).toBeNull();
-    expect(parseMilestoneIndices(JSON.stringify({ meeting_point: "Library steps" }), 2).meeting_point).toBe("Library steps");
+    expect(parseMilestoneIndices(raw, []).meeting_point).toBeNull();
+    expect(parseMilestoneIndices(JSON.stringify({ meeting_point: "Library steps" }), []).meeting_point).toBe("Library steps");
   });
 });
 

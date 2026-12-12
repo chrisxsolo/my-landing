@@ -72,7 +72,7 @@ const QUOTE = "December 19 at 2:00 PM is available at the University of San Fran
 const ACCEPT = "December 19 at 2:00 PM works perfectly. I would like to book the 60-minute session.";
 
 const answer = (over: Record<string, unknown> = {}) => JSON.stringify({
-  date: "2026-12-19", date_text: "December 19", date_message: 2, date_status: "confirmed", time: "2:00 PM", time_status: "confirmed",
+  date: "2026-12-19", date_text: "December 19", date_message: 2, date_status: "confirmed", time: "2:00 PM", time_text: "2:00 PM", time_message: 2, time_status: "confirmed",
   location: "University of San Francisco", session_type: "graduation", total_fee: 425, total_kind: "quote", total_status: "confirmed", total_fee_message: 2,
   package: { status: "selected", minutes: 60, source_message: 3, evidence: "I would like to book the 60-minute session" }, people: 1, confidence: "high", ...over,
 });

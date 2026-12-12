@@ -37,11 +37,12 @@ afterEach(() => {
 });
 
 describe("parseMilestoneIndices", () => {
+  const messages = [{ body: "4pm", day: "2026-11-02" }, { body: "OK", day: "2026-11-03" }];
   it("keeps valid email numbers and discards everything else", () => {
     const parsed = parseMilestoneIndices(JSON.stringify({
       reply_sent: 2, invoice_sent: "2", contract_sent: 9, deposit_paid: 0, contract_signed: 1.5,
-      gallery_delivered: null, session_date: "next Friday", session_time: "16:00",
-    }), 3);
+      gallery_delivered: null, date_text: "next Friday", date_message: 9, time_text: "4pm", time_message: 1,
+    }), messages);
     expect(parsed).toEqual({
       reply_sent: 2, invoice_sent: null, contract_sent: null, deposit_paid: null, contract_signed: null,
       gallery_delivered: null, session_date: null, session_time: "16:00", meeting_point: null,
@@ -49,8 +50,8 @@ describe("parseMilestoneIndices", () => {
   });
 
   it("throws on output that is not a JSON object", () => {
-    expect(() => parseMilestoneIndices("I could not find anything", 3)).toThrow();
-    expect(() => parseMilestoneIndices("[1,2,3]", 3)).toThrow();
+    expect(() => parseMilestoneIndices("I could not find anything", messages)).toThrow();
+    expect(() => parseMilestoneIndices("[1,2,3]", messages)).toThrow();
   });
 });
 
@@ -74,6 +75,25 @@ describe("toThreadEntries", () => {
 });
 
 describe("scanMilestonesForClients", () => {
+  it("uses the Pacific date of the original proposal even when acceptance comes later", async () => {
+    vi.stubGlobal("fetch", createFakeGmail([
+      { ...thread[0], at: "2026-12-31T07:30:00Z", body: "Can we meet tomorrow from 4:30-5:30 pm?" },
+      { ...thread[1], at: "2026-12-31T18:00:00Z", body: "Perfect!" },
+    ]));
+    ai.text = JSON.stringify({ date_text: "tomorrow", date_message: 1, time_text: "4:30-5:30 pm", time_message: 1 });
+    const outcome = await scanMilestonesForClients("Bearer x", [client]);
+    expect(outcome.results.get(CLIENT)).toMatchObject({ sessionDate: "2026-12-31", sessionTime: "16:30" });
+    expect(ai.calls).toBe(1);
+  });
+
+  it("will not populate from quoted history or unsupported model values", async () => {
+    vi.stubGlobal("fetch", createFakeGmail([{ ...thread[0], body: "Cancel please.\n> Tomorrow at noon." }]));
+    ai.text = JSON.stringify({ date_text: "Tomorrow", date_message: 1, time_text: "noon", time_message: 1,
+      session_date: "2026-11-02", session_time: "12:00" });
+    const outcome = await scanMilestonesForClients("Bearer x", [client]);
+    expect(outcome.results.get(CLIENT)).toMatchObject({ sessionDate: null, sessionTime: null });
+  });
+
   it("dates milestones from the email itself, whatever its subject", async () => {
     vi.stubGlobal("fetch", vi.fn(createFakeGmail(thread)));
     ai.text = JSON.stringify({ reply_sent: 2, invoice_sent: 2, contract_sent: 2 });
