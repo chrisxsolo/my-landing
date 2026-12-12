@@ -112,7 +112,7 @@ begin
       or (w.state='running' and w.lease_until<=clock_timestamp()))
     order by w.retry_at,w.created_at limit 1 for update of w skip locked;
   if target is null then
-    update public.crm_controls set last_success=clock_timestamp();
+    update public.crm_controls set last_success=clock_timestamp() where singleton;
     return;
   end if;
   -- Reject changed identity or owner edits before any external read. Repeat at commit.
@@ -216,7 +216,9 @@ begin
     lease=null,lease_until=null,retry_at=clock_timestamp()+make_interval(secs=>30*power(2,w.attempts)+random()*15),
     finished_at=case when outcome<>'retry_wait' then clock_timestamp() end where id=w.id;
   if w.lease_until<=clock_timestamp() then raise exception 'crm_expired'; end if;
-  if outcome in ('succeeded','needs_review') then update public.crm_controls set last_success=clock_timestamp(); end if;
+  if outcome in ('succeeded','needs_review') then
+    update public.crm_controls set last_success=clock_timestamp() where singleton;
+  end if;
   return true;
 end $$;
 
@@ -231,7 +233,8 @@ begin
     update public.crm_controls set generation=gen_random_uuid(),
       paused=case when cmd='pause' then (p_action->>'paused')::boolean else paused end,
       disabled=case when cmd='pause' then disabled when (p_action->>'enabled')::boolean then array_remove(disabled,role_id)
-        else array_append(array_remove(disabled,role_id),role_id) end;
+        else array_append(array_remove(disabled,role_id),role_id) end
+      where singleton;
     update public.crm_jobs set state='cancelled',reason='settings_changed',lease=null,lease_until=null,finished_at=clock_timestamp()
       where state in ('queued','running','retry_wait');
   elsif cmd='label' and jsonb_typeof(p_action->'correct')='boolean' then

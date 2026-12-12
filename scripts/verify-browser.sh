@@ -66,7 +66,7 @@ case "$suite" in
       if [[ "$ADMIN_VISUAL" == record ]]; then flags=(--update-snapshots=all); fi
       npx playwright test --config playwright.admin.config.ts visual.spec.ts --project chromium "${flags[@]}"
     else
-      npx playwright test --config playwright.admin.config.ts interactions.spec.ts document-tools.spec.ts workspaces.spec.ts contrast.spec.ts booking-approvals.spec.ts
+      npx playwright test --config playwright.admin.config.ts interactions.spec.ts document-tools.spec.ts workspaces.spec.ts contrast.spec.ts booking-approvals.spec.ts ai-operations.spec.ts inbox-assistant.spec.ts
     fi ;;
   worker)
     if [[ "${FULL_GALLERY_TESTS:-}" == true ]]; then
