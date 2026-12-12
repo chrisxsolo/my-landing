@@ -9,13 +9,18 @@ begin
   end if;
   a := public.reserve_site_ai(19000000);
   b := public.reserve_site_ai(1000000);
-  if a is null or b is null or public.reserve_site_ai(1) is not null
-    or public.reserve_site_ai(-1) is not null or public.reserve_site_ai(null) is not null
-    or public.settle_site_ai(a,19000001) or public.settle_site_ai(a,-1)
-    or not public.settle_site_ai(a,1234) or public.settle_site_ai(a,0)
-    or public.site_ai_month() <> '{"held":1000000,"spent":1234}'::jsonb
-    or public.reserve_site_ai(18998767) is not null
-    or public.reserve_site_ai(18998766) is null
-  then raise exception 'Unexpected budget enforcement'; end if;
+  if a is null or b is null then raise exception 'Exact cap rejected'; end if;
+  if public.reserve_site_ai(1) is not null then raise exception 'Exceeded cap'; end if;
+  if public.reserve_site_ai(-1) is not null then raise exception 'Negative hold'; end if;
+  if public.reserve_site_ai(null) is not null then raise exception 'Null hold'; end if;
+  if public.settle_site_ai(a,19000001) then raise exception 'Excess charge'; end if;
+  if public.settle_site_ai(a,-1) then raise exception 'Negative charge'; end if;
+  if not public.settle_site_ai(a,1234) then raise exception 'Valid charge rejected'; end if;
+  if public.settle_site_ai(a,0) then raise exception 'Charge changed twice'; end if;
+  if public.site_ai_month() <> '{"held":1000000,"spent":1234}'::jsonb then
+    raise exception 'Incorrect remaining balance';
+  end if;
+  if public.reserve_site_ai(18998767) is not null then raise exception 'Exceeded remaining balance'; end if;
+  if public.reserve_site_ai(18998766) is null then raise exception 'Exact balance rejected'; end if;
 end $$;
 rollback;
