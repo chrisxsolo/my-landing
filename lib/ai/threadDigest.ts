@@ -12,12 +12,14 @@
 // hallucinate the thing it was called to pin down.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { assessReply, type ReplyStatus } from "./replyBrief";
 import { parseKnownMoneyCents } from "@/lib/paymentTotalInference";
 import { formatCents } from "@/lib/confirmationPricing";
 
 export type ThreadMessage = {
   /** ISO timestamp or any Date-parseable string. */
   timestamp: string | number;
+  threadId?: string;
   fromMe: boolean;
   body: string;
 };
@@ -39,7 +41,8 @@ export type ThreadDigest = {
   quotedPrices: string[];
   /** Dates discussed as free text, in the order they appeared. */
   datesDiscussed: string[];
-  /** Client questions still unanswered in the newest client message. */
+  replyStatus: ReplyStatus;
+  /** Client questions since the last reply in the active Gmail thread. */
   openQuestions: string[];
 };
 
@@ -153,27 +156,6 @@ function extractDatesDiscussed(messages: ThreadMessage[]): string[] {
   return dates;
 }
 
-/**
- * Questions from the newest client message.
- *
- * Only the newest message, because older questions were almost certainly
- * answered — and listing them invites the model to answer them twice.
- */
-function extractOpenQuestions(messages: ThreadMessage[]): string[] {
-  const lastClientMessage = [...messages].reverse().find((m) => !m.fromMe);
-  if (!lastClientMessage) return [];
-
-  // Split on every sentence end, not only on "?". A client who writes a
-  // paragraph and finishes it with a question used to yield the whole
-  // paragraph as one "question", and the keyword-coverage check then reported
-  // it unanswered no matter what the draft said.
-  return lastClientMessage.body
-    .split(/(?<=[.!?])\s+|\n/)
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence.endsWith("?") && sentence.length > 8)
-    .slice(0, 5);
-}
-
 export function buildThreadDigest(
   messages: ThreadMessage[],
   now: Date = new Date(),
@@ -182,6 +164,7 @@ export function buildThreadDigest(
     (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
   );
   const newest = ordered.at(-1);
+  const brief = assessReply(ordered);
 
   const lastMs = newest ? new Date(newest.timestamp).getTime() : NaN;
   const daysSinceLastMessage = Number.isFinite(lastMs)
@@ -191,13 +174,14 @@ export function buildThreadDigest(
   return {
     messageCount: ordered.length,
     daysSinceLastMessage,
-    awaitingChrisReply: Boolean(newest && !newest.fromMe),
+    awaitingChrisReply: brief.status === "reply",
     invoice: classifyDocument(ordered, INVOICE_WORD),
     contract: classifyDocument(ordered, CONTRACT_WORD),
     depositPaid: detectDepositPaid(ordered),
     quotedPrices: extractQuotedPrices(ordered),
     datesDiscussed: extractDatesDiscussed(ordered),
-    openQuestions: extractOpenQuestions(ordered),
+    replyStatus: brief.status,
+    openQuestions: brief.questions,
   };
 }
 
@@ -244,9 +228,6 @@ export function renderThreadDigest(digest: ThreadDigest, stalePrices: readonly n
   }
   if (digest.daysSinceLastMessage !== null && digest.daysSinceLastMessage >= 3 && digest.awaitingChrisReply) {
     lines.push(`The client has been waiting ${digest.daysSinceLastMessage} days for a reply. Open by apologising once for the delay.`);
-  }
-  if (digest.openQuestions.length) {
-    lines.push(`Questions in their latest email that must be answered: ${digest.openQuestions.map((q) => `"${q}"`).join(" ")}`);
   }
   return lines;
 }

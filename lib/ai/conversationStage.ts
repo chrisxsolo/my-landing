@@ -187,6 +187,7 @@ export type StageInput = {
  */
 export function detectStage(input: StageInput): ConversationStage {
   const { digest, admin, latestClientMessage, inquiryMessage, hasSessionDate } = input;
+  if (digest.messageCount && !latestClientMessage) return "general_follow_up";
   const text = (latestClientMessage ?? inquiryMessage ?? "").toLowerCase();
 
   // Two different questions, and the old code answered both with one boolean.

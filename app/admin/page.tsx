@@ -1,4 +1,5 @@
 "use client";
+import type { InboxThread } from "@/app/api/gmail/inbox/route";
 import { Queue } from "@/app/admin/booking-approvals/Queue";
 import { supabase } from '@/lib/supabase'
 import Link from "next/link";
@@ -496,7 +497,6 @@ function AdminDashboard() {
   const [gmailConnected,setGmailConnected]=useState(false);
   const [gmailEmail,setGmailEmail]=useState<string|null>(null);
   const [gmailLoading,setGmailLoading]=useState(false);
-  type InboxThread={threadId:string;fromName:string;fromEmail:string;subject:string;snippet:string;timestamp:number;messageCount:number;isUnread:boolean};
   const [inboxThreads,setInboxThreads]=useState<InboxThread[]>([]);
   const [inboxLoading,setInboxLoading]=useState(false);
   const [blockedSenders,setBlockedSenders]=useState<string[]>([]);
@@ -702,12 +702,13 @@ function AdminDashboard() {
     try{
       const payload={
         name:t.fromName,email:t.fromEmail,
-        message:`Subject: ${t.subject}\n\n${inboxContext[t.threadId]??t.snippet}`,
+        inbox:{threadId:t.threadId,messageId:t.messageId},
+        feedback:inboxContext[t.threadId]?.trim() || null,
         session_type:null,date_in_mind:null,phone:null,
       };
       const res=await fetch("/api/draft-reply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const json=await res.json();
-      if(json.draft)setInboxDraft(p=>({...p,[t.threadId]:json.draft}));
+      if(json.draft)setInboxDraft(p=>p[t.threadId]===inboxDraft[t.threadId]?{...p,[t.threadId]:json.draft}:p);
       else showToast(json.error??"Draft failed",false);
     }catch{showToast("Draft failed",false);}
     finally{setInboxDraftLoading(p=>({...p,[t.threadId]:false}));}

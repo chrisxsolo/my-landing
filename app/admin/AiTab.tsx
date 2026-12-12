@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { C } from "@/lib/colors";
 import { T } from "@/app/admin/adminTheme";
+import { saveBatchDrafts, type DraftResult } from "@/lib/ai/batchDrafts";
 import AiRulesPanel from "./AiRulesPanel";
 
 type Message = { role: "user" | "assistant"; content: string };
-
-type DraftResult = { inquiry_id: number; inquiry_name: string; draft: string };
 
 export default function AiTab() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -199,12 +198,18 @@ export default function AiTab() {
   }
 
   function saveDraftsToLocalStorage() {
-    for (const r of batchResults) {
-      localStorage.setItem(`draft_${r.inquiry_id}`, r.draft);
-      localStorage.setItem(`ai_draft_${r.inquiry_id}`, r.draft);
+    try {
+      const counts = saveBatchDrafts(batchResults, localStorage);
+      setBatchSaved(true);
+      setBatchMsg([
+        counts.saved + " saved to Inquiries.",
+        counts.protected ? counts.protected + " edited drafts kept." : "",
+        counts.invalid ? counts.invalid + " skipped for review." : "",
+      ].filter(Boolean).join(" "));
+    } catch (error) {
+      console.error("Batch draft storage failed", error);
+      setBatchMsg("Failed to save all drafts. Check available browser storage.");
     }
-    setBatchSaved(true);
-    setBatchMsg(`${batchResults.length} drafts saved — open the Inquiries tab to use them.`);
   }
 
   const card = "bg-white rounded-2xl border border-slate-100 overflow-hidden";
@@ -389,19 +394,19 @@ export default function AiTab() {
           {batchResults.length > 0 && (
             <div className="mt-3 space-y-2">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-600">{batchResults.length} drafts ready</p>
+                <p className="text-xs font-semibold text-slate-600">{batchResults.length} drafts generated</p>
                 <button
                   onClick={saveDraftsToLocalStorage}
                   disabled={batchSaved}
                   className="text-xs font-bold px-3 py-1 rounded-lg disabled:opacity-50"
                   style={{ background: "rgba(16,185,129,0.1)", color: T.green, border: "1px solid rgba(16,185,129,0.2)" }}>
-                  {batchSaved ? "Saved to Inquiries ✓" : "Load into Inquiries tab"}
+                  {batchSaved ? "Processed" : "Load into Inquiries tab"}
                 </button>
               </div>
               <div className="max-h-48 overflow-y-auto space-y-2">
                 {batchResults.map(r => (
                   <div key={r.inquiry_id} className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-100">
-                    <p className="text-xs font-semibold text-slate-700 mb-1">{r.inquiry_name}</p>
+                    <p className="text-xs font-semibold text-slate-700 mb-1">{r.inquiry_name}{!r.valid && " · Needs review"}</p>
                     <p className="text-xs text-slate-500 line-clamp-2">{r.draft}</p>
                   </div>
                 ))}

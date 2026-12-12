@@ -24,6 +24,7 @@ import { fetchAvailabilitySnapshot } from "@/lib/ai/availabilitySnapshot";
 import { fetchWritingRules, fetchExamplePool, recordUsage, fetchMonthToDateSpendUsd } from "@/lib/ai/aiEmailStore";
 import { resolveBudgetConfig, evaluateBudget, type EmailOperation } from "@/lib/ai/aiUsage";
 import { estimateRecordCostUsd } from "@/lib/ai/aiUsage";
+import { inboxDraftContext } from "@/lib/ai/inboxDraft";
 import { dedupe, dedupKey } from "@/lib/ai/requestDedup";
 import {
   generateDraft, refineDraft, polishDraft, shortenDraft, naturalizeDraft,
@@ -62,7 +63,8 @@ type Body = {
   school?: string | null;
   people?: string | number | null;
   instagram?: string | null;
-  thread_messages?: { timestamp?: string | number; fromMe?: boolean; body?: string }[];
+  inbox?: unknown;
+  thread_messages?: { threadId?: string; timestamp?: string | number; fromMe?: boolean; body?: string }[];
   thread_context?: string | null;
   thread_loaded?: boolean;
   latest_message_body?: string | null;
@@ -98,13 +100,12 @@ function resolveMode(body: Body): Mode {
 }
 
 function toThreadMessages(body: Body): ThreadMessage[] {
-  return (body.thread_messages ?? [])
-    .filter((message) => typeof message.body === "string" && message.body.trim())
-    .map((message) => ({
-      timestamp: message.timestamp ?? new Date().toISOString(),
-      fromMe: Boolean(message.fromMe),
-      body: String(message.body),
-    }));
+  return (body.thread_messages ?? []).map((message) => ({
+    threadId: message.threadId,
+    timestamp: message.timestamp ?? new Date().toISOString(),
+    fromMe: Boolean(message.fromMe),
+    body: String(message.body),
+  }));
 }
 
 function toInquiry(body: Body): InquiryInput {
@@ -142,8 +143,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  if (!body.name || !body.email) {
+  if (!body?.name || !body.email || typeof body.email !== "string") {
     return NextResponse.json({ error: "name and email are required." }, { status: 400 });
+  }
+
+  if (body.thread_messages !== undefined && (!Array.isArray(body.thread_messages)
+    || body.thread_messages.some(m => !m || typeof m.body !== "string"
+      || (m.threadId !== undefined && typeof m.threadId !== "string")
+      || (m.fromMe !== undefined && typeof m.fromMe !== "boolean")
+      || (m.timestamp !== undefined && !["string", "number"].includes(typeof m.timestamp))))) {
+    return NextResponse.json({ error: "Invalid thread messages." }, { status: 400 });
   }
 
   const mode = resolveMode(body);
@@ -170,11 +179,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: budget.message, budget }, { status: 429 });
   }
 
-  const key = dedupKey([
-    mode, body.email, body.message, currentDraft,
-    body.feedback, body.raw_draft, body.latest_message_body,
-    confirmedPricesOf(body.confirmed_prices).join(","),
-  ]);
+  if (body.inbox !== undefined) {
+    const context = await inboxDraftContext(body.inbox, body.email);
+    if ("error" in context) return NextResponse.json({ error: context.error }, { status: context.status });
+    body = { ...body, ...context };
+  }
+
+  // Even identical latest emails can have different earlier questions or bookings.
+  const key = dedupKey([mode, body]);
 
   try {
     const result = await dedupe(key, async (): Promise<OperationResult> => {

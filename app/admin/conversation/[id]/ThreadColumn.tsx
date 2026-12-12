@@ -7,11 +7,13 @@ import type { RefObject } from "react";
 import type { GmailMessage } from "@/app/api/gmail/thread/route";
 import type { AdminInquiry } from "@/lib/adminInquiries";
 import { T, CONV, Icon, type IconName, Spinner, Panel, MonoLabel } from "../ui";
+import { replyLabels, type ConversationBrief } from "./replyContext";
 import { fmt12h, fmtDate, stripQuotes } from "./helpers";
 
 type Props = {
   inquiry: AdminInquiry;
   messages: GmailMessage[];
+  brief: ConversationBrief;
   threadLoading: boolean;
   expanded: Record<string, boolean>;
   bodies: Record<string, string>;
@@ -26,11 +28,10 @@ type Props = {
 };
 
 export default function ThreadColumn({
-  inquiry, messages, threadLoading, expanded, bodies, bodyLoading, threadExpanded,
+  inquiry, messages, brief, threadLoading, expanded, bodies, bodyLoading, threadExpanded,
   onThreadExpanded, onToggleMessage, onRefresh, copiedField, onCopyField, bottomRef,
 }: Props) {
-  const lastMsg  = messages.at(-1);
-  const yourTurn = lastMsg ? !lastMsg.isMe : inquiry.status === "new";
+  const yourTurn = brief.status === "reply" || brief.status === "follow_up";
 
   function renderMsg(msg: GmailMessage) {
     const isOpen  = expanded[msg.id] ?? false;
@@ -96,7 +97,7 @@ export default function ThreadColumn({
           <MonoLabel color={T.action}>Conversation</MonoLabel>
           <p className="text-xs mt-0.5" style={{ color: T.inkFaint }}>
             {threadLoading ? "Loading…" : messages.length === 0
-              ? "No prior emails found in Gmail"
+              ? (brief.complete ? "No prior emails found in Gmail" : "Gmail history unavailable")
               : `${messages.length} message${messages.length === 1 ? "" : "s"} with ${inquiry.name}`}
           </p>
         </div>
@@ -107,7 +108,7 @@ export default function ThreadColumn({
                 ? { background: T.amberBg, color: T.action, border: `1px solid ${T.amberBorder}` }
                 : { background: T.blueBg, color: T.blue, border: `1px solid ${T.blueBorder}` }}>
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: "currentColor" }} />
-              {yourTurn ? "Your turn" : "Waiting on client"}
+              {brief.complete ? replyLabels[brief.status] : "Partial history"}
             </span>
           )}
           <button onClick={onRefresh} disabled={threadLoading}
@@ -176,8 +177,8 @@ export default function ThreadColumn({
             style={{ background: T.inset, color: T.inkFaint }}>
             <Icon name="mail" size={18} />
           </div>
-          <p className="text-sm font-semibold" style={{ color: T.inkSoft }}>No emails found yet</p>
-          <p className="text-xs mt-1" style={{ color: T.inkFaint }}>Emails to/from {inquiry.email} will appear here</p>
+          <p className="text-sm font-semibold" style={{ color: T.inkSoft }}>{brief.complete ? "No emails found yet" : "Could not load Gmail"}</p>
+          <p className="text-xs mt-1" style={{ color: T.inkFaint }}>{brief.complete ? `Emails to/from ${inquiry.email} will appear here` : "Refresh to try again."}</p>
         </Panel>
       ) : (
         <>

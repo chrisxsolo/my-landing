@@ -532,7 +532,7 @@ function checkQuestionsAnswered(draft: string, context: EmailContext): Validatio
     if (covered < 0.34) {
       issues.push({
         type: "unanswered_question", category: "style", severity: "medium",
-        description: "A question in their latest email looks unanswered.",
+        description: "A question in this conversation looks unanswered.",
         excerpt: question,
       });
     }

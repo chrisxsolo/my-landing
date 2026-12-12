@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getValidTokens } from "@/lib/gmailTokens";
+import { hasExcludedLabel, parseSenderAddress } from "@/lib/gmailSyncHelpers";
 import { requireAdmin } from "@/lib/requireAdmin";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +55,9 @@ export async function GET(req: NextRequest) {
     { headers: { Authorization: auth } }
   );
 
-  if (!searchRes.ok) return NextResponse.json({ messages: [], myEmail: tokens.email });
+  if (!searchRes.ok) return NextResponse.json({
+    messages: [], myEmail: tokens.email, error: "Could not search Gmail. Refresh to retry.",
+  }, { status: 502 });
 
   const searchData = await searchRes.json() as { threads?: { id: string }[] };
   const threadIds  = (searchData.threads ?? []).map(t => t.id);
@@ -93,16 +96,15 @@ export async function GET(req: NextRequest) {
       if (seen.has(msg.id)) continue;
       seen.add(msg.id);
 
-      // Skip drafts — they haven't been sent and shouldn't appear in the thread view
-      if (msg.labelIds?.includes("DRAFT")) continue;
+      if (hasExcludedLabel(msg)) continue;
 
       const headers  = msg.payload?.headers ?? [];
       const h = (n: string) =>
         headers.find(x => x.name.toLowerCase() === n.toLowerCase())?.value ?? "";
       const from = h("From");
 
-      // Only mark as "me" if we have a valid email to compare against
-      const isMe = !!tokens.email && from.toLowerCase().includes(tokens.email.toLowerCase());
+      const isMe = Boolean(msg.labelIds?.includes("SENT"))
+        || (!!tokens.email && parseSenderAddress(from) === tokens.email.toLowerCase());
 
       messages.push({
         id:        msg.id,
@@ -121,5 +123,8 @@ export async function GET(req: NextRequest) {
 
   messages.sort((a, b) => a.timestamp - b.timestamp);
 
-  return NextResponse.json({ messages, myEmail: tokens.email });
+  return NextResponse.json({
+    messages, myEmail: tokens.email,
+    error: threadResults.includes(null) ? "Some Gmail conversations could not load. Refresh to retry." : undefined,
+  });
 }

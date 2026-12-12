@@ -2,7 +2,7 @@
 // Client conversation workspace — Darkroom edition. This file owns all state
 // and API handlers; presentation lives in the sibling panel components.
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { checkAuth } from "@/lib/adminAuth";
@@ -18,7 +18,8 @@ import {
 } from "@/lib/adminInquiries";
 import { requestPaymentCheck } from "@/lib/checkPaymentClient";
 import { T, CONV, STATUS_META, Icon, ConvStyles } from "../ui";
-import { fmtDate, readJsonSafe, stripQuotes, tryParseDate, type ReminderDraft } from "./helpers";
+import { getReplyContext } from "./replyContext";
+import { readJsonSafe, stripQuotes, tryParseDate, type ReminderDraft } from "./helpers";
 import { buildInquiryReplySubject, type SubjectSource } from "@/lib/schoolDetection";
 import { buildBookedAvailabilityNote } from "@/lib/clientSessions";
 import PipelineRail from "./PipelineRail";
@@ -98,6 +99,9 @@ export default function ConversationPage() {
   // Bodies loaded on demand when a message is expanded
   const [bodies,        setBodies]        = useState<Record<string, string>>({});
   const [bodyLoading,   setBodyLoading]   = useState<Record<string, boolean>>({});
+
+  const reply = useMemo(() => getReplyContext(messages, bodies, threadKnown && !threadLoading, inquiry?.name ?? ""),
+    [messages, bodies, threadKnown, threadLoading, inquiry?.name]);
 
   const [draft,         setDraft]         = useState("");
   const [lastAiDraft,     setLastAiDraft]     = useState("");   // latest AI draft (updated on every generate/refine)
@@ -345,7 +349,8 @@ export default function ConversationPage() {
       const list = json.messages ?? [];
       setMessages(list);
       setMyEmail(json.myEmail ?? "");
-      setThreadKnown(true);
+      setThreadKnown(!json.error);
+      if (json.error) showToast(json.error, false);
       // Expand the newest message for reading.
       const last = list.at(-1);
       if (last) setExpanded({ [last.id]: true });
@@ -368,7 +373,7 @@ export default function ConversationPage() {
 
   /** Fetches several message bodies at once, skipping any already held. */
   async function loadBodies(ids: string[]) {
-    const wanted = ids.filter(id => bodies[id] === undefined);
+    const wanted = ids.filter(id => !bodies[id]);
     if (!wanted.length) return;
     setBodyLoading(p => ({ ...p, ...Object.fromEntries(wanted.map(id => [id, true])) }));
     const fetched = await Promise.all(wanted.map(async id => {
@@ -386,7 +391,7 @@ export default function ConversationPage() {
 
   // ── Lazy-load a single message body on expand ──────────────────────────────
   async function loadBody(id: string) {
-    if (bodies[id] !== undefined || bodyLoading[id]) return; // already loaded/loading
+    if (bodies[id] || bodyLoading[id]) return; // already loaded/loading
     setBodyLoading(p => ({ ...p, [id]: true }));
     try {
       const res  = await fetch(`/api/gmail/message?id=${id}`);
@@ -412,18 +417,6 @@ export default function ConversationPage() {
   function buildAiPayload(): Record<string, unknown> | null {
     if (!inquiry) return null;
 
-    const threadContext = messages.length > 0
-      ? messages.map(m => {
-          const body = bodies[m.id] ? stripQuotes(bodies[m.id]).slice(0, 800) : m.snippet;
-          return `[${fmtDate(m.timestamp)}] ${m.isMe ? "You (Chris)" : inquiry.name}:\n${body}`;
-        }).join("\n\n---\n\n")
-      : null;
-
-    const lastMsg = messages.at(-1);
-    const latestBody = lastMsg
-      ? (bodies[lastMsg.id] ? stripQuotes(bodies[lastMsg.id]) : lastMsg.snippet)
-      : null;
-
     return {
       // The route reads invoice/contract/deposit state from this id. It is
       // deliberately not sent as status flags: the browser must not be able to
@@ -440,17 +433,7 @@ export default function ConversationPage() {
       preferred_time:      inquiry.preferred_time,
       location:            inquiry.location,
       instagram:           inquiry.instagram,
-      thread_context:      threadContext,
-      // Only true when the history is genuinely known AND every message it
-      // contains has a real body. A snippet is a preview, not a message.
-      thread_loaded:       threadKnown && messages.every(m => Boolean(bodies[m.id])),
-      thread_messages:     messages.map(m => ({
-        timestamp: m.timestamp,
-        fromMe:    m.isMe,
-        body:      bodies[m.id] ? stripQuotes(bodies[m.id]) : m.snippet,
-      })),
-      latest_message_body: latestBody,
-      latest_message_from: lastMsg ? (lastMsg.isMe ? "me" : "client") : null,
+      ...reply.payload,
       confirmed_prices:    confirmedPrices,
     };
   }
@@ -1336,6 +1319,7 @@ export default function ConversationPage() {
         <ThreadColumn
           inquiry={inquiry}
           messages={messages}
+          brief={reply.brief}
           threadLoading={threadLoading}
           expanded={expanded}
           bodies={bodies}
@@ -1375,7 +1359,7 @@ export default function ConversationPage() {
             subject={subject}           onSubject={(v) => { setSubjectSource("manual"); setSubject(v); }}
             draft={draft}               onDraft={setDraft}
             composeRef={composeRef}
-            messagesCount={messages.length}
+            brief={threadLoading ? null : reply.brief}
             myEmail={myEmail}
             voiceActive={voiceActive}
             voiceError={voiceError}

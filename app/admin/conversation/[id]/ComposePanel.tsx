@@ -5,6 +5,8 @@
 
 import type { RefObject } from "react";
 import { T, Icon, Spinner, Panel, PanelHead, MonoLabel } from "../ui";
+import ReplySummary from "./ReplySummary";
+import type { ConversationBrief } from "./replyContext";
 import PricingCheck, { type DraftQuote } from "./PricingCheck";
 import type { PricingEnforcement } from "@/lib/ai/quotePricing";
 
@@ -47,7 +49,7 @@ type Props = {
   subject: string;        onSubject: (v: string) => void;
   draft: string;          onDraft: (v: string) => void;
   composeRef: RefObject<HTMLTextAreaElement | null>;
-  messagesCount: number;
+  brief: ConversationBrief | null;
   myEmail: string;
   voiceActive: boolean;
   voiceError: string | null;
@@ -78,7 +80,7 @@ type Props = {
 };
 
 export default function ComposePanel({
-  subject, onSubject, draft, onDraft, composeRef, messagesCount, myEmail,
+  subject, onSubject, draft, onDraft, composeRef, brief, myEmail,
   voiceActive, voiceError, draftLoading, polishLoading, editLoading, exampleSaving,
   draftSaving, draftSaved, sendLoading, feedback, onFeedback,
   validation, contextWarnings, quote, onConfirmEarlier, pricingFix, lastUsage, onToggleVoice, onFocusKeyboard,
@@ -155,14 +157,7 @@ export default function ComposePanel({
           </div>
         </div>
 
-        {/* Context indicator */}
-        {messagesCount > 0 && (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium"
-            style={{ background: T.greenBg, color: T.green }}>
-            <Icon name="check" size={12} className="flex-shrink-0" />
-            <span>{messagesCount} prior email{messagesCount > 1 ? "s" : ""} loaded — AI uses full conversation</span>
-          </div>
-        )}
+        {brief && <ReplySummary brief={brief} />}
 
         {/* Context gaps: what could not be verified before the draft was written */}
         {highWarnings.length > 0 && (

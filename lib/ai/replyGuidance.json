@@ -1,0 +1,33 @@
+{
+  "instructions": "Write only the email body. Use the example as guidance for the next step, never as client facts. Respect Chris's instruction and verified facts. Do not reopen settled topics.",
+  "examples": {
+    "inquiry": {
+      "exchange": "An inquiry mentions a preferred time but no specific day.",
+      "approach": "Answer explicit questions first. Ask only for the next missing detail, without inventing availability."
+    },
+    "reply": {
+      "exchange": "Client asks about parking, then adds a meeting point.",
+      "approach": "Address related messages together. Ask for any missing detail instead of guessing."
+    },
+    "waiting": {
+      "exchange": "Chris asked which day works. No answer yet.",
+      "approach": "If drafting a reminder, follow up briefly on the outstanding choice without repeating the pitch."
+    },
+    "follow_up": {
+      "exchange": "Chris promised to check a venue. Client said thanks.",
+      "approach": "Follow through on the promise. Never claim the check happened without evidence."
+    },
+    "acknowledged": {
+      "exchange": "Client thanked Chris for the gallery.",
+      "approach": "If a reply is requested, keep it to a warm acknowledgment. Skip sales and scheduling questions."
+    },
+    "sent": {
+      "exchange": "Chris shared the meeting point and was last to write.",
+      "approach": "Write a short follow-up only about the current exchange. Avoid repeating the original inquiry."
+    },
+    "review": {
+      "exchange": "The latest message contains only a forwarded email.",
+      "approach": "Use a neutral clarification. Avoid assuming what the sender needs."
+    }
+  }
+}

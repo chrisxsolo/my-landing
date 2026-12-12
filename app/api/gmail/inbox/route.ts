@@ -5,12 +5,14 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getBlockedSenders } from "@/lib/gmailBlockedSenders";
+import { hasExcludedLabel } from "@/lib/gmailSyncHelpers";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { requireAdmin } from "@/lib/requireAdmin";
 
 export const dynamic = "force-dynamic";
 
 export type InboxThread = {
+  messageId:    string;
   threadId:     string;
   fromName:     string;
   fromEmail:    string;
@@ -116,7 +118,10 @@ export async function GET(req: NextRequest) {
 
   for (const thread of results) {
     if (!thread?.messages?.length) continue;
-    const last    = thread.messages[thread.messages.length - 1];
+    const visible = thread.messages.filter(m => !hasExcludedLabel(m))
+      .sort((a, b) => Number(a.internalDate) - Number(b.internalDate));
+    const last = visible.at(-1);
+    if (!last || last.labelIds?.includes("SENT")) continue;
     const headers = last.payload?.headers ?? [];
     const h = (n: string) => headers.find(x => x.name.toLowerCase() === n.toLowerCase())?.value ?? "";
     const from      = h("From");
@@ -128,15 +133,16 @@ export async function GET(req: NextRequest) {
     if (blockedSenders.has(fromEmail)) continue;
     if (isAutomated(fromEmail, fromName, subject)) continue;
 
-    const isUnread = thread.messages.some(m => m.labelIds?.includes("UNREAD"));
+    const isUnread = visible.some(m => m.labelIds?.includes("UNREAD"));
     threads.push({
+      messageId:    last.id,
       threadId:     thread.id,
       fromName,
       fromEmail,
       subject,
       snippet:      last.snippet ?? "",
       timestamp:    parseInt(last.internalDate ?? "0"),
-      messageCount: thread.messages.length,
+      messageCount: visible.length,
       isUnread,
     });
 

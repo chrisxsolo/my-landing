@@ -16,6 +16,7 @@ import { renderTravelFact, buildPolicyFacts, buildContactFacts, type PricingFact
 import type { TravelResolution } from "@/lib/travelResolution";
 import { buildQuoteInputForInquiry, resolveInquiryTravel } from "./inquiryQuote";
 import { buildGoldenHourWindow, goldenHourCaveat, type GoldenHourWindow } from "./goldenHour";
+import { replyThread, newMailText } from "./replyBrief";
 import { buildThreadDigest, renderThreadDigest, type ThreadDigest, type ThreadMessage } from "./threadDigest";
 import { selectExamples, type ApprovedExample, type ExampleScenario } from "./approvedExamples";
 import { detectStage, stageShape, type ConversationStage, type StageShape } from "./conversationStage";
@@ -208,10 +209,8 @@ export function buildEmailContext(input: BuildEmailContextInput): EmailContext {
   const now = input.now ?? new Date();
   const warnings: ContextWarning[] = [];
 
-  // Falls back to the newest message that is theirs, so stage detection still
-  // works for callers that pass a thread without naming the latest message.
-  const newestClientMessage = [...messages].reverse().find((m) => !m.fromMe)?.body ?? null;
-  const latestClientMessage = input.latestClientMessage ?? newestClientMessage;
+  const last = replyThread(messages).at(-1);
+  const latestClientMessage = last?.fromMe ? null : input.latestClientMessage ?? (last ? newMailText(last.body) : null);
 
   // The message is consulted too: the form's "Other" option hides real
   // proposals, graduations, and engagements.
