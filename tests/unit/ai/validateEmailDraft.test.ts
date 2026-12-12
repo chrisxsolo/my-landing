@@ -120,11 +120,11 @@ describe("booking state", () => {
       .toContain("fabricated_payment");
   });
 
-  it("accepts a confirmation once the deposit is evident", () => {
+  it("rejects a confirmation based on a client payment report alone", () => {
     const paid = ctx([message("Just paid the deposit!", false, 1)]);
     const draft = "Hi Sarah,\n\nYour session is confirmed!\n\nSee you October 26th!";
     expect(validateEmailDraft(draft, paid).issues.map((i) => i.type))
-      .not.toContain("fabricated_payment");
+      .toContain("fabricated_payment");
   });
 });
 

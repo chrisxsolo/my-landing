@@ -98,7 +98,7 @@ export function buildAdminStatus(
     return {
       invoiceSent: digest.invoice === "sent",
       contractSent: digest.contract === "sent",
-      depositPaid: digest.depositPaid,
+      depositPaid: false,
       galleryDelivered: false,
       confirmationSent: false,
       bookingConfirmed: false,
@@ -168,7 +168,7 @@ export function renderAdminStatus(status: AdminStatus): string[] {
     );
     lines.push(
       status.depositPaid
-        ? "The deposit HAS been received, so the session is paid for."
+        ? "The deposit HAS been received. Check the ledger before claiming the full balance was paid."
         : "No deposit has been received. Do not call the session confirmed, booked, secured, or all set.",
     );
     lines.push("Sent, paid, signed and confirmed are four different things. Never use one to imply another.");

@@ -168,11 +168,23 @@ describe("10. client requesting additional locations", () => {
 });
 
 describe("11. client confirming a session date", () => {
-  it("retrieves the short confirmation example once a deposit is evident", () => {
+  it("requires a booking record before using the payment report as confirmation", () => {
     const context = contextFor({ sessionType: "Graduation" }, [
       message("October 26th works, I just paid the deposit!", false, 1),
     ]);
     expect(context.thread.digest.depositPaid).toBe(true);
+    expect(context.admin.fullyBooked).toBe(false);
+    expect(context.admin.depositPaid).toBe(false);
+    expect(context.conversation.stage).not.toBe("booking_confirmation");
+  });
+
+  it("retrieves the confirmation example for a verified booking", () => {
+    const context = buildEmailContext({
+      inquiry: inquiry({ sessionType: "Graduation" }), availability: AVAILABILITY,
+      messages: [message("October 26th works, I just paid the deposit!", false, 1)],
+      threadLoaded: true, now: NOW,
+      adminRow: { deposit_paid_at: NOW.toISOString(), booking_confirmed: true },
+    });
     expect(context.examples.map((e) => e.id)).toContain("booking-confirmation-invoice-sent");
   });
 });

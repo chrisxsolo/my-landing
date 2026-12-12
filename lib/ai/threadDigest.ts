@@ -33,7 +33,7 @@ export type ThreadDigest = {
   awaitingChrisReply: boolean;
   invoice: EventState;
   contract: EventState;
-  /** Only ever set from the client confirming receipt or Chris acknowledging it. */
+  /** Legacy field for a payment mention only. Never use as settlement evidence. */
   depositPaid: boolean;
   /** Prices Chris quoted, most recent message first, formatted as "$450". */
   quotedPrices: string[];
@@ -216,8 +216,8 @@ export function renderThreadDigest(digest: ThreadDigest, stalePrices: readonly n
     documentState(digest.invoice, "invoice"),
     documentState(digest.contract, "contract"),
     digest.depositPaid
-      ? "The thread shows a deposit was paid."
-      : "There is no evidence in the thread that a deposit was paid. Do not treat this booking as confirmed.",
+      ? "Payment was discussed. This is unverified. Only the booking record can support a receipt or confirmation."
+      : "Do not treat this booking as confirmed from emails alone. Use the booking record.",
   ];
 
   // A price explained only by a superseded travel fee is not "already

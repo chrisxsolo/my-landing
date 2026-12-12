@@ -1,3 +1,4 @@
+import { bookingClaimIssues } from "./bookingClaims";
 // ─────────────────────────────────────────────────────────────────────────────
 // Deterministic validation of a generated draft.
 //
@@ -499,30 +500,7 @@ function checkFacts(draft: string, context: EmailContext): ValidationIssue[] {
     }
   }
 
-  // ── Booking state ─────────────────────────────────────────────────────────
-  const claimsSent = /\b(?:just |already )?sent (?:you |over |out )?(?:the |your )?(?:invoice|contract)/i.test(draft)
-    || /\b(?:invoice|contract) (?:is|has been) (?:sent|attached|on its way)\b/i.test(draft);
-  // Checked against the RECORD first. This check used to read only the thread,
-  // which is why a draft claiming "I sent the invoice and contract" was caught
-  // for a client whose record said so, and would have been missed for one
-  // whose record said otherwise.
-  if (claimsSent && !context.admin.invoiceSent && !context.admin.contractSent
-      && context.thread.digest.invoice !== "sent" && context.thread.digest.contract !== "sent") {
-    issues.push({
-      type: "fabricated_booking_state", category: "factual", severity: "high",
-      description: "Says the invoice or contract was sent, but nothing in the thread shows it was.",
-    });
-  }
-
-  const claimsPaid = /\b(?:deposit|retainer|payment)\b[^.!?]{0,40}\b(?:received|came through|went through|confirmed)\b/i.test(draft)
-    || /\byour (?:session|date) is (?:confirmed|booked|secured)\b/i.test(draft);
-  if (claimsPaid && !context.admin.depositPaid && !context.thread.digest.depositPaid) {
-    issues.push({
-      type: "fabricated_payment", category: "factual", severity: "high",
-      description: "Treats the booking as paid or confirmed with no evidence of a deposit.",
-    });
-  }
-
+  issues.push(...bookingClaimIssues(draft, context.admin));
   return issues;
 }
 
