@@ -65,7 +65,9 @@
   min-width: 0; min-height: 0; align-self: center;
 }
 .photo img {
-  position: relative !important; inset: auto !important; width: auto !important; height: auto !important;
+  /* Reserve portrait space until the browser knows the actual proportions. */
+  aspect-ratio: auto 2 / 3;
+  position: relative !important; inset: auto !important; width: 100% !important; height: auto !important;
   max-width: 100%; max-height: min(680px, 76svh); object-fit: contain !important;
 }
 .policies {

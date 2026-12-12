@@ -60,6 +60,10 @@ async function inspect(browser, path, width) {
     runOnly: { type:"tag", values:["wcag2a","wcag2aa","wcag21a","wcag21aa"] },
   })).violations.map(v=>[v.id,v.impact,v.nodes.length, v.nodes.slice(0,5).map(node=>[node.target, node.any[0]?.data?.contrastRatio])]));
   console.log(JSON.stringify({ path, width, status:response.status(), ...observations, findings }));
+  if (["/contact", "/pricing/grads", "/pricing/couples"].includes(path) && observations.shifts > 0.1) {
+    console.error("Layout shift exceeded the 0.1 smoke threshold", path, width);
+    process.exitCode = 1;
+  }
   if (!response.ok() || observations.noindex || observations.overflow || !observations.canonical ||
     !observations.title || !observations.description || observations.h1 !== 1 || findings.length) process.exitCode = 1;
   await page.close();

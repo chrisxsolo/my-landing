@@ -359,6 +359,11 @@ const CSS = `
     min-height: 150px;
   }
   @media (max-width: 920px) {
+    /* Keep the sidebar below the fold while the inquiry form hydrates. */
+    .contact-form-loading {
+      min-height: 570px;
+      align-content: start;
+    }
     .contact-layout {
       grid-template-columns: 1fr;
     }
