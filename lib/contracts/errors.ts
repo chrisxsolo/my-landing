@@ -36,6 +36,7 @@ const MESSAGES: Readonly<Record<string, { status: number; message: string }>> = 
 
 /** The error for a database error, or null when it is not one of the contract codes. */
 export function contractErrorFrom(error: { message?: string } | null | undefined): InvoiceError | null {
+  if (error?.message === "booking_managed") return invoiceErrorFrom(error);
   // Whole codes only: "contract_void" must not answer for "contract_void_needs_reason".
   const raised = new Set((error?.message ?? "").match(/\bcontract_[a-z_]+\b/g) ?? []);
   const code = Object.keys(MESSAGES).find((key) => raised.has(key));

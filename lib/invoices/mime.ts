@@ -4,6 +4,7 @@
 import { randomBytes } from "crypto";
 
 export interface RawEmail {
+  messageId?: string;
   fromName: string;
   fromEmail: string;
   to: string;
@@ -40,6 +41,7 @@ export function rawMimeMessage(email: RawEmail): string {
     `From: ${displayName(email.fromName)} <${headerSafe(email.fromEmail)}>`,
     `To: ${headerSafe(email.to)}`,
     `Subject: ${encodedWord(email.subject)}`,
+    ...(email.messageId ? [`Message-ID: <${headerSafe(email.messageId)}>`] : []),
     "MIME-Version: 1.0",
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     "",

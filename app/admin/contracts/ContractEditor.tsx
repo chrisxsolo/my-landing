@@ -3,6 +3,7 @@
 // is read-only: the frozen text, where it stands, who has signed and its
 // history, with what can be done about it across the top.
 
+import { BookingLink } from "@/app/admin/booking-approvals/Queue";
 import { useState } from "react";
 import { T } from "@/app/admin/adminTheme";
 import type { ContractEmailKind } from "@/lib/contracts/constants";
@@ -126,6 +127,7 @@ function Header({ detail, dirty, onBack, children }: { detail: ContractDetailRes
         </h1>
         <p className="text-sm" style={{ color: T.inkSoft }}>{subtitle.filter(Boolean).join(" · ")}{dirty ? " · unsaved changes" : ""}</p>
       </div>
+      <BookingLink id={contract.id} />
       {children}
     </div>
   );

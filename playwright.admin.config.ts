@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 const remote = process.env.ADMIN_BROWSER_BASE_URL;
-const interactionSpecs = ["**/document-tools.spec.ts", "**/interactions.spec.ts"];
+const interactionSpecs = ["**/booking-approvals.spec.ts", "**/document-tools.spec.ts", "**/interactions.spec.ts"];
 export default defineConfig({
   timeout: 60000,
   testDir: "./tests/admin-browser",

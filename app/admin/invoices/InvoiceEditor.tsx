@@ -1,6 +1,7 @@
 "use client";
 // A paper-style invoice workspace with payment history below the editable form.
 
+import { BookingLink } from "@/app/admin/booking-approvals/Queue";
 import { useRef, useState } from "react";
 import { T } from "./editorTheme";
 import { InvoiceWorkspace } from "./InvoiceWorkspace";
@@ -146,6 +147,7 @@ export function InvoiceEditor(props: Props) {
 
       <div className={styles.content}>
         <EditorNotices detail={detail} dirty={editor.dirty} />
+        <BookingLink id={invoice.id} />
         <fieldset disabled={isVoid || editor.busy} className="min-w-0 space-y-6">
           {!isVoid && (check.blockers.length > 0 || check.warnings.length > 0 || detail.settingsProblems.length > 0 || (invoice.status === "draft" && (invoice.pricing_snapshot?.warnings.length ?? 0) > 0)) && (
             <InvoiceChecks check={check} settingsProblems={detail.settingsProblems} onOpenSettings={onOpenSettings} issued={invoice.status === "sent"}

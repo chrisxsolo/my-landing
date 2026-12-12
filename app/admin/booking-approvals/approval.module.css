@@ -1,0 +1,162 @@
+.surface {
+  background: var(--paper);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color-scheme: light;
+  font-size: 0.9375rem;
+}
+@media (prefers-color-scheme: dark) {
+  .surface:not(.compact) {
+    --paper: var(--night) !important;
+    --ink: var(--white) !important;
+    --secondary: var(--subtle) !important;
+    --line: var(--deep) !important;
+    --tint: var(--deep) !important;
+    --warning: var(--rose) !important;
+    --success: var(--mint) !important;
+    color-scheme: dark;
+  }
+}
+.surface :is(a, button, summary) {
+  cursor: pointer;
+  text-underline-offset: 4px;
+}
+.surface :is(a, summary) {
+  text-decoration: underline;
+}
+.surface :is(button, summary, a):hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.surface :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.surface :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  font-size: 1rem;
+  min-height: 44px;
+  padding: 8px 10px;
+  margin-top: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.surface label {
+  display: block;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.surface button {
+  border-radius: 8px;
+  padding: 10px 15px;
+  min-height: 44px;
+  font-weight: 600;
+  border: 1px solid var(--edge);
+}
+.surface button.primary {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.surface button:disabled {
+  cursor: default;
+  background: var(--tint);
+  color: var(--secondary);
+  border-color: var(--line);
+  text-decoration: none;
+}
+.surface summary {
+  min-height: 44px;
+  padding: 11px 0;
+  font-weight: 500;
+}
+.surface details {
+  border-top: 1px solid var(--line);
+}
+.surface details[open] {
+  padding-bottom: 14px;
+}
+.compact {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: 16px 0;
+}
+.row {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  grid-template-columns: 1fr 1fr;
+}
+.row:hover {
+  background: var(--tint);
+}
+@media (min-width: 800px) {
+  .row {
+    grid-template-columns: 1.2fr 1fr 0.8fr 1fr;
+  }
+}
+.muted {
+  color: var(--secondary);
+  font-size: 0.875rem;
+}
+.warn {
+  color: var(--warning);
+}
+.good {
+  color: var(--success);
+}
+.summary {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.summary strong {
+  display: block;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+.actions {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+@media (max-height: 540px) {
+  .actions {
+    position: static;
+  }
+}
+@media (max-width: 420px) {
+  .surface button {
+    font-size: 0.875rem;
+    padding: 10px;
+  }
+  .summary strong {
+    font-size: 1rem;
+  }
+}
+.surface select {
+  height: 44px;
+}
+.surface :is(input, textarea, select, summary) {
+  scroll-margin-bottom: 170px;
+}
+@media (max-width: 520px) {
+  .actions {
+    position: static;
+  }
+}

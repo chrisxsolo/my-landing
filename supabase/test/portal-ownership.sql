@@ -16,4 +16,13 @@ do $$ begin
     raise exception 'The owner lost their session after a contact edit';
   end if;
 end $$;
+-- A normal admin session edit must not need access to private approval records.
+reset role;
+insert into public.admin_users(user_id,email) values ('00000000-0000-4000-8000-000000000011','portal-admin@example.invalid');
+grant update (location) on public.client_sessions to authenticated;
+set local role authenticated;
+do $$ begin
+  update public.client_sessions set location='Test studio' where client_email='edited@example.invalid';
+  if not found then raise exception 'Admin lost access to ordinary sessions'; end if;
+end $$;
 rollback;

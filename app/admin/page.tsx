@@ -1,4 +1,5 @@
 "use client";
+import { Queue } from "@/app/admin/booking-approvals/Queue";
 import { supabase } from '@/lib/supabase'
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, useCallback, useSyncExternalStore, Suspense } from "react";
@@ -1936,6 +1937,7 @@ function AdminDashboard() {
                 </div>
               </div>
               <StudioWorkspaces />
+              <Queue compact />
 
               <SessionReminderActions sessions={inquiries} onOpen={(id,type)=>setQuickReminder({id,type})} showToast={showToast} />
               {quickReminder&&(()=>{

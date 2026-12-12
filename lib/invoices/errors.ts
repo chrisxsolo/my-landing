@@ -3,6 +3,7 @@
 // route answers with, in a single table.
 
 const MESSAGES: Readonly<Record<string, { status: number; message: string }>> = {
+  booking_managed: { status: 409, message: "Use Booking approvals to edit or issue these linked documents together." },
   invoice_not_found: { status: 404, message: "Invoice not found." },
   invoice_conflict: { status: 409, message: "This invoice was changed somewhere else. Reload it before saving again." },
   invoice_void: { status: 409, message: "A void invoice cannot be changed." },

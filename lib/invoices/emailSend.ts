@@ -124,15 +124,17 @@ async function claimSend(db: SupabaseClient, record: InvoiceRecord, input: SendE
  * email leaves from, so a practice email addressed to anyone but the sending
  * account itself is stopped here even if an earlier check was skipped.
  */
-export async function deliverThroughGmail(context: Pick<EmailContext, "gmail">, tokens: GmailTokens, email: Pick<InvoiceEmail, "to" | "subject" | "html" | "text">, fromName: string, practice = false): Promise<string> {
+export async function deliverThroughGmail(context: Pick<EmailContext, "gmail">, tokens: GmailTokens, email: Pick<InvoiceEmail, "to" | "subject" | "html" | "text">, fromName: string, practice = false, messageId?: string): Promise<string> {
   if (practice && !isPracticeInbox(email.to, tokens.email)) throw practiceRecipientError(tokens.email);
   const send = context.gmail?.fetch ?? fetch;
   const response = await send(GMAIL_SEND_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${tokens.access_token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ raw: rawMimeMessage({ fromName, fromEmail: tokens.email, to: email.to, subject: email.subject, html: email.html, text: email.text }) }),
+    ...(messageId ? { signal:AbortSignal.timeout(20000) } : {}),
+    body: JSON.stringify({ raw: rawMimeMessage({ messageId, fromName, fromEmail: tokens.email, to: email.to, subject: email.subject, html: email.html, text: email.text }) }),
   });
   const body = await response.json().catch(() => ({})) as { id?: string; error?: { message?: string } };
+  if (messageId && (response.status >= 500 || response.status === 408 || (response.ok && !body.id))) throw new Error("Gmail acceptance unknown");
   if (!response.ok) throw new GmailSendRejectedError(body.error?.message ?? `Gmail answered ${response.status}`);
   return body.id ?? "";
 }

@@ -1,6 +1,6 @@
 # API review inventory
 
-215 route files and 362 explicit handlers. Line numbers refer to the corresponding app/api route.ts file. Run `node scripts/route-inventory.mjs` to refresh.
+216 route files and 364 explicit handlers. Line numbers refer to the corresponding app/api route.ts file. Run `node scripts/route-inventory.mjs` to refresh.
 
 The last column is a review guide inferred at file level. See adminBoundaries.test.ts for actual credential rejection tests. A guard name here cannot establish object ownership or prove the behavior of every branch.
 
@@ -19,6 +19,7 @@ The last column is a review guide inferred at file level. See adminBoundaries.te
 | `/api/admin/blog-posts/revisions` | GET L24, POST L36 | requireAdmin |
 | `/api/admin/blog-posts` | GET L36, POST L53, PATCH L84, DELETE L123 | requireAdmin |
 | `/api/admin/blog-seo` | POST L124 | requireAdmin |
+| `/api/admin/booking-approvals` | GET L65, POST L88 | adminInvoiceRoute |
 | `/api/admin/booking-bundles/[id]/email-draft` | GET L15 | adminInvoiceRoute |
 | `/api/admin/booking-bundles/prepare` | POST L14 | adminInvoiceRoute |
 | `/api/admin/booking-bundles` | GET L11, POST L24 | adminInvoiceRoute |
@@ -140,7 +141,7 @@ The last column is a review guide inferred at file level. See adminBoundaries.te
 | `/api/admin/session-content/sessions` | GET L13, POST L32 | requireAdmin |
 | `/api/admin/session-content/takedown` | POST L11 | requireAdmin |
 | `/api/admin/sessions` | GET L138, POST L161, PATCH L194, DELETE L289 | requireAdmin |
-| `/api/admin/sessions/sync-gmail` | POST L147 | requireAdmin |
+| `/api/admin/sessions/sync-gmail` | POST L76 | requireAdmin |
 | `/api/admin/sessions/sync-sent-invoices` | POST L25 | requireAdmin |
 | `/api/admin/site-settings` | GET L25, PUT L45, DELETE L77 | requireAdmin |
 | `/api/admin/storage/sign` | POST L14 | requireAdmin |
@@ -171,7 +172,7 @@ The last column is a review guide inferred at file level. See adminBoundaries.te
 | `/api/contract/[token]/verify` | POST L5 | Private document capability |
 | `/api/contract/[token]/viewed` | POST L16 | Private document capability |
 | `/api/crm/dot` | POST L32 | Dedicated CRM credential |
-| `/api/detect-session-date` | POST L67 | requireAdmin |
+| `/api/detect-session-date` | POST L39 | requireAdmin |
 | `/api/draft-reply` | POST L126 | requireAdmin |
 | `/api/extension/detect-date` | OPTIONS L22, POST L52 | Extension credential, CORS preflight |
 | `/api/extension/inquiries` | GET L6, OPTIONS L32 | Extension credential, CORS preflight |
