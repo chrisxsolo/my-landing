@@ -89,3 +89,10 @@ test("session search and its placeholder stay readable on a light surface", asyn
   expect((await contrastOf(search, "::placeholder")).ratio).toBeGreaterThanOrEqual(4.5);
   expect((await contrastOf(search, undefined, "borderTopColor")).ratio).toBeGreaterThanOrEqual(3);
 });
+
+test("upcoming availability status labels meet normal text contrast", async ({page}) => {
+  await page.goto("/availability");
+  const labels = page.locator(".avail-upcoming button span:last-child");
+  await expect(labels).toHaveCount(2);
+  for (const label of await labels.all()) expect((await contrastOf(label)).ratio).toBeGreaterThanOrEqual(4.5);
+});

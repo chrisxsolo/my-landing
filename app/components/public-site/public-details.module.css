@@ -13,6 +13,7 @@
 .details :global(.avail-date-btn)[data-selected="true"] { background: var(--draft-ink); color: var(--draft-white); border-color: var(--draft-ink); }
 .details :global(.avail-sidebar-panel) h2 { font-size: 34px !important; }
 .details :global(.avail-upcoming) button { border-color: var(--draft-line); }
+.details :global(.avail-upcoming) button span:last-child { color: var(--draft-copy); }
 .details :global(.faq-item-btn--open) { background: var(--draft-soft); color: var(--draft-ink); }
 .details :global(.faq-item-icon--open) { background: var(--draft-ink); color: var(--draft-white); }
 .details :global(.faq-item) { border-width: 0 0 1px; }
