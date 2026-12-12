@@ -1,5 +1,5 @@
-import { clockOf, isRealDate, localDateAndMinutes, localToInstant } from "./invoiceDraft/localTime";
-import { businessDate, BUSINESS_TIME_ZONE } from "./extension/sessionDates";
+import { clockOf, isRealDate, localDateAndMinutes, localToInstant } from "./invoiceDraft/localTime.ts";
+import { businessDate, BUSINESS_TIME_ZONE } from "./extension/sessionDates.ts";
 
 type StoredSchedule = { session_date?: string | null; session_day?: string | null };
 

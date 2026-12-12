@@ -1,4 +1,4 @@
-import { portalSchedule } from "@/lib/portalSchedule";
+import { portalSchedule } from "./portalSchedule.ts";
 import type { PortalDocuments } from "@/lib/portalDocuments/types";
 
 export const CLIENT_SESSION_TABLE = "client_sessions";
