@@ -252,24 +252,36 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
+    const nextEmail = normalizeClientSessionEmail(readText(body.clientEmail));
+    const previousEmail = normalizeClientSessionEmail(existingSession.client_email);
+    const conflict = () => NextResponse.json({
+      error: "Reload the session and confirm the change of portal email before saving.",
+    }, { status: 409 });
+    if (nextEmail && nextEmail !== previousEmail &&
+        normalizeClientSessionEmail(readText(body.previousClientEmail)) !== previousEmail) return conflict();
     const clearLogin = shouldClearPortalLogin({
       currentEmail: existingSession.client_email,
       nextEmail: readText(body.clientEmail),
       unlinkRequested: body.unlinkAccount === true,
     });
-    if (clearLogin) result.data.client_user_id = null;
+    if (clearLogin) {
+      result.data.client_user_id = null;
+      result.data.google_linked_at = null;
+    }
 
     const { data, error } = await supabase
       .from(CLIENT_SESSION_TABLE)
       .update(result.data)
       .eq("id", body.id)
+      .eq("client_email", existingSession.client_email)
       .select("*")
-      .single<ClientSessionRow>();
+      .maybeSingle<ClientSessionRow>();
 
     if (error) throw error;
+    if (!data) return conflict();
     return NextResponse.json({ session: toAdminClientSessionDTO(data) });
-  } catch (err) {
-    console.error("[admin/sessions] PATCH", err);
+  } catch {
+    console.error("[admin/sessions] PATCH failed");
     return NextResponse.json({ error: "Failed to update session" }, { status: 500 });
   }
 }

@@ -5,12 +5,14 @@ import { T } from "@/app/admin/adminTheme";
 import {
   CLIENT_SESSION_STATUS_LABELS,
   CLIENT_SESSION_STATUS_VALUES,
+  normalizeClientSessionEmail,
   type AdminClientSessionDTO,
   type ClientSessionStatus,
 } from "@/lib/clientSessions";
 import type { ClientSessionContactOption } from "@/lib/clientSessionContacts";
 
 export type AdminSessionFormPayload = {
+  previousClientEmail?: string;
   clientEmail: string;
   clientName: string;
   sessionType: string;
@@ -163,6 +165,10 @@ export default function AdminSessionForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (initialSession && normalizeClientSessionEmail(initialSession.clientEmail) !== normalizeClientSessionEmail(form.clientEmail)) {
+      if (!window.confirm("Changing the email removes the current login and allows the new address to claim this session. Have you verified the new address with the client?")) return;
+      return onSubmit({ ...form, previousClientEmail: initialSession.clientEmail });
+    }
     await onSubmit(form);
     if (!editing) setForm(BLANK_FORM);
   }
