@@ -180,3 +180,40 @@ test.describe("Darkroom", () => {
     });
   }
 });
+
+test("contact preserves edits on retry and sends one current request", async ({ page, baseURL, hasTouch }) => {
+  test.skip(process.env.BROWSER_FIXTURES !== "1", "Synthetic local contact only");
+  expect(baseURL).toBe("http://localhost:3100");
+  await mockAdmin(page);
+  const bodies: Record<string, unknown>[] = [];
+  await page.route("**/api/contact", async route => {
+    bodies.push(route.request().postDataJSON());
+    if (bodies.length === 1) return route.fulfill({ status: 503, json: { error: "Please retry" } });
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/contact?sessionType=Graduation+Portrait&package=Graduates&duration=90+minutes&location=First&estimatedTotal=975");
+  const submit = page.locator("form .submit-btn");
+  await expect(page.locator("#sessionType")).toHaveValue("Graduation Portrait");
+  await expect(page.locator("#location")).toHaveValue("First");
+  await activate(submit, hasTouch);
+  expect(bodies).toHaveLength(0);
+  await page.locator("#name").fill("Test Visitor");
+  await page.locator("#email").fill("visitor@example.invalid");
+  await page.locator("#message").fill("Synthetic inquiry for a small group");
+  await page.locator("#location").fill("Second");
+  const summary = page.getByRole("region", { name: "Your session request" });
+  await expect(summary).toContainText("90 minutes");
+  await expect(summary).not.toContainText("$975");
+  await activate(submit, hasTouch);
+  await expect(page.locator(".contact-error")).toContainText("Please retry");
+  await expect(page.locator("#location")).toHaveValue("Second");
+  await page.locator("#sessionType").selectOption("Family Session");
+  await expect(summary).not.toContainText("Graduates");
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/contact\/thanks$/);
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toMatchObject({ sessionType: "Family Session", location: "Second" });
+  expect(bodies[1].message).not.toMatch(/First|Graduates|975|90 minutes/);
+  expect(bodies[1]).not.toHaveProperty("intentPackage");
+});

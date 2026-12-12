@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   buildBookingIntentParams,
+  currentBookingIntent,
+  intentPrefill,
   formatBookingIntentSummary,
   mergeIntentPrefill,
   parseBookingIntent,
@@ -9,6 +11,25 @@ import {
 import { runInquirySubmission } from "@/lib/contactSubmission";
 
 describe("booking intent hand-off", () => {
+  const choice = { sessionType: "Graduation Portrait", package: "Graduates", headcount: 7,
+    duration: "90 minutes", location: "First location", estimatedTotal: 975, addOns: ["Extra outfit"] };
+  it("preserves an exact large headcount but invalidates an estimate after travel changes", () => {
+    const form = intentPrefill(choice);
+    expect(currentBookingIntent(choice, form)).toEqual(choice);
+    const moved = currentBookingIntent(choice, { ...form, location: "New location" });
+    expect(moved).toMatchObject({ headcount: 7, duration: choice.duration, location: "New location" });
+    expect(moved.estimatedTotal).toBeUndefined();
+    expect(formatBookingIntentSummary(moved)).not.toContain("First location");
+  });
+  it("drops the previous package on a different service or group size", () => {
+    for (const change of [{ people: "2" }, { sessionType: "Family Session" }]) {
+      const updated = currentBookingIntent(choice, { ...intentPrefill(choice), ...change });
+      expect(updated.package).toBeUndefined();
+      expect(updated.estimatedTotal).toBeUndefined();
+      expect(updated.duration).toBeUndefined();
+      expect(updated.addOns).toBeUndefined();
+    }
+  });
   it("round-trips package, headcount, add-ons, date, location, and travel status", () => {
     const params = buildBookingIntentParams({
       sourcePage: "grad-estimator",

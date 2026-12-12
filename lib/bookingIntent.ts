@@ -123,6 +123,24 @@ export type IntentPrefill = {
 };
 export type IntentPrefillField = keyof IntentPrefill;
 
+// Never append an earlier estimate to an inquiry with different details.
+// Preserve the exact original number behind the form's lossy "5+" option.
+export function currentBookingIntent(intent: BookingIntent, form: IntentPrefill): BookingIntent {
+  if (!hasBookingIntent(intent)) return intent;
+  const original = intentPrefill(intent);
+  const changedService = original.sessionType && form.sessionType !== original.sessionType;
+  const changedGroup = original.people && form.people !== original.people;
+  const changedPlace = form.school !== original.school || form.location !== original.location;
+  if (!changedService && !changedGroup && !changedPlace && form.date === original.date) return intent;
+
+  const revised: BookingIntent = {
+    sourcePage: intent.sourcePage, sessionType: form.sessionType || undefined,
+    school: form.school || undefined, location: form.location || undefined, date: form.date || undefined,
+  };
+  if (changedService || changedGroup) return revised;
+  return { ...intent, ...revised, estimatedTotal: changedPlace ? undefined : intent.estimatedTotal };
+}
+
 export function intentPrefill(intent: BookingIntent): IntentPrefill {
   return {
     sessionType: intent.sessionType ?? "",

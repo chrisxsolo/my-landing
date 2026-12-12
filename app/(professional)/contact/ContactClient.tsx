@@ -8,6 +8,7 @@ import { getVisitorId, trackEvent } from "@/lib/analytics/visitor";
 import { INQUIRY_SUBMISSION_STORAGE_KEY, runInquirySubmission } from "@/lib/contactSubmission";
 import {
   parseBookingIntent,
+  currentBookingIntent,
   hasBookingIntent,
   formatBookingIntentSummary,
   intentPrefill,
@@ -125,6 +126,7 @@ export default function ContactClient() {
   // would otherwise post the inquiry (and its inquiry_submit event) again.
   const submittingRef = useRef(false);
   const isProposal = form.sessionType === PROPOSAL_SESSION_TYPE;
+  const request = currentBookingIntent(intent, form);
 
   // A client-side hop to another prefilled /contact link keeps this component
   // mounted, so re-apply the prefill here (React's "adjust state on prop
@@ -158,11 +160,11 @@ export default function ContactClient() {
     // Fold the configured session details into the message so the add-ons,
     // duration, and estimated total reach the photographer — the inquiries
     // table has no dedicated columns for them.
-    const summary = formatBookingIntentSummary(intent);
+    const summary = formatBookingIntentSummary(request);
     const notes = form.message.trim() || (isProposal ? PROPOSAL_EMPTY_MESSAGE : "");
     const message = summary ? `${summary}\n\n${notes}`.trim() : notes;
     const payload = { ...form, message };
-    const meta = inquiryEventMeta(form, intent);
+    const meta = inquiryEventMeta(form, request);
 
     const result = await runInquirySubmission({
       send: () => sendInquiry({ ...payload, intentPackage: meta.package, intentSource: meta.source }, website, startedAt),
@@ -182,7 +184,7 @@ export default function ContactClient() {
 
   return (
     <form onSubmit={handleSubmit}>
-      {hasBookingIntent(intent) ? <BookingIntentSummary intent={intent} /> : null}
+      {hasBookingIntent(request) ? <BookingIntentSummary intent={request} /> : null}
       <HoneypotField value={website} onChange={setWebsite} />
       <ContactFormFields form={form} onChange={handleChange} />
 
