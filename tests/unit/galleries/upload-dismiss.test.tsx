@@ -92,3 +92,17 @@ it("keeps failures visible with retry and allows explicit dismissal", () => {
     screen.getByRole("button", { name: "Dismiss upload notification" }),
   ).toBeTruthy();
 });
+
+it("bounds the mounted queue while keeping distant failures and earlier rows accessible", () => {
+  mocks.rows = Array.from({length: 1000}, (_, i) => ({
+    ...row(i === 999 ? "failed" : "ready"), id: String(i), name: `photo-${i}.jpg`,
+  }));
+  render(<UploadQueue />);
+  expect(screen.getAllByRole("progressbar").length).toBeLessThanOrEqual(50);
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(mocks.retry).toHaveBeenCalledWith("999");
+  fireEvent.click(screen.getByRole("button", { name: "Previous uploads" }));
+  expect(screen.queryByText("photo-999.jpg")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Next uploads" }));
+  expect(screen.getByText("photo-999.jpg")).toBeTruthy();
+});

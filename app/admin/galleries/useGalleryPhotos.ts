@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { galleryApi, errorMessage } from "@/lib/galleries/client/api";
 import { coalescedTask } from "@/lib/galleries/client/coalescedTask";
+import { uploadStore } from "@/lib/galleries/client/uploadStore";
 import type { AdminPhoto } from "./PhotoGrid";
 import type { Toast } from "./ui";
 interface PhotoPage {
@@ -47,7 +48,11 @@ export function useGalleryPhotos(galleryId: string, showToast: Toast) {
     const listener = (event: Event) => {
       if ((event as CustomEvent).detail !== galleryId) return;
       clearTimeout(timer);
-      timer = setTimeout(() => void load(), 200);
+      // A reload signs thumbnails for every page. Coalesce completions while
+      // a batch is queued and refresh promptly as the final files finish.
+      const queued = uploadStore.getSnapshot().some(row =>
+        row.galleryId === galleryId && row.state === "queued");
+      timer = setTimeout(() => void load(), queued ? 3000 : 200);
     };
     window.addEventListener("gallery-photos-updated", listener);
     return () => {
