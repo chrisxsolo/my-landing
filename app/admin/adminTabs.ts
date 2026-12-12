@@ -22,7 +22,7 @@ export const TAB_LABELS: Record<Tab, string> = {
   analytics: "📊 Analytics", payments: "💵 Revenue", funnel: "📈 Funnel", attribution: "🎯 Attribution",
   inquiries: "📬 Inquiries", clients: "👥 Clients", invoices: "🧾 Invoices", contracts: "📝 Contracts",
   galleries: "▧ Client Galleries", testimonials: "💬 Testimonials",
-  vault: "📓 Vault", ai: "🤖 AI Training", chat: "💬 AI Chat", format: "✨ Quick Format", accounts: "👤 Accounts",
+  vault: "📓 Vault", ai: "🤖 AI Operations", chat: "💬 AI Chat", format: "✨ Quick Format", accounts: "👤 Accounts",
 };
 
 /** A ?tab= value or palette key is a Tab only when it is one we label. */

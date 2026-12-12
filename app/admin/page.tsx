@@ -82,7 +82,7 @@ import NeedsAttention from "@/app/admin/attention/NeedsAttention";
 import InvoicesTab from "@/app/admin/invoices/InvoicesTab";
 import ContractsTab from "@/app/admin/contracts/ContractsTab";
 import VaultTab from "@/app/admin/VaultTab";
-import AiTab from "@/app/admin/AiTab";
+import OperationsPanel from "@/app/admin/ai-operations/OperationsPanel";
 import ChatTab from "@/app/admin/ChatTab";
 import { SessionReminderActions } from "@/app/admin/session-reminders/SessionReminderActions";
 import { SessionReminderDialog } from "@/app/admin/session-reminders/SessionReminderDialog";
@@ -4240,7 +4240,7 @@ function AdminDashboard() {
 
         {/* ── VAULT ── */}
         {tab==="vault"&&<VaultTab />}
-        {tab==="ai"&&<AiTab />}
+        {tab==="ai"&&<OperationsPanel assistant={assistant} />}
         {tab==="chat"&&<ChatTab />}
         {tab==="format"&&(()=>{
           const seenEmails=new Set<string>();
