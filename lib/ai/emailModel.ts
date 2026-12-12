@@ -133,8 +133,15 @@ export function systemBlocks(system: SystemPrompt): Anthropic.TextBlockParam[] {
 export function createEmailModelCaller(
   apiKey: string,
   config: EmailModelConfig,
+  mode: "manual" | "automatic" = "manual",
 ): EmailModelCaller {
-  const client = new Anthropic({ apiKey, timeout: EMAIL_TIMEOUT_MS, maxRetries: 1 });
+  const client = new Anthropic({
+    apiKey, timeout: mode === "automatic" ? 20000 : EMAIL_TIMEOUT_MS, maxRetries: mode === "automatic" ? 0 : 1,
+    ...(mode === "automatic" && {
+      baseURL: "https://api.anthropic.com", authToken: null, logLevel: "off",
+      fetchOptions: { redirect: "error" },
+    }),
+  });
 
   return async (req) => {
     const startedAt = Date.now();

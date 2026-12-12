@@ -53,16 +53,25 @@ function isDone(inq: TimelineInquiry, step: Step): boolean {
 
 type Props = {
   inq: TimelineInquiry;
-  invoiceSent?: string;
-  contractSent?: string;
+  invoiceSent?: string | null;
+  contractSent?: string | null;
+  documentsPending?: boolean;
   onUpdate: (updated: Partial<TimelineInquiry>) => void;
 };
 
-export default function ClientTimeline({ inq: original, invoiceSent, contractSent, onUpdate }: Props) {
+// Old issue operations stamped both the inquiry and document at the same instant,
+// even on failed delivery. Preserve independent Gmail and manual evidence.
+export function documentSent(stored: string | null, docs?: { issuedAt?: string; sentAt?: string }[]) {
+  if (!docs) return null;
+  if (stored && !docs.some(doc => doc.issuedAt && Date.parse(doc.issuedAt) === Date.parse(stored))) return stored;
+  return docs.find(doc => doc.sentAt)?.sentAt ?? null;
+}
+
+export default function ClientTimeline({ inq: original, invoiceSent, contractSent, documentsPending, onUpdate }: Props) {
   const inq = {
     ...original,
-    invoice_sent_at: original.invoice_sent_at ?? invoiceSent ?? null,
-    contract_sent_at: original.contract_sent_at ?? contractSent ?? null,
+    invoice_sent_at: invoiceSent === undefined ? original.invoice_sent_at : invoiceSent,
+    contract_sent_at: contractSent === undefined ? original.contract_sent_at : contractSent,
   };
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -71,23 +80,8 @@ export default function ClientTimeline({ inq: original, invoiceSent, contractSen
     const field = step.dateField as string;
     const alreadyDone = inq[step.dateField] !== null;
 
-    // Marking a step done implies every earlier stage happened too — backfill
-    // any unfinished toggleable steps before it in the same save. Un-marking
-    // only clears the clicked step.
-    const patch: Record<string, string | null> = {};
-    if (alreadyDone) {
-      patch[field] = null;
-    } else {
-      const ts = new Date().toISOString();
-      const stepIdx = STEPS.findIndex(s => s.key === step.key);
-      STEPS.slice(0, stepIdx + 1).forEach(s => {
-        if (!s.dateField || s.key === "created_at" || s.key === "session_date") return;
-        // An already-paid booking keeps its (possibly unrecorded) deposit date:
-        // finishing a later step must not date the deposit today.
-        if (s.key === DEPOSIT_STEP && inquiryCountsAsPaid(inq)) return;
-        if (inq[s.dateField] === null) patch[s.dateField as string] = ts;
-      });
-    }
+    // A deposit, reply and each document send have independent dates.
+    const patch = { [field]: alreadyDone ? null : new Date().toISOString() };
 
     setSaving(field);
     try {
@@ -126,8 +120,9 @@ export default function ClientTimeline({ inq: original, invoiceSent, contractSen
       <div className="flex items-start gap-0 overflow-x-auto pb-1">
         {STEPS.map((step, i) => {
           const done = isDone(inq, step);
-          const isFixed = step.key === "created_at" || step.key === "session_date" ||
-            (done && !original[step.key] && (step.key === "invoice_sent_at" || step.key === "contract_sent_at"));
+          const checking = documentsPending && (step.key === "invoice_sent_at" || step.key === "contract_sent_at");
+          const isFixed = checking || step.key === "created_at" || step.key === "session_date" ||
+            (done && original[step.key] !== inq[step.key] && (step.key === "invoice_sent_at" || step.key === "contract_sent_at"));
           const isLast = i === STEPS.length - 1;
           const isSaving = saving === step.dateField;
           const dateVal = step.dateField ? inq[step.dateField] as string | null : null;
@@ -136,7 +131,7 @@ export default function ClientTimeline({ inq: original, invoiceSent, contractSen
           // A ledger-confirmed payment is undone by voiding it in Payments, not
           // by clearing the date here (which would lose the real deposit date).
           const lockedDeposit = step.key === DEPOSIT_STEP && done && (!dateVal || inq.payment_status === "paid");
-          const hint = isFixed ? fmt(dateVal)
+          const hint = checking ? "Waiting for delivery records" : isFixed ? fmt(dateVal)
             : lockedDeposit ? (dateVal ? "Payment confirmed — void it in Payments to undo" : "Paid — no deposit date recorded")
             : done ? "Mark as not done" : "Mark as done";
 

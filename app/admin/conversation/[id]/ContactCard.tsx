@@ -2,7 +2,6 @@
 // Client contact card — avatar, status, tap-to-copy contact chips and
 // EXIF-style detail rows. Pure presentation.
 
-import ClientResources from "@/app/admin/ClientResources";
 import type { ReactNode } from "react";
 import type { AdminInquiry } from "@/lib/adminInquiries";
 import { T, CONV, STATUS_META, Icon, type IconName, Panel, MonoLabel } from "../ui";
@@ -11,14 +10,13 @@ import { formatSelfReportedSource } from "@/lib/inquirySource";
 
 type Props = {
   inquiry: AdminInquiry;
-  refreshKey?: number;
-  showToast: (message: string, ok?: boolean) => void;
+  documents: ReactNode;
   status: string;
   copiedField: string | null;
   onCopyField: (text: string, label: string) => void;
 };
 
-export default function ContactCard({ inquiry, status, copiedField, onCopyField, refreshKey, showToast }: Props) {
+export default function ContactCard({ inquiry, status, copiedField, onCopyField, documents }: Props) {
   const statusMeta = STATUS_META[status] ?? STATUS_META.archived;
   const initials = inquiry.name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
 
@@ -116,7 +114,7 @@ export default function ContactCard({ inquiry, status, copiedField, onCopyField,
             )}
           </div>
         )}
-        <ClientResources inquiryId={inquiry.id} refreshKey={refreshKey} showToast={showToast} />
+        {documents}
       </div>
     </Panel>
   );

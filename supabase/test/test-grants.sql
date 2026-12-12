@@ -31,3 +31,6 @@ on conflict (slug) do nothing;
 -- booking projection); the baseline carries no grants for them either.
 grant all on public.payments to service_role;
 grant all on public.availability to service_role;
+
+-- Synthetic mailbox and manual draft fixtures only.
+grant select,insert,update,delete on public.gmail_credentials, public.site_settings to service_role;

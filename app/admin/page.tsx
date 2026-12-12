@@ -1,5 +1,7 @@
 "use client";
 import type { InboxThread } from "@/app/api/gmail/inbox/route";
+import { AssistantPanel, GmailLink, InboxReplyAction, unreadByInquiry, useInboxAssistant } from "./InboxAssistant";
+import { EditorActivity } from "./EditorActivity";
 import { Queue } from "@/app/admin/booking-approvals/Queue";
 import { supabase } from '@/lib/supabase'
 import Link from "next/link";
@@ -69,7 +71,7 @@ import QuickFormatTool from "@/app/admin/QuickFormatTool";
 import PaymentAnalyticsTab from "@/app/admin/PaymentAnalyticsTab";
 import ClientSessionDetails from "./ClientSessionDetails";
 import ClientResources from "@/app/admin/ClientResources";
-import ClientTimeline from "@/app/admin/ClientTimeline";
+import ClientTimeline, { documentSent } from "@/app/admin/ClientTimeline";
 import BookingPaymentBadge from "@/app/admin/BookingPaymentBadge";
 import { requestPaymentCheck } from "@/lib/checkPaymentClient";
 import { EMPTY_REVIEW_QUEUE, indexReviewQueue, resolveBookingPaymentState, type ReviewQueueIndex } from "@/lib/bookingPaymentState";
@@ -213,6 +215,7 @@ function AdminDashboard() {
   const tabParam = params.get("tab");
   const tab: Tab = params.get("review") === "payments" ? "payments"
     : params.get("client") ? "clients" : isTab(tabParam) ? tabParam : "home";
+  const assistant=useInboxAssistant(authed);
   function setTab(next: Tab) {
     // The old history entry keeps its document or client deep link for Back.
     if (next !== tab) window.history.pushState(null, "", `/admin?tab=${next}`);
@@ -374,6 +377,7 @@ function AdminDashboard() {
   // ── Inquiries ─────────────────────────────────────────────────────────
   const [inquiries,setInquiries]=useState<Inquiry[]>([]);
   const [inquiriesLoading,setInquiriesLoading]=useState(false);
+  const [inquiriesReady,setInquiriesReady]=useState(false);
   const [ledgerPayments,setLedgerPayments]=useState<AdminPaymentSummaryRow[]>([]);
   const [pendingPaymentReview,setPendingPaymentReview]=useState<PendingReviewSummary>({count:0,cents:0});
   // Which bookings have a detected payment waiting for approval. A failed
@@ -524,6 +528,7 @@ function AdminDashboard() {
   // Inquiry ids whose subject the user edited — never auto-regenerated after that.
   const [composeSubjectEdited,setComposeSubjectEdited]=useState<Record<number,boolean>>({});
   const [composeBody,setComposeBody]=useState<Record<number,string>>({});
+  const [editedReplies,setEditedReplies]=useState<Record<number,string>>({});
   const [sendLoading,setSendLoading]=useState<number|null>(null);
   const [sendSuccess,setSendSuccess]=useState<number|null>(null);
 
@@ -537,6 +542,7 @@ function AdminDashboard() {
       const json=await res.json();
       if(json.draft){
         setDrafts(p=>({...p,[inq.id]:json.draft}));
+        setEditedReplies(p=>({...p,[inq.id]:""}));
         setOriginalAiDrafts(p=>({...p,[inq.id]:json.draft}));
         setDraftFeedback(p=>({...p,[inq.id]:""}));
         // Persist to localStorage so the conversation thread page picks it up automatically
@@ -677,9 +683,7 @@ function AdminDashboard() {
   }
 
   async function createInquiryFromThread(t:InboxThread){
-    // Check if an inquiry already exists for this email to avoid duplicates
-    const existing=inquiries.find(i=>i.email.toLowerCase()===t.fromEmail.toLowerCase());
-    if(existing)return existing;
+    if(!inquiriesReady||inquiriesLoading||inquiries.some(i=>i.email.toLowerCase()===t.fromEmail.toLowerCase()))return null;
     const row={
       name:t.fromName||t.fromEmail.split("@")[0],
       email:t.fromEmail.toLowerCase(),
@@ -802,6 +806,7 @@ function AdminDashboard() {
       const json=await res.json();
       if(json.ok){
         setSendSuccess(inq.id);
+        setEditedReplies(p=>p[inq.id]===editedReplies[inq.id]?{...p,[inq.id]:""}:p);
         setComposeOpen(p=>({...p,[inq.id]:false}));
         markInquiryReplied(inq);
         showToast(`Email sent to ${inq.name} ✓`);
@@ -904,7 +909,7 @@ function AdminDashboard() {
       loadAdminInquiries().catch(err => {
         console.error("[admin] inquiries load failed",err);
         showToast("Failed to load inquiries",false);
-        return [];
+        return null;
       }),
       paymentsReq,
     ]);
@@ -913,7 +918,8 @@ function AdminDashboard() {
     setLedgerPayments(paymentRows);
     const dep2 = paymentRows.filter(p => p.payment_type === "deposit_2" && p.inquiry_id);
     const dep1 = paymentRows.filter(p => p.payment_type === "deposit_1");
-    setInquiries(inquiryRows);
+    setInquiriesReady(inquiryRows!==null);
+    if(inquiryRows)setInquiries(inquiryRows);
     setFinalPaymentIds(new Set(dep2.map(p => p.inquiry_id).filter((id): id is number => typeof id === "number")));
     const d1Map = new Map<number,string>();
     const emailAmt = new Map<string,string>();
@@ -923,7 +929,7 @@ function AdminDashboard() {
       if(p.inquiry_id)d1Map.set(p.inquiry_id,a);
       if(p.client_email)emailAmt.set(p.client_email.toLowerCase(),a);
     });
-    inquiryRows.forEach((inq:{id:number;email:string;payment_note:string|null})=>{
+    inquiryRows?.forEach((inq:{id:number;email:string;payment_note:string|null})=>{
       if(d1Map.has(inq.id))return;
       const byEmail=emailAmt.get(inq.email?.toLowerCase());
       if(byEmail){d1Map.set(inq.id,byEmail);return;}
@@ -1653,6 +1659,7 @@ function AdminDashboard() {
         @media (prefers-reduced-motion: reduce) { .adm-rise, .adm-pop { animation-duration: 0.01ms; } }
 
       `}</style>
+      <EditorActivity mode={assistant.status?.mode} inquiries={editedReplies} threads={inboxDraft}/>
       <CommandPalette
         open={paletteOpen}
         onClose={()=>setPaletteOpen(false)}
@@ -2168,6 +2175,7 @@ function AdminDashboard() {
               </div>
 
               {/* Client email replies */}
+              {!gmailConnected&&<AssistantPanel assistant={assistant}/>}
               {gmailConnected&&(()=>{
                 const timeAgo=(ts:number)=>{
                   const h=Math.round((Date.now()-ts)/(1000*60*60));
@@ -2194,10 +2202,11 @@ function AdminDashboard() {
                             style={freeComposeOpen?{background:T.action,color:T.actionText}:{background:T.inset,color:T.inkSoft,border:`1px solid ${T.border}`}}>
                             {freeComposeOpen?"✕ Cancel":"+ Compose"}
                           </button>
-                          <button onClick={fetchInbox} className="text-[11px] font-bold transition-opacity hover:opacity-70" style={{color:T.inkFaint}}>↻ Refresh</button>
+                          <button onClick={()=>{void fetchInbox();void assistant.refresh();}} className="text-[11px] font-bold transition-opacity hover:opacity-70" style={{color:T.inkFaint}}>↻ Refresh</button>
                         </div>
                       </div>
 
+                      <AssistantPanel assistant={assistant}/>
                       <div className="mb-3 rounded-xl" style={{border:`1px solid ${T.border}`,background:T.inset}}>
                         <button
                           onClick={()=>setBlockedSendersOpen(o=>!o)}
@@ -2295,22 +2304,10 @@ function AdminDashboard() {
                                   <p className="text-[12px] leading-relaxed line-clamp-3" style={{color:T.inkSoft}}>{decodeSnippet(t.snippet)}</p>
                                 </div>
                                 {/* Action buttons */}
-                                {(()=>{
-                                  const matchedInquiry=inquiries.find(i=>i.email.toLowerCase()===t.fromEmail.toLowerCase());
-                                  return(
                                     <div className="flex" style={{borderTop:`1px solid ${T.rowBorder}`}}>
-                                      <button
-                                        onClick={async()=>{
-                                          if(matchedInquiry){
-                                            router.push(`/admin/conversation/${matchedInquiry.id}`);
-                                          }else{
-                                            const created=await createInquiryFromThread(t);
-                                            if(created)router.push(`/admin/conversation/${created.id}`);
-                                          }
-                                        }}
-                                        className="flex-1 py-2 text-[11px] font-bold transition-colors hover:bg-black/[0.03]" style={{color:T.inkSoft}}>
-                                        ✏️ Draft Reply
-                                      </button>
+                                      <InboxReplyAction assistant={assistant} thread={t} inquiries={inquiries}
+                                        loading={inquiriesLoading||!inquiriesReady} create={()=>createInquiryFromThread(t)}
+                                        open={id=>router.push(`/admin/conversation/${id}`)} />
                                       <div className="w-px" style={{background:T.rowBorder}}/>
                                       <button
                                         onClick={()=>blockInboxSender(t)}
@@ -2326,8 +2323,6 @@ function AdminDashboard() {
                                         Open in Gmail ↗
                                       </a>
                                     </div>
-                                  );
-                                })()}
                                 {isOpen&&(
                                   <div className="p-3 space-y-2" style={{borderTop:`1px solid ${T.rowBorder}`,background:T.inset}}>
                                     <textarea rows={2} className="w-full px-3 py-2 rounded-lg text-xs outline-none resize-none" placeholder="Add context for the AI (optional) — e.g. 'Tell them SFSU spots are available May 18'" value={inboxContext[t.threadId]??""} onChange={e=>setInboxContext(p=>({...p,[t.threadId]:e.target.value}))} style={{fontFamily:"inherit",border:`1px solid ${T.border}`,background:T.panelSolid,color:T.inkSoft}}/>
@@ -3103,7 +3098,8 @@ function AdminDashboard() {
                 </div>
               ):(()=>{
                 const needsReply=inquiryNeedsReply;
-                const hasUnread=(i:Inquiry)=>!!inboxThreads.find(t=>t.fromEmail.toLowerCase()===i.email.toLowerCase()&&t.isUnread);
+                const unread=unreadByInquiry(inquiries,inboxThreads);
+                const hasUnread=(i:Inquiry)=>unread.has(i.id);
                 const todayMs=new Date().setHours(0,0,0,0);
                 const filteredInquiries=inquiries.filter(i=>{
                   if(inquiryFilter==="all")return true;
@@ -3145,7 +3141,8 @@ function AdminDashboard() {
                 return sortedInquiries.map(inq=>{
                   const isOpen=editingInquiry?.id===inq.id;
                   const hasDraft=!!drafts[inq.id];
-                  const unreadThread=inboxThreads.find(t=>t.fromEmail.toLowerCase()===inq.email.toLowerCase()&&t.isUnread);
+                  const unreadThread=unread.get(inq.id);
+                  const gmailDraft=assistant.status?.items.find(item=>item.inquiryId===inq.id&&item.draftUrl);
                   // Badge and rail come from one derived status, so the card can
                   // never show "Responded" and "Needs reply" at the same time.
                   const cardStatus=inquiryConversationStatus(inq,{unreadInboundAt:unreadThread?.timestamp??null});
@@ -3358,6 +3355,7 @@ function AdminDashboard() {
                             💬 Open Thread
                           </a>
                           {/* Secondary: quick draft without leaving admin */}
+                          {gmailDraft&&<div className="max-w-28 text-center text-xs"><GmailLink item={gmailDraft}/></div>}
                           <button
                             onClick={e=>{e.stopPropagation();if(!isOpen)setEditingInquiry(inq);generateDraft(inq);}}
                             disabled={draftLoading===inq.id}
@@ -3430,7 +3428,10 @@ function AdminDashboard() {
                                 <div className="relative">
                                   <textarea
                                     value={drafts[inq.id]}
-                                    onChange={e=>setDrafts(p=>({...p,[inq.id]:e.target.value}))}
+                                    onChange={e=>{
+                                      setDrafts(p=>({...p,[inq.id]:e.target.value}));
+                                      setEditedReplies(p=>({...p,[inq.id]:e.target.value}));
+                                    }}
                                     rows={9}
                                     className="w-full leading-relaxed rounded-xl p-4 resize-none sm:resize-y outline-none"
                                     style={{border:`1px solid ${T.border}`,background:T.panelSolid,color:T.ink,fontFamily:"inherit",fontSize:"16px"}}
@@ -3586,7 +3587,10 @@ function AdminDashboard() {
                                 <label className="text-[10px] font-bold uppercase tracking-widest block mb-1" style={{color:T.inkFaint}}>Message</label>
                                 <textarea
                                   value={composeBody[inq.id]??""}
-                                  onChange={e=>setComposeBody(p=>({...p,[inq.id]:e.target.value}))}
+                                  onChange={e=>{
+                                    setComposeBody(p=>({...p,[inq.id]:e.target.value}));
+                                    setEditedReplies(p=>({...p,[inq.id]:e.target.value}));
+                                  }}
                                   rows={10}
                                   className="w-full leading-relaxed rounded-xl p-3 resize-none sm:resize-y outline-none"
                                   style={{border:`1px solid ${T.border}`,background:T.panelSolid,color:T.ink,fontFamily:"inherit",fontSize:"16px"}}
@@ -3951,20 +3955,18 @@ function AdminDashboard() {
                               const portalSavingStatus=portalStatusSavingKey?.startsWith(`${s.id}:`)
                                 ? portalStatusSavingKey.split(":")[1] as ClientSessionStatus
                                 : null;
-                              const effectivePortalStatus=getEffectivePortalStatus(s,portalSession);
-                              const booked=s.booking_confirmed||(effectivePortalStatus!=="inquiry_received"&&effectivePortalStatus!=="booking_in_progress");
-                              const portalStatusLabel=portalSession
-                                ? CLIENT_SESSION_STATUS_LABELS[effectivePortalStatus]
-                                : null;
-
                               return(
                               <div key={s.id}
                                    className="px-3 py-2.5 rounded-xl"
                                    style={{background:T.inset,border:`1px solid ${T.rowBorder}`}}>
                                 <ClientResources inquiryId={s.id} showToast={showToast}>
                                 {(resources,documents)=>{
-                                  const invoiceSent=s.invoice_sent_at??resources?.invoices.find(item=>item.sentAt)?.sentAt;
-                                  const contractSent=s.contract_sent_at??resources?.contracts.find(item=>item.sentAt)?.sentAt;
+                                  const invoiceSent=documentSent(s.invoice_sent_at,resources?.invoices);
+                                  const contractSent=documentSent(s.contract_sent_at,resources?.contracts);
+                                  const verified={...s,invoice_sent_at:invoiceSent,contract_sent_at:contractSent};
+                                  const effectivePortalStatus=getEffectivePortalStatus(verified,portalSession);
+                                  const booked=s.booking_confirmed||(effectivePortalStatus!=="inquiry_received"&&effectivePortalStatus!=="booking_in_progress");
+                                  const portalStatusLabel=portalSession?CLIENT_SESSION_STATUS_LABELS[effectivePortalStatus]:null;
                                   return <>
                                 <div className="flex items-center gap-3 flex-wrap">
                                   <div className="flex-1 min-w-[min(100%,16rem)]">
@@ -4079,7 +4081,7 @@ function AdminDashboard() {
                                         compact
                                         currentStatus={effectivePortalStatus}
                                         savingStatus={portalSavingStatus}
-                                        onSelect={status=>updatePortalStatusFromInquiry(s,status)}
+                                        onSelect={status=>updatePortalStatusFromInquiry(verified,status)}
                                       />
                                     </div>
                                   )}
@@ -4087,6 +4089,7 @@ function AdminDashboard() {
                                 {documents}
                                 <ClientTimeline
                                   inq={s}
+                                  documentsPending={!resources}
                                   invoiceSent={invoiceSent}
                                   contractSent={contractSent}
                                   onUpdate={patch=>setInquiries(prev=>prev.map(x=>x.id===s.id?{...x,...patch}:x))}

@@ -65,20 +65,23 @@ export async function GET(req: NextRequest) {
   };
 
   if (!tokens.access_token) {
-    console.error("Gmail OAuth token error:", tokens.error);
+    console.error("Gmail OAuth exchange failed");
     return NextResponse.redirect(`${siteUrl}/admin?tab=inquiries&gmail=error`);
   }
 
   // ── Get the connected Gmail address ──────────────────────────────────────
-  let email = "your Gmail";
+  let email: string;
   try {
     const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
-    const user = await userRes.json() as { email?: string };
-    if (user.email) email = user.email;
+    const user = await userRes.json() as { email?: string; email_verified?: boolean };
+    if (!userRes.ok || user.email_verified !== true || !user.email?.includes("@")) {
+      return NextResponse.redirect(`${siteUrl}/admin?tab=inquiries&gmail=error`);
+    }
+    email = user.email.toLowerCase();
   } catch {
-    // non-fatal — we still have the token
+    return NextResponse.redirect(`${siteUrl}/admin?tab=inquiries&gmail=error`);
   }
 
   // ── Persist tokens (dedicated gmail_credentials table, service-role only) ──
@@ -88,12 +91,13 @@ export async function GET(req: NextRequest) {
   let refreshToken = tokens.refresh_token ?? null;
   if (!refreshToken) {
     try {
-      refreshToken = await getStoredRefreshToken();
+      refreshToken = await getStoredRefreshToken(email);
     } catch {
       // If we can't read the old token, proceed without it
     }
   }
 
+  if (!refreshToken) return NextResponse.redirect(`${siteUrl}/admin?tab=inquiries&gmail=error`);
   try {
     await saveGmailTokens({
       access_token:  tokens.access_token,
@@ -101,8 +105,8 @@ export async function GET(req: NextRequest) {
       expiry_date:   Date.now() + (tokens.expires_in ?? 3600) * 1000,
       email,
     });
-  } catch (saveError) {
-    console.error("Failed to save Gmail tokens:", saveError);
+  } catch {
+    console.error("Failed to save Gmail tokens");
     return NextResponse.redirect(`${siteUrl}/admin?tab=inquiries&gmail=error`);
   }
 

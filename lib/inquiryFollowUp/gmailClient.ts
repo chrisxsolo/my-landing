@@ -41,6 +41,8 @@ async function gmailRequest(auth: string, method: "GET" | "POST", path: string, 
   }
   return fetch(`${GMAIL_API}${path}`, {
     method,
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
     headers: { Authorization: auth, ...(body ? { "Content-Type": "application/json" } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });

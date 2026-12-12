@@ -26,10 +26,12 @@ import { buildBookedAvailabilityNote } from "@/lib/clientSessions";
 import PipelineRail from "./PipelineRail";
 import ThreadColumn from "./ThreadColumn";
 import ContactCard from "./ContactCard";
+import ClientResources from "@/app/admin/ClientResources";
 import ProgressPanel from "./ProgressPanel";
 import { useInquiryRevalidation } from "./useInquiryRevalidation";
 import { mergeProgressFields } from "@/lib/inquiryRevalidation";
 import ComposePanel from "./ComposePanel";
+import { ConversationDraft } from "@/app/admin/InboxAssistant";
 import TrainAiPanel from "./TrainAiPanel";
 import BookingPanel, { SunsetCard } from "./BookingPanel";
 import RemindersPanel from "./RemindersPanel";
@@ -105,6 +107,7 @@ export default function ConversationPage() {
     [messages, bodies, threadKnown, threadLoading, inquiry?.name]);
 
   const [draft,         setDraft]         = useState("");
+  const [cloudDraft,    setCloudDraft]    = useState("");
   const [lastAiDraft,     setLastAiDraft]     = useState("");   // latest AI draft (updated on every generate/refine)
   const [originalAiDraft, setOriginalAiDraft] = useState("");   // first AI draft of this compose cycle, for the regeneration metric only
   // The latest AI draft of the cycle just sent, kept in memory only so Learn
@@ -296,6 +299,7 @@ export default function ConversationPage() {
         // Functional updates: the user may have started typing/dictating
         // before this resolves — never clobber in-progress text with the
         // older cloud copy. The persist effects below handle localStorage.
+        if (data.draft) setCloudDraft(data.draft);
         if (data.draft && !localDraft) {
           setDraft((prev) => prev || data.draft);
         }
@@ -452,6 +456,7 @@ export default function ConversationPage() {
   // validation issues and context warnings the same way.
   function applyAiResult(json: AiDraftResponse & { draft: string }): void {
     setDraft(json.draft);
+    setCloudDraft(json.draft);
     setLastAiDraft(json.draft);
     setSentCycleAiDraft("");
     setLearnNotice(null);
@@ -742,6 +747,7 @@ export default function ConversationPage() {
         body: JSON.stringify({ inquiryId, draft }),
       });
       if (!res.ok) throw new Error("save failed");
+      setCloudDraft(draft);
       setDraftSaved(true);
       setTimeout(() => setDraftSaved(false), 2500);
     } catch {
@@ -817,6 +823,7 @@ export default function ConversationPage() {
         // next reply to this inquiry cannot inherit a stale baseline.
         setSentCycleAiDraft(lastAiDraft);
         setDraft("");
+        setCloudDraft("");
         setLastAiDraft("");
         setOriginalAiDraft("");
         await fetch("/api/admin/drafts", {
@@ -1337,25 +1344,29 @@ export default function ConversationPage() {
         {/* RIGHT: workspace panels (sticky) */}
         <div className="lg:sticky lg:top-[65px] space-y-4 conv-rise" style={{ animationDelay: "80ms" }}>
 
-          <ContactCard
-            showToast={showToast}
-            refreshKey={refreshKey}
-            inquiry={inquiry}
-            status={status}
-            copiedField={copiedField}
-            onCopyField={copyField}
-          />
+          <ClientResources inquiryId={inquiry.id} refreshKey={refreshKey} showToast={showToast}>
+            {(resources, documents) => <>
+              <ContactCard
+                documents={documents}
+                inquiry={inquiry}
+                status={status}
+                copiedField={copiedField}
+                onCopyField={copyField}
+              />
+              <ProgressPanel
+                inquiry={inquiry}
+                resources={resources}
+                onInquiryUpdate={(patch) => {
+                  noteLocalEdit();
+                  setInquiry(prev => (prev ? { ...prev, ...patch } : prev));
+                }}
+                showToast={showToast}
+                refreshKey={refreshKey}
+              />
+            </>}
+          </ClientResources>
 
-          <ProgressPanel
-            inquiry={inquiry}
-            onInquiryUpdate={(patch) => {
-              noteLocalEdit();
-              setInquiry(prev => (prev ? { ...prev, ...patch } : prev));
-            }}
-            showToast={showToast}
-            refreshKey={refreshKey}
-          />
-
+          <ConversationDraft inquiryId={inquiryId} unsaved={draft === cloudDraft ? "" : draft} />
           <ComposePanel
             subject={subject}           onSubject={(v) => { setSubjectSource("manual"); setSubject(v); }}
             draft={draft}               onDraft={setDraft}

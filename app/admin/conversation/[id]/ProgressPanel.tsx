@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import AdminSessionStatusStrip from "@/app/components/admin-session-status-strip";
-import ClientTimeline from "@/app/admin/ClientTimeline";
+import ClientTimeline, { documentSent } from "@/app/admin/ClientTimeline";
+import type { ClientResources } from "@/lib/clientResources";
 import type { AdminInquiry } from "@/lib/adminInquiries";
 import {
   findMatchingClientSession,
@@ -35,13 +36,14 @@ async function sessionsHeaders(includeJson = false) {
 
 type Props = {
   inquiry: AdminInquiry;
+  resources?: ClientResources;
   onInquiryUpdate: (patch: Partial<AdminInquiry>) => void;
   showToast: (msg: string, ok?: boolean) => void;
   /** Changes whenever the inquiry was re-read from the server; reloads sessions. */
   refreshKey?: number;
 };
 
-export default function ProgressPanel({ inquiry, onInquiryUpdate, showToast, refreshKey = 0 }: Props) {
+export default function ProgressPanel({ inquiry, resources, onInquiryUpdate, showToast, refreshKey = 0 }: Props) {
   const [sessions, setSessions] = useState<AdminClientSessionDTO[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [savingStatus, setSavingStatus] = useState<ClientSessionStatus | null>(null);
@@ -74,7 +76,10 @@ export default function ProgressPanel({ inquiry, onInquiryUpdate, showToast, ref
   }) as AdminClientSessionDTO | null;
   const ambiguous =
     getClientSessionEmailMatches(sessions, inquiry.email).length > 1 && !portalSession;
-  const effectiveStatus = resolveInquiryPortalStatus(portalSession?.currentStatus, inquiry);
+  const invoiceSent = documentSent(inquiry.invoice_sent_at, resources?.invoices);
+  const contractSent = documentSent(inquiry.contract_sent_at, resources?.contracts);
+  const effectiveStatus = resolveInquiryPortalStatus(portalSession?.currentStatus,
+    { ...inquiry, invoice_sent_at: invoiceSent, contract_sent_at: contractSent });
 
   async function selectStatus(status: ClientSessionStatus) {
     stageEditSeq.current++;
@@ -91,8 +96,8 @@ export default function ProgressPanel({ inquiry, onInquiryUpdate, showToast, ref
           sessionType: inquiry.session_type,
           sessionDate: inquiry.session_date ?? inquiry.date_in_mind,
           location: inquiry.location,
-          invoiceStatus: inquiry.invoice_sent_at ? "sent" : null,
-          contractStatus: inquiry.contract_sent_at ? "sent" : null,
+          invoiceStatus: invoiceSent ? "sent" : null,
+          contractStatus: contractSent ? "sent" : null,
           currentStatus: status,
         }),
       });
@@ -145,7 +150,8 @@ export default function ProgressPanel({ inquiry, onInquiryUpdate, showToast, ref
           )}
         </div>
 
-        <ClientTimeline inq={inquiry} onUpdate={onInquiryUpdate} />
+        <ClientTimeline inq={inquiry} invoiceSent={invoiceSent} contractSent={contractSent}
+          documentsPending={!resources} onUpdate={onInquiryUpdate} />
       </div>
     </Panel>
   );

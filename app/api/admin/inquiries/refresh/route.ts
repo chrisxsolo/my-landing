@@ -103,6 +103,14 @@ export async function POST(req: NextRequest) {
   if (!tokens) return NextResponse.json({ connected: false, skipped: "gmail-not-connected", updated: 0 });
 
   const supabase = createSupabaseAdminClient();
+  // With live processing, a dashboard open must not overwrite verified
+  // thread evidence using the legacy email-wide grouping. Keep Sync All.
+  if (!force && process.env.INBOX_LIVE_APPROVED === "true") {
+    const { data: active, error: check } = await supabase.from("inbox_accounts")
+      .select("mode").eq("mailbox", tokens.email.toLowerCase()).maybeSingle();
+    if (check) return NextResponse.json({ error: "Inbox status unavailable." }, { status: 503 });
+    if (active?.mode === "live") return NextResponse.json({ connected: true, skipped: "background-sync", updated: 0 });
+  }
   const now = Date.now();
   const cursor = await readCursor(supabase);
   if (!force && withinCooldown(cursor, now)) {

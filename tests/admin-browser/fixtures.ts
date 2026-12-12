@@ -28,6 +28,10 @@ const fixtures: Record<string, unknown> = {
   "/api/admin/location-library": {locations:[],places:[],sessions:[]},
   "/api/admin/page-photos": {errors:[],pages:[],schoolSources:{},unmatchedGrads:[],heldBack:[],sessionsNeedingFacts:[]},
   "/api/admin/inquiry-follow-ups": EMPTY_FOLLOW_UP_SUMMARY,
+  "/api/admin/inbox-assistant": {
+    mode: "off", canPreview: false, canLive: false, health: "Paused", pending: 0,
+    lastSync: null, watchExpires: null, spend: 0, budget: 5, warning: 4, items: [],
+  },
   "/api/admin/login": { ok: true },
   "/api/admin/invoices": { invoices: [invoice], metrics: { outstandingCents: 42500, overdueCents: 0, receivedThisMonthCents: 0, awaitingPayment: 0, overdue: 0, drafts: 1 }, settingsProblems: [], today },
   [`/api/admin/invoices/${INVOICE_ID}`]: {record,standing:invoiceStanding(record.invoice,record.schedule,record.payments,today),check:checkInvoice(formFromRecord(record),today),linkPath:null,bookingPath:null,events:[],emails:[],unattached:[],reports:[],settingsProblems:[],remindersEnabled:false,today},

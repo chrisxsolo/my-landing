@@ -23,9 +23,7 @@ export async function GET(req: NextRequest) {
     // liveness check, not just "does the row exist?"
     const tokens = await getValidTokens();
     if (!tokens) {
-      // Tokens existed but can't be refreshed (revoked, expired, missing
-      // refresh_token). Clean up the stale entry so the UI shows disconnected.
-      await clearGmailTokens();
+      // Only an explicit disconnect can delete a concurrent reconnection.
       return NextResponse.json({ connected: false, reconnectRequired: true });
     }
     // Safe fields only — no access_token / refresh_token.
@@ -44,6 +42,10 @@ export async function DELETE(req: NextRequest) {
   const deny = requireAdmin(req);
   if (deny) return deny;
 
-  await clearGmailTokens();
-  return NextResponse.json({ ok: true });
+  try {
+    await clearGmailTokens();
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ error: "Could not disconnect Gmail." }, { status: 503 });
+  }
 }

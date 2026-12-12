@@ -23,20 +23,21 @@ export type GmailTokens = {
 };
 
 /** Read the current refresh token (or null). Server-side only. */
-export async function getStoredRefreshToken(): Promise<string | null> {
+export async function getStoredRefreshToken(email: string): Promise<string | null> {
   const supabase = createSupabaseServerClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from(GMAIL_CREDENTIALS_TABLE)
-    .select("refresh_token")
+    .select("refresh_token,email")
     .eq("id", SINGLETON_ID)
     .maybeSingle();
-  return data?.refresh_token ?? null;
+  if (error) throw new Error("Gmail credentials unavailable");
+  return data?.email?.toLowerCase() === email ? data.refresh_token ?? null : null;
 }
 
 /** Persist the connection (single row). Server-side only. */
 export async function saveGmailTokens(tokens: GmailTokens): Promise<void> {
   const supabase = createSupabaseServerClient();
-  await supabase.from(GMAIL_CREDENTIALS_TABLE).upsert(
+  const { error } = await supabase.from(GMAIL_CREDENTIALS_TABLE).upsert(
     {
       id:            SINGLETON_ID,
       access_token:  tokens.access_token,
@@ -47,22 +48,25 @@ export async function saveGmailTokens(tokens: GmailTokens): Promise<void> {
     },
     { onConflict: "id" },
   );
+  if (error) throw new Error("Gmail credentials not saved");
 }
 
 /** Remove the stored connection (disconnect). Server-side only. */
 export async function clearGmailTokens(): Promise<void> {
   const supabase = createSupabaseServerClient();
-  await supabase.from(GMAIL_CREDENTIALS_TABLE).delete().eq("id", SINGLETON_ID);
+  const { error } = await supabase.from(GMAIL_CREDENTIALS_TABLE).delete().eq("id", SINGLETON_ID);
+  if (error) throw new Error("Gmail disconnect failed");
 }
 
 export async function getValidTokens(): Promise<GmailTokens | null> {
   const supabase = createSupabaseServerClient();
-  const { data } = await supabase
+  const { data, error: lookupError } = await supabase
     .from(GMAIL_CREDENTIALS_TABLE)
-    .select("access_token,refresh_token,expiry_date,email")
+    .select("access_token,refresh_token,expiry_date,email,updated_at")
     .eq("id", SINGLETON_ID)
     .maybeSingle();
 
+  if (lookupError) throw new Error("Gmail connection unavailable");
   if (!data?.access_token) return null;
 
   let tokens: GmailTokens = {
@@ -77,7 +81,7 @@ export async function getValidTokens(): Promise<GmailTokens | null> {
     if (!tokens.refresh_token) return null;
 
     const res = await fetch("https://oauth2.googleapis.com/token", {
-      method:  "POST",
+      method:  "POST", redirect: "error", signal: AbortSignal.timeout(8000),
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         client_id:     process.env.GOOGLE_CLIENT_ID     ?? "",
@@ -87,6 +91,7 @@ export async function getValidTokens(): Promise<GmailTokens | null> {
       }),
     });
 
+    if (res.status === 429 || res.status >= 500) throw new Error("Gmail refresh temporarily unavailable");
     const refreshed = await res.json() as { access_token?: string; expires_in?: number };
     if (!refreshed.access_token) return null;
 
@@ -96,7 +101,19 @@ export async function getValidTokens(): Promise<GmailTokens | null> {
       expiry_date:  Date.now() + (refreshed.expires_in ?? 3600) * 1000,
     };
 
-    await saveGmailTokens(tokens);
+    // A late refresh must never restore disconnected or replaced credentials.
+    const { data: saved, error } = await supabase.from(GMAIL_CREDENTIALS_TABLE)
+      .update({ access_token: tokens.access_token, expiry_date: tokens.expiry_date, updated_at: new Date().toISOString() })
+      .eq("id", SINGLETON_ID).eq("updated_at", data.updated_at).select("id").maybeSingle();
+    if (error) throw new Error("Gmail token refresh could not be saved");
+    if (!saved) {
+      const { data: latest, error: readError } = await supabase.from(GMAIL_CREDENTIALS_TABLE)
+        .select("access_token,refresh_token,expiry_date,email,updated_at").eq("id", SINGLETON_ID).maybeSingle();
+      if (!latest && !readError) return null;
+      if (readError || latest?.updated_at === data.updated_at || latest?.email !== data.email)
+        throw new Error("Gmail connection changed during refresh");
+      return latest?.access_token ? latest : null;
+    }
   }
 
   return tokens;

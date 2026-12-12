@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
-import { INQUIRY_SELECT } from "@/lib/adminInquiries";
+import { INQUIRY_SELECT, type AdminInquiry } from "@/lib/adminInquiries";
 import { syncAdminInquiryPortalSession } from "@/lib/adminPortalSessionUpsert";
 import type { InquirySeedRow } from "@/lib/clientSessionInquirySeed";
 import {
@@ -50,9 +50,15 @@ export async function GET(req: NextRequest) {
       .from(INQUIRIES_TABLE)
       .select(INQUIRY_SELECT)
       .order("created_at", { ascending: false })
-      .limit(2000);
+      .limit(2000).returns<AdminInquiry[]>();
     if (error) throw error;
-    return NextResponse.json({ inquiries: data ?? [] });
+    const rows = data ?? [];
+    const ids = rows.filter(row => row.invoice_sent_at || row.contract_sent_at).map(row => row.id);
+    if (!ids.length) return NextResponse.json({ inquiries: rows });
+    const { data: dates, error: lookup } = await supabase.rpc("inbox_delivery_dates", { ids });
+    if (lookup) throw lookup;
+    const delivery = new Map<number, object>(dates.map((row: { id: number }) => [row.id, row]));
+    return NextResponse.json({ inquiries: rows.map(row => ({ ...row, ...delivery.get(row.id) })) });
   } catch (error) {
     console.error("[admin/inquiries] GET failed:", error);
     return NextResponse.json({ error: "Failed to load inquiries." }, { status: 500 });

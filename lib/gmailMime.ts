@@ -49,6 +49,8 @@ export type BuildMessageInput = {
    * mail client too; the Gmail thread id alone only threads on Chris's side.
    */
   inReplyTo?: string | null;
+  /** Parent's validated References chain, if available. */
+  references?: string;
   /** Account signature. Omitted or null sends the body alone. */
   signature?: { html: string; text: string } | null;
 };
@@ -72,6 +74,7 @@ export function buildRawMessage(input: BuildMessageInput, boundary = makeBoundar
   // threadId comes from Gmail's own API responses; sanitized defensively anyway.
   const replyTo = input.inReplyTo ? sanitizeHeader(input.inReplyTo) : undefined;
   const thread = replyTo ?? (input.threadId ? sanitizeHeader(input.threadId) : undefined);
+  const references = [sanitizeHeader(input.references ?? ""), thread].filter(Boolean).join(" ");
   const body = input.body.trimEnd();
 
   const headers = [
@@ -79,7 +82,7 @@ export function buildRawMessage(input: BuildMessageInput, boundary = makeBoundar
     `To: ${to}`,
     `Subject: ${subject}`,
     `MIME-Version: 1.0`,
-    ...(thread ? [`References: ${thread}`, `In-Reply-To: ${thread}`] : []),
+    ...(thread ? [`References: ${references}`, `In-Reply-To: ${thread}`] : []),
   ];
 
   const signature = input.signature;
