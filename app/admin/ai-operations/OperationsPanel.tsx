@@ -14,6 +14,7 @@ const API = "/api/admin/ai-operations";
 const row = "flex flex-wrap items-center gap-x-4 gap-y-2";
 const muted = "text-sm text-[var(--secondary)]";
 const divider = "border-t border-[var(--line)] py-4";
+const linkStyle = { color: "var(--ink)" };
 const when = (value?: string | null) => value ? new Date(value).toLocaleString("en-US", {
   timeZone:"America/Los_Angeles", dateStyle:"medium", timeStyle:"short",
 }) + " PT" : "No check recorded";
@@ -133,15 +134,15 @@ function Filters({filter}:{filter:(query:string)=>void}) {
     new FormData(form).forEach((v,k)=>{ if(v) q.set(k,String(v)); });
     filter(q.toString());
   }} onSubmit={e=>e.preventDefault()}>
-    <label>Status<select name="state"><option value="">All runs</option>
+    <label>Status<select name="state" aria-label="Status"><option value="">All runs</option>
       {["queued","running","needs_review","failed","retry_wait","stale","succeeded","cancelled"].map(v=>
         <option value={v} key={v}>{label(v)}</option>)}
     </select></label>
-    <label>Role<select name="role"><option value="">All roles</option>
+    <label>Role<select name="role" aria-label="Role"><option value="">All roles</option>
     {roles.map(r=><option key={r.id} value={r.id}>{r.id}</option>)}
     </select></label>
     <label>Inquiry<input type="number" name="inquiry" min="1" placeholder="ID"/></label>
-    <label>Trigger<select name="origin"><option value="">All</option><option value="inbox">Inbox</option><option value="shadow">Manual shadow</option></select></label>
+    <label>Trigger<select name="origin" aria-label="Trigger"><option value="">All</option><option value="inbox">Inbox</option><option value="shadow">Manual shadow</option></select></label>
     <label>From (PT)<input name="from" type="date"/></label>
     <label>To (PT)<input name="to" type="date"/></label>
   </form>;
@@ -151,11 +152,11 @@ function Artifacts({run}:{run:Run}) {
   const { booking:b, artifacts:a } = run;
   return <>
     <div className={row}>
-      {run.inquiry_id && <a href={href(run.inquiry_id)}>Review booking</a>}
-      {run.thread && <a href={run.thread} target="_blank" rel="noreferrer">Check thread in Gmail</a>}
-      {b?.invoice && <a href={"/admin?tab=invoices&invoice="+b.invoice}>Invoice · {a?.invoice ?? "Check status"}</a>}
-      {b?.contract && <a href={"/admin?tab=contracts&contract="+b.contract}>Contract · {a?.agreement ?? "Check status"}</a>}
-      {b?.gallery && <a href={"/admin/galleries/"+b.gallery}>Gallery · {a?.gallery ?? "Check status"}</a>}
+      {run.inquiry_id && <a style={linkStyle} href={href(run.inquiry_id)}>Review booking</a>}
+      {run.thread && <a style={linkStyle} href={run.thread} target="_blank" rel="noreferrer">Check thread in Gmail</a>}
+      {b?.invoice && <a style={linkStyle} href={"/admin?tab=invoices&invoice="+b.invoice}>Invoice · {a?.invoice ?? "Check status"}</a>}
+      {b?.contract && <a style={linkStyle} href={"/admin?tab=contracts&contract="+b.contract}>Contract · {a?.agreement ?? "Check status"}</a>}
+      {b?.gallery && <a style={linkStyle} href={"/admin/galleries/"+b.gallery}>Gallery · {a?.gallery ?? "Check status"}</a>}
     </div>
     {b && <div>{(["extracted","saved"] as const).map(k=>{
       const f = b[k];
@@ -211,7 +212,7 @@ export default function OperationsPanel({assistant}:{assistant?:ComponentProps<t
     <section aria-label="AI Operations" style={theme} className={s.surface+" min-w-0 rounded-xl p-4 sm:p-6"}>
       <div className={row}>
         <h2 className="mr-auto text-xl font-semibold">AI Operations</h2>
-        <a href={path}>Booking approvals</a>
+        <a style={linkStyle} href={path}>Booking approvals</a>
         <button onClick={()=>setTraining(!training)}>{training?"Back to runs":"Writing & training"}</button>
         {!training && <button disabled={busy} onClick={refresh}>Refresh</button>}
       </div>
