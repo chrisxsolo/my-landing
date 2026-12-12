@@ -1,4 +1,5 @@
 "use client";
+import { PT, dateForDisplay } from "@/lib/pacific";
 // The practice client: one reusable identity for rehearsing an invoice or a
 // contract from start to finish. Starting one only makes a draft. Nothing is
 // sent from here, and a practice email can only reach the connected Gmail inbox.
@@ -21,7 +22,7 @@ interface Props {
 }
 
 const STATUS_LABELS: Record<string, string> = { draft: "Draft", sent: "Sent", void: "Void", declined: "Declined" };
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const shortDate = (iso: string) => dateForDisplay(iso).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" });
 
 function Inbox({ overview }: { overview: PracticeOverview }) {
   if (!overview.inbox) return <Notice tone="amber">Gmail is not connected, so there is no practice inbox yet. Connect Gmail from Inquiries, then come back.</Notice>;

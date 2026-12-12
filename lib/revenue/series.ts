@@ -1,3 +1,4 @@
+import { dateForDisplay, pacificMidnight, pacificParts, PT } from "@/lib/pacific";
 // Time-series bucketing for the trend chart, seasonality heatmap and pace
 // module. Date of record: paid_at ?? session_date (lib/paymentAnalytics).
 
@@ -18,8 +19,7 @@ export type SeriesPoint = {
 function rowDate(p: LedgerRow): Date | null {
   const raw = p.paid_at ?? p.session_date;
   if (!raw) return null;
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
-  const d = new Date(dateOnly ? `${raw}T12:00:00` : raw);
+  const d = dateForDisplay(raw);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -29,21 +29,21 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // across DST transitions, which desynchronizes iterated bucket keys from
 // data bucket keys and silently zeroes every bucket after the change.
 function bucketStart(d: Date, g: "day" | "week" | "month"): Date {
-  if (g === "month") return new Date(d.getFullYear(), d.getMonth(), 1);
-  if (g === "day") return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  // Weeks start on Monday.
-  const offset = (d.getDay() + 6) % 7;
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - offset);
+  const { year, month, day } = pacificParts(d);
+  if (g === "month") return pacificMidnight(year, month);
+  const offset = g === "week" ? (new Date(Date.UTC(year, month, day)).getUTCDay() + 6) % 7 : 0;
+  return pacificMidnight(year, month, day - offset);
 }
 
 function nextBucket(d: Date, g: "day" | "week" | "month"): Date {
-  if (g === "month") return new Date(d.getFullYear(), d.getMonth() + 1, 1);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (g === "day" ? 1 : 7));
+  const { year, month, day } = pacificParts(d);
+  if (g === "month") return pacificMidnight(year, month + 1);
+  return pacificMidnight(year, month, day + (g === "day" ? 1 : 7));
 }
 
 function bucketLabel(d: Date, g: "day" | "week" | "month"): string {
-  if (g === "month") return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (g === "month") return d.toLocaleDateString("en-US", { timeZone: PT, month: "short", year: "2-digit" });
+  return d.toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" });
 }
 
 /** Pick a sensible default granularity for the span of a period. */
@@ -115,8 +115,9 @@ export function monthlyHeatmap(allRows: LedgerRow[]): HeatmapCell[] {
   for (const p of revenue) {
     const d = rowDate(p);
     if (!d) continue;
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    const cell = map.get(key) ?? { year: d.getFullYear(), month: d.getMonth(), cents: 0, count: 0 };
+    const { year, month } = pacificParts(d);
+    const key = `${year}-${month}`;
+    const cell = map.get(key) ?? { year, month, cents: 0, count: 0 };
     cell.cents += rowCents(p);
     cell.count += 1;
     map.set(key, cell);

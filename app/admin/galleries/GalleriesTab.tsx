@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { galleryApi, bytesLabel } from "@/lib/galleries/client/api";
@@ -321,7 +322,7 @@ export default function GalleriesTab({
                 <span>
                   {row.client_galleries.title} · {row.event.replaceAll("_", " ")}
                 </span>
-                <time className={s.muted}>{new Date(row.created_at).toLocaleDateString()}</time>
+                <time className={s.muted}>{new Date(row.created_at).toLocaleDateString("en-US", { timeZone: PT })}</time>
               </li>
             ))}
           </ul>

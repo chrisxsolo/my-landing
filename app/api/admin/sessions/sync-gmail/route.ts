@@ -1,6 +1,6 @@
 import { portalSchedule, portalScheduleFields } from "@/lib/portalSchedule";
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseAdminClient } from "@/lib/supabaseAdmin";
@@ -35,7 +35,7 @@ async function fetchEmails(email: string, token: string) {
 async function extractDetails(session: ClientSessionRow, entries: ThreadEntry[]) {
   const messages = scheduleMessages(entries);
   if (declined(messages)) return { sessionDate: null, sessionTime: null, instant: null, location: null, meetingPoint: null };
-  const res = await new Anthropic().messages.create({
+  const res = await budgetedAnthropic().messages.create({
     model: "claude-haiku-4-5", max_tokens: 400, temperature: 0,
     system: `Extract the current photography booking for this client. Ignore other bookings. ${AGREED_SCHEDULE}
 Location is the shoot venue or campus. Meeting point is the specific spot to meet. Use null for absent details.

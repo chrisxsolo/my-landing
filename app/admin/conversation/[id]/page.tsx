@@ -1,6 +1,7 @@
 "use client";
 // Client conversation workspace — Darkroom edition. This file owns all state
 // and API handlers; presentation lives in the sibling panel components.
+import { voiceSamples } from "@/lib/ai/voiceRecording";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -683,13 +684,9 @@ export default function ConversationPage() {
         setVoiceActive(false);
         setDraftLoading(true);
 
-        // Derive the correct file extension from the actual mime type so Whisper
-        // decodes it correctly (Safari records mp4 but the old code sent it as .webm).
-        const ext = mime.includes("mp4") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
-
         try {
           const fd = new FormData();
-          fd.append("audio", blob, `audio.${ext}`);
+          fd.append("audio", await voiceSamples(blob), "audio.pcm");
           if (inquiry) {
             const recentText = messages
               .slice(-6)

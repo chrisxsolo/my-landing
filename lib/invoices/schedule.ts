@@ -1,3 +1,4 @@
+import { pacificDay } from "@/lib/pacific";
 // Payment schedules: how an invoice total is split into payments, and how
 // the money received so far is spread across them.
 //
@@ -98,7 +99,7 @@ export function rebalanceSchedule(schedule: readonly ScheduleLine[], totalCents:
 }
 
 function paymentDay(paidAt: string): string {
-  return paidAt.slice(0, 10);
+  return pacificDay(paidAt);
 }
 
 /**

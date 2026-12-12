@@ -45,7 +45,7 @@ export default function BlogEditor(p: Props) {
     if (post && post.slug !== form.slug && !confirm("Change the URL of this post?")) return;
     run(post ? "Updating…" : "Publishing…", async () => {
       const result = await saveLivePost(form, photos, post);
-      if (!post?.is_unpublished && (!post || new Date(form.published_at).getTime() <= Date.now())) published(result.slug);
+      if (!post?.is_unpublished && (!post || result.publishedAt <= Date.now())) published(result.slug);
       else published("");
       showToast(result.syncFailed ? "Saved, but the image library did not sync." : post ? "Post updated" : "Post published", !result.syncFailed);
       close();

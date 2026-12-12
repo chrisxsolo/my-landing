@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // Section 5 — Publication history (spec §7.4): permanent across packages, with
 // live link, Revalidate (site-wide cache invalidation — targeted Step-C runs
 // at publish; this is the recovery affordance), and per-item Takedown. The
@@ -71,7 +72,7 @@ export default function PublicationHistory({ published, onChanged, viewCounts }:
               }}>
                 <span>
                   {CONTENT_TYPE_LABELS[item.content_type] ?? item.content_type}
-                  {" · "}{item.published_at ? new Date(item.published_at).toLocaleDateString() : ""}
+                  {" · "}{item.published_at ? new Date(item.published_at).toLocaleDateString("en-US", { timeZone: PT }) : ""}
                   {viewCounts[item.id] !== undefined && <> · {viewCounts[item.id]} views</>}
                   {takenDown && " · taken down"}
                   {livePath && !takenDown && (

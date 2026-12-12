@@ -1,3 +1,4 @@
+import { PT, dateForDisplay } from "@/lib/pacific";
 // Async server component: "From the couples journal" related-posts strip, shown on
 // the couples hub and location pages. Self-fetches couples-tagged posts and renders
 // nothing until at least one exists (no empty section, no fabricated posts). Relies
@@ -8,7 +9,7 @@ import { getJournalPostsForCategory } from "@/lib/blog/categoryPosts";
 import { COUPLES_JOURNAL_CATEGORY } from "@/lib/couplesGuide/journal";
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  return dateForDisplay(iso).toLocaleDateString("en-US", { timeZone: PT, month: "long", day: "numeric", year: "numeric" });
 }
 
 export default async function CouplesJournalStrip({ heading = "From the couples journal" }: { heading?: string }) {

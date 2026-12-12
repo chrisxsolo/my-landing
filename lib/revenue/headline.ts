@@ -8,7 +8,6 @@
 // paid, so the card could read $0 in a month with real payments.
 
 import {
-  buildMonthPeriod,
   buildRelativePeriod,
   isConfirmedRevenuePayment,
   paymentMatchesPeriod,
@@ -35,7 +34,7 @@ export function collectedCentsIn(rows: PaymentPeriodRow[], period: PaymentPeriod
 export function headlineRevenue(rows: PaymentPeriodRow[], now = new Date()): HeadlineRevenue {
   return {
     thisMonthCents: collectedCentsIn(rows, buildRelativePeriod("thisMonth", now)),
-    lastMonthCents: collectedCentsIn(rows, buildMonthPeriod(now.getFullYear(), now.getMonth() - 1)),
+    lastMonthCents: collectedCentsIn(rows, buildRelativePeriod("lastMonth", now)),
     ytdCents: collectedCentsIn(rows, buildRelativePeriod("thisYear", now)),
   };
 }

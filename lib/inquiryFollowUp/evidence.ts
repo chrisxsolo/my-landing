@@ -126,7 +126,7 @@ function requestedDatePassed(inquiry: FollowUpInquiry, nowMs: number): boolean {
   if (!iso) return false;
   // A year-less "Nov 26" parses into a long-gone year; that is a parse
   // artefact, not a date that passed.
-  const createdYear = new Date(toMs(inquiry.created_at) ?? nowMs).getUTCFullYear();
+  const createdYear = Number(todayInBusinessZone(toMs(inquiry.created_at) ?? nowMs).slice(0, 4));
   if (Number(iso.slice(0, 4)) < createdYear) return false;
   return iso < today;
 }

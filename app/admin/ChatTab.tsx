@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
@@ -219,7 +220,7 @@ export default function ChatTab() {
                   }}>
                   <span className="truncate block">{c.title}</span>
                   <span style={{ color: C.admin.inkFaint }}>
-                    {new Date(c.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {new Date(c.created_at).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric" })}
                   </span>
                 </button>
               ))}

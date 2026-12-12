@@ -6,7 +6,9 @@
 // Failures before the stream starts are JSON: { error: string } + HTTP status.
 
 import { NextRequest, NextResponse } from "next/server";
-import { anthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
+import { budgetedAnthropicFetch } from "@/lib/ai/budgetedAnthropic";
+import { AI_PAUSED } from "@/lib/ai/siteBudget";
+import { createAnthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
@@ -112,7 +114,7 @@ export async function POST(req: NextRequest) {
   if (conversationId) await saveUserTurn(sb, conversationId, messages);
 
   const result = streamText({
-    model: anthropic(CHAT_MODEL),
+    model: createAnthropic({ fetch: budgetedAnthropicFetch })(CHAT_MODEL),
     instructions: SYSTEM_PROMPT,
     messages: await convertToModelMessages(messages),
     maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
@@ -135,7 +137,8 @@ export async function POST(req: NextRequest) {
       originalMessages: messages,
       sendReasoning: false,
       onError: error => {
-        console.error("[admin/chat] stream error", error);
+        if (error instanceof Error && error.message.includes(AI_PAUSED)) return AI_PAUSED;
+        console.error("[admin/chat] stream error");
         return STREAM_ERROR_MESSAGE;
       },
     }),

@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // Payments a client says they sent. Each one is a claim waiting for the
 // photographer: it is not money, it is not in the totals, and it changes
 // nothing until a real payment is recorded or the report is dismissed.
@@ -22,7 +23,7 @@ const NOTICE_LABELS: Record<PaymentReportNoticeStatus, { label: string; tone: ke
 const RETRYABLE: readonly PaymentReportNoticeStatus[] = ["queued", "failed", "exhausted"];
 const CLOSED_SHOWN = 5;
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: PT, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export interface ReportHandlers {
   review: (report: InvoicePaymentReportRow) => void;

@@ -1,3 +1,4 @@
+import { pacificDay } from "@/lib/pacific";
 // What the admin's Invoices screens are sent: each invoice with where it
 // stands and what blocks it, worked out once on the server so the dashboard,
 // the editor and the Send button all read the same answer.
@@ -106,7 +107,7 @@ export function invoiceMetrics(allRecords: readonly InvoiceRecord[], allSummarie
   const received = records
     .filter((record) => record.invoice.status !== "void")
     .flatMap(activePayments)
-    .filter((payment) => payment.paid_at.slice(0, 7) === month)
+    .filter((payment) => pacificDay(payment.paid_at).slice(0, 7) === month)
     .reduce((total, payment) => total + payment.amount_cents, 0);
   return {
     outstandingCents: summaries.reduce((total, row) => total + row.outstandingCents, 0),

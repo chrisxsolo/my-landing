@@ -1,3 +1,4 @@
+import { PT } from "@/lib/pacific";
 // The session details an invoice description carries below the services
 // paragraph. Pixieset's invoice has no session-time field, so the place, the
 // date and the time are written here. A date or time appears only once it is
@@ -13,7 +14,7 @@ type SessionDetails = Pick<InvoiceDraft["session"], "location" | "date" | "dateS
 
 /** "2026-12-17" → "December 17, 2026". */
 function longDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${iso}T12:00:00Z`));
+  return new Intl.DateTimeFormat("en-US", { timeZone: PT, month: "long", day: "numeric", year: "numeric" }).format(new Date(`${iso}T12:00:00Z`));
 }
 
 const minutesOf = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));

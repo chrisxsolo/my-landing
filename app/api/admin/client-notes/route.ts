@@ -4,7 +4,7 @@
 // actionable session notes (preferences, constraints, special requests, etc.).
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { requireAdmin } from "@/lib/requireAdmin";
 
@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
   if (!lines.length) return NextResponse.json({ notes: "" });
 
   // Step 3: ask Claude to extract relevant session notes
-  const anthropic = new Anthropic();
+  const anthropic = budgetedAnthropic();
 
   try {
     const msg = await anthropic.messages.create({

@@ -1,3 +1,5 @@
+import { dayStart, dayEnd, PT } from "../pacific.ts";
+
 export const MIN_ADMIN_DAY_OFFSET = 1;
 export const MAX_ADMIN_DAY_OFFSET = 7;
 
@@ -11,7 +13,7 @@ export type AdminDayRange = {
 };
 
 const DAY_LABEL_FORMAT: Intl.DateTimeFormatOptions = {
-  weekday: "short",
+  timeZone: PT, weekday: "short",
   month: "short",
   day: "numeric",
 };
@@ -26,16 +28,10 @@ export function clampAdminDayOffset(offset: number): number {
 
 export function buildAdminDayRange(now: Date, offset: number): AdminDayRange {
   const selectedOffset = clampAdminDayOffset(offset);
-  const currStart = new Date(now);
-  currStart.setDate(currStart.getDate() - selectedOffset);
-  currStart.setHours(0, 0, 0, 0);
-
-  const currEnd = new Date(currStart);
-  currEnd.setHours(23, 59, 59, 999);
-  const prevStart = new Date(currStart);
-  prevStart.setDate(prevStart.getDate() - 1);
-  const prevEnd = new Date(prevStart);
-  prevEnd.setHours(23, 59, 59, 999);
+  const currStart = dayStart(now, -selectedOffset);
+  const currEnd = dayEnd(currStart);
+  const prevStart = dayStart(currStart, -1);
+  const prevEnd = dayEnd(prevStart);
 
   return {
     currStart,

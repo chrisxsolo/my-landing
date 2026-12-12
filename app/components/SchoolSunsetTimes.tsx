@@ -1,3 +1,4 @@
+import { pacificParts } from "@/lib/pacific";
 // Approximate sunset by month for a campus city, computed with the site's
 // NOAA-based sunset calculator (lib/ai/goldenHour) — never hardcoded. Rendered
 // on the server, so the numbers follow the current year on each revalidation.
@@ -11,7 +12,7 @@ const MONTHS = [
 type Props = { city: string; coords: { latitude: number; longitude: number } };
 
 export default function SchoolSunsetTimes({ city, coords }: Props) {
-  const year = new Date().getFullYear();
+  const year = pacificParts().year;
   const rows = MONTHS.flatMap(({ label, month }) => {
     const sunset = computeSunsetUtc(`${year}-${month}-15`, coords.latitude, coords.longitude);
     return sunset ? [{ label, time: formatLocalTime(sunset) }] : [];

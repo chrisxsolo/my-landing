@@ -1,4 +1,5 @@
 "use client";
+import { businessDate } from "@/lib/pacific";
 // Client payment status cards: per-client total / method / paid date with
 // one-click deposit recording. Totals pre-fill from saved deposits, payment
 // notes, or session pricing — editable before saving.
@@ -132,7 +133,7 @@ export default function PaymentStatusPanel({ inquiries, payments, onSaved, onErr
           client_email: plan.email,
           total_amount: totalAmount,
           method: methods[plan.id] ?? "manual",
-          paid_at: paidDates[plan.id] ?? new Date().toISOString().slice(0, 10),
+          paid_at: paidDates[plan.id] ?? businessDate(),
           paid,
         }),
       });
@@ -213,7 +214,7 @@ export default function PaymentStatusPanel({ inquiries, payments, onSaved, onErr
                 </label>
                 <label className={`${LABEL} col-span-2 md:col-span-2`} style={{ color: REV.textFaint }}>
                   Paid date
-                  <input type="date" value={paidDates[plan.id] ?? new Date().toISOString().slice(0, 10)}
+                  <input type="date" value={paidDates[plan.id] ?? businessDate()}
                     onChange={event => setPaidDates(prev => ({ ...prev, [plan.id]: event.target.value }))}
                     className={FIELD} style={fieldStyle} />
                 </label>

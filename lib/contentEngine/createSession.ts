@@ -1,3 +1,5 @@
+import { portalSchedule } from "@/lib/portalSchedule";
+import { pacificDay } from "@/lib/pacific";
 // Session creation + facts updates (spec §7.1, §7.2). Creation from a client
 // session prefills facts and sets public_display_name to FIRST NAME ONLY.
 // Both permissions (marketing + ai_processing) are auto-enabled on every
@@ -47,7 +49,7 @@ export async function createPhotographySession(args: CreateSessionArgs): Promise
 
   if (input.clientSessionId) {
     const { data: cs, error } = await client.from("client_sessions")
-      .select("id,client_name,session_type,session_date,location").eq("id", input.clientSessionId).maybeSingle();
+      .select("id,client_name,session_type,session_date,session_day,location").eq("id", input.clientSessionId).maybeSingle();
     if (error || !cs) throw new Error(`client session not found: ${error?.message ?? input.clientSessionId}`);
 
     const { data, error: insErr } = await client.from("photography_sessions").insert({
@@ -55,7 +57,7 @@ export async function createPhotographySession(args: CreateSessionArgs): Promise
       internal_client_name: cs.client_name,
       public_display_name: firstNameOf(cs.client_name),
       service_type: sessionTypeToServiceType(cs.session_type),
-      session_date: cs.session_date ? (cs.session_date as string).slice(0, 10) : null,
+      session_date: pacificDay(portalSchedule(cs)) || null,
       primary_location: cs.location,
       ...permissionDefaults(new Date().toISOString()),
     }).select("id").single();

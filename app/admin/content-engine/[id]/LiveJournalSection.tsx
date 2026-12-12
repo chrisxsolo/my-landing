@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // Shown near the top of the workspace whenever a journal post from this
 // session is live: the exact set of images the public page renders, open and
 // editable, with a link to the page itself. Publication history further down
@@ -34,7 +35,7 @@ export default function LiveJournalSection({ published, photos, onChanged }: {
             <div key={item.id} style={{ display: "grid", gap: 4 }}>
               <span style={{ fontSize: 13 }}>
                 {CONTENT_TYPE_LABELS[item.content_type] ?? item.content_type}
-                {" · "}{item.published_at ? new Date(item.published_at).toLocaleDateString() : ""}
+                {" · "}{item.published_at ? new Date(item.published_at).toLocaleDateString("en-US", { timeZone: PT }) : ""}
                 {livePath && (
                   <> · <a href={livePath} target="_blank" rel="noreferrer" style={{ color: T.ink }}>open the live page ↗</a></>
                 )}

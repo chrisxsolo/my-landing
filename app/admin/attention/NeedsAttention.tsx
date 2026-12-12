@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 import { useEffect, useRef, useState } from 'react';
 import { T } from '../adminTheme';
 import { Button, inputClass, inputStyle, Notice, Panel } from '../invoices/ui';
@@ -14,7 +15,7 @@ function AttentionGroup({ kind, items }: { kind: AttentionKind; items: Attention
       {items.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold" style={{ color: T.ink }}>{item.title}</p>
           <p className="mt-1 text-xs" style={{ color: kind === 'invoices' ? T.red : T.inkSoft }}>{item.detail}</p>
-          {item.date && <p className="mt-1 text-xs" style={{ color: T.inkFaint }}>{kind === 'contracts' ? 'Sent' : kind === 'galleries' ? 'Expires' : kind === 'invoices' ? 'Due' : 'Date'} {new Date(item.date.length === 10 ? `${item.date}T12:00:00` : item.date).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric', timeZone:'America/Los_Angeles' })}</p>}
+          {item.date && <p className="mt-1 text-xs" style={{ color: T.inkFaint }}>{kind === 'contracts' ? 'Sent' : kind === 'galleries' ? 'Expires' : kind === 'invoices' ? 'Due' : 'Date'} {new Date(item.date.length === 10 ? `${item.date}T12:00:00Z` : item.date).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric', timeZone:'America/Los_Angeles' })}</p>}
         </div>
         <a href={item.href} className="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold" style={{ color: T.amber, borderColor: T.borderStrong }}>{item.action}</a>
       </li>)}
@@ -64,6 +65,6 @@ export default function NeedsAttention({ showToast }: { showToast: (message: str
     </div>
     {!data && loading && <p role="status" style={{ color: T.inkSoft }}>Checking invoices, contracts, payments and galleries…</p>}
     {data && <div className="grid items-start gap-4 xl:grid-cols-2">{(Object.keys(ATTENTION_GROUPS) as AttentionKind[]).filter(kind => view.kind === 'all' || view.kind === kind).map(kind => <AttentionGroup key={kind} kind={kind} items={rows.filter(item => item.kind === kind)} />)}</div>}
-    {data && <p className="text-xs" style={{ color: T.inkFaint }}>Last checked {new Date(data.checkedAt).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' })} · Practice records excluded</p>}
+    {data && <p className="text-xs" style={{ color: T.inkFaint }}>Last checked {new Date(data.checkedAt).toLocaleTimeString('en-US', { timeZone: PT, hour:'numeric', minute:'2-digit' })} · Practice records excluded</p>}
   </div>;
 }

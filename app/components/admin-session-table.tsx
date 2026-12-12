@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 
 import { type ReactNode, useState } from "react";
 import { portalScheduleInput } from "@/lib/portalSchedule";
@@ -56,13 +57,13 @@ function contractLabel(status: string | null) {
 
 function formatDate(value: string | null) {
   if (!value) return "No date";
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T12:00:00") : new Date(value);
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(d);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(value + "T12:00:00Z") : new Date(value);
+  return new Intl.DateTimeFormat("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric" }).format(d);
 }
 
 function formatDateTime(value: string | null) {
   if (!value) return null;
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("en-US", { timeZone: PT,
     month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
   }).format(new Date(value));
 }

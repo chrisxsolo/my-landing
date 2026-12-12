@@ -61,9 +61,9 @@ it("offers every expiration shortcut and preserves custom dates", () => {
   );
   const delta =
     Date.parse(screen.getByRole("status").textContent!) - Date.now();
-  expect(delta).toBeGreaterThan(29.99 * 86_400_000);
-  expect(delta).toBeLessThanOrEqual(30 * 86_400_000);
-  fireEvent.change(screen.getByLabelText("Expires at (your local time)"), {
+  expect(delta).toBeGreaterThan(30 * 86_400_000 - 3_601_000);
+  expect(delta).toBeLessThanOrEqual(30 * 86_400_000 + 3_600_000);
+  fireEvent.change(screen.getByLabelText("Expires at (Pacific time)"), {
     target: { value: "2028-05-06T12:30" },
   });
   expect(
@@ -74,7 +74,7 @@ it("offers every expiration shortcut and preserves custom dates", () => {
     ).value,
   ).toBe("custom");
   expect(screen.getByRole("status").textContent).toBe(
-    new Date("2028-05-06T12:30").toISOString(),
+    "2028-05-06T19:30:00.000Z",
   );
   fireEvent.change(
     screen.getByRole("combobox", { name: "Gallery expiration" }),
@@ -114,7 +114,7 @@ it("requires confirmation then sends materialized expiration and safe privacy to
   const payload = api.mock.calls.find((call) => call[2] === "PATCH")![1];
   expect(payload.privacy).toBe("unlisted");
   expect(Date.parse(payload.expires_at) - Date.now()).toBeGreaterThan(
-    29.99 * 86_400_000,
+    30 * 86_400_000 - 3_601_000,
   );
   expect(payload).not.toHaveProperty("expiration_policy");
 });

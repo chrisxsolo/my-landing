@@ -230,3 +230,11 @@ it("answers a non-financial question without sending the studio signature or unr
   expect(await prepareDraft({ ...ctx, messages: [early, outgoing, question] }, 1, create)).toEqual({ draftId: "saved" });
   expect(JSON.stringify(model.mock.calls[0])).not.toMatch(/@example|Emerald Beach/);
 });
+
+it("releases the email hold when the site budget declines before dispatch", async () => {
+  const { AI_PAUSED } = await import("@/lib/ai/siteBudget");
+  model.mockRejectedValueOnce(Object.assign(Error(AI_PAUSED), { status: 403 }));
+  expect(await prepareDraft(ctx, 1, create)).toHaveProperty("reason");
+  expect(db.rpc).toHaveBeenLastCalledWith("inbox_release_unused", { p_job: "job", p_lease: "lease" });
+  expect(create).not.toHaveBeenCalled();
+});

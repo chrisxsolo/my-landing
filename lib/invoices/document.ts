@@ -1,3 +1,4 @@
+import { PT, dateForDisplay } from "@/lib/pacific";
 // The invoice as a client sees it. The web page, the PDF and the email are
 // all rendered from this one object, so they cannot show different numbers.
 // It carries nothing internal: no notes to self, no review reasons, no
@@ -78,7 +79,7 @@ function nextPaymentFor(standing: InvoiceStanding): InvoiceDocument["next"] {
 /** "2026-12-17" → "December 17, 2026". */
 export function formatLongDate(isoDate: string | null): string {
   if (!isoDate) return "";
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${isoDate.slice(0, 10)}T12:00:00Z`));
+  return new Intl.DateTimeFormat("en-US", { timeZone: PT, month: "long", day: "numeric", year: "numeric" }).format(dateForDisplay(isoDate));
 }
 
 function firstName(name: string): string {

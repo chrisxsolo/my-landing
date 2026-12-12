@@ -1,4 +1,5 @@
 "use client";
+import { PT, dateForDisplay } from "@/lib/pacific";
 // What the Contracts screens need beyond the Invoices building blocks: the
 // contract status chip, an on/off switch, a ticked option, a yes/no dialog
 // and the two ways a time is written.
@@ -74,10 +75,10 @@ export const NONE = "-";
 
 /** "Dec 9, 2026", or a dash when there is no date. */
 export function shortDate(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : NONE;
+  return iso ? dateForDisplay(iso).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric" }) : NONE;
 }
 
 /** "Dec 9, 2026, 4:05 PM", or a dash when it has not happened. */
 export function dateTime(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : NONE;
+  return iso ? new Date(iso).toLocaleString("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : NONE;
 }

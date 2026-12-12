@@ -1,4 +1,5 @@
 "use client";
+import { businessDate } from "@/lib/pacific";
 import { useEffect, useState } from "react";
 import { C } from "@/lib/colors";
 import { checkAuth } from "@/lib/adminAuth";
@@ -22,7 +23,7 @@ const TABLE = "availability";
 
 export default function AdminAvailabilityPage() {
   const router = useRouter();
-  const today = new Date();
+  const today = new Date(businessDate() + "T12:00:00");
   const [authed,setAuthed]=useState(false);
   const [month,setMonth]=useState(today.getMonth());
   const [year,setYear]=useState(today.getFullYear());

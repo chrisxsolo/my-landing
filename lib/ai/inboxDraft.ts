@@ -1,3 +1,4 @@
+import { PT } from "@/lib/pacific";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { extractEmailText, type GmailMimePart } from "@/lib/gmailBodyText";
 import { hasExcludedLabel, parseSenderAddress } from "@/lib/gmailSyncHelpers";
@@ -45,7 +46,7 @@ function toContext(inbox: Selector, messages: Mail[], client: string, owner: str
     thread_messages: history,
     thread_loaded: relevant.length === history.length && history.every(m => m.body && m.body.length < BODY_LIMIT),
     message: [subject, latest].filter(Boolean).join("\n"),
-    thread_context: (subject ? "Subject: " + subject + "\n" : "") + history.map(m => "[" + new Date(m.timestamp).toISOString() + "] "
+    thread_context: (subject ? "Subject: " + subject + "\n" : "") + history.map(m => "[" + new Date(m.timestamp).toLocaleString("en-US", { timeZone: PT, timeZoneName: "short" }) + "] "
       + (m.fromMe ? "Chris" : "Client") + ":\n" + m.body.slice(0, 1000)).join("\n\n"),
     latest_message_body: latest,
     latest_message_from: "client",

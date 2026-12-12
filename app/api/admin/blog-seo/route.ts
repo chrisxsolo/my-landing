@@ -11,7 +11,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { mergeSeo, trustedImage } from "@/lib/blog/imageSafety";
@@ -79,7 +80,7 @@ async function generateSeo(row: BlogRow, extraCount: number): Promise<SeoResult 
   const imageBlocks = blocks.filter((b): b is Anthropic.ImageBlockParam => b !== null);
   if (imageBlocks.length !== urls.length) throw new Error("A photo did not load. No descriptions were changed.");
 
-  const anthropic = new Anthropic({ apiKey });
+  const anthropic = budgetedAnthropic({ apiKey });
   const response = await anthropic.messages.create({
     model: "claude-sonnet-4-6",
     max_tokens: 700,

@@ -1,3 +1,4 @@
+import { AI_PAUSED } from "@/lib/ai/siteBudget";
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/train-ai
 //
@@ -19,7 +20,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { resolveEmailModelConfig } from "@/lib/ai/emailModel";
@@ -109,7 +110,7 @@ export async function POST(req: NextRequest) {
   const config = resolveEmailModelConfig();
   const existingRules = await fetchWritingRules();
   const approved = selectPromptRules(existingRules, 40).map((rule) => rule.rule);
-  const client = new Anthropic({ apiKey });
+  const client = budgetedAnthropic({ apiKey });
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
@@ -192,8 +193,8 @@ export async function POST(req: NextRequest) {
           session_id: savedSessionId,
         });
       } catch (err) {
-        console.error("[train-ai] stream error:", err);
-        emit({ type: "error", message: "Something went wrong. Try again." });
+        console.error("[train-ai] stream error");
+        emit({ type: "error", message: err instanceof Error && err.message.includes(AI_PAUSED) ? AI_PAUSED : "Something went wrong. Try again." });
       } finally {
         controller.close();
       }

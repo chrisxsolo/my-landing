@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // Left column: the original contact-form submission + the Gmail thread,
 // rendered chat-style — client messages anchored left, mine right with a
 // safelight wash. Expand/collapse + lazy body loading are owned by the page.
@@ -128,7 +129,7 @@ export default function ThreadColumn({
               <MonoLabel>Contact form submission</MonoLabel>
             </span>
             <p className="text-[11px] flex-shrink-0" style={{ color: T.inkFaint, fontFamily: T.mono }}>
-              {new Date(inquiry.created_at).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+              {new Date(inquiry.created_at).toLocaleString("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
             </p>
           </div>
           <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: T.inkSoft }}>{inquiry.message}</p>

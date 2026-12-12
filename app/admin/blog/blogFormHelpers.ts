@@ -1,10 +1,11 @@
+import { portalScheduleInput } from "@/lib/portalSchedule";
 // Helpers for the Blog tab form:
 // slug derivation, the "paste a journal entry" parser, and browser-side JPEG
 // compression used before photos go to the AI route or to storage.
 export function slugify(s: string) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
 export function localDateTime(date: Date) {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  return portalScheduleInput(date.toISOString());
 }
 
 export function parseJournalEntry(raw: string) {
@@ -13,10 +14,10 @@ export function parseJournalEntry(raw: string) {
   const dateLine = lines.findIndex(line => line.trim());
   const candidate = lines[dateLine]?.trim() ?? "";
   const match = candidate.match(/^((?:[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{2,4}|\d{1,2}\/\d{1,2}\/\d{2,4}))(?:\s*(?:·|,|at)?\s*(\d{1,2}:\d{2}\s*(?:am|pm)?))?$/i);
-  const date = match && new Date(match[1].replace(/(\d)(st|nd|rd|th)/i, "$1") + " " + (match[2] ?? ""));
+  const date = match && new Date(match[1].replace(/(\d)(st|nd|rd|th)/i, "$1") + " " + (match[2] ?? "") + " UTC");
   const valid = date && Number.isFinite(date.getTime());
   const body = lines.filter((_, i) => !valid || i !== dateLine).join("\n").trim();
-  return { title, slug: slugify(title), published_at: localDateTime(valid ? date : new Date()), body };
+  return { title, slug: slugify(title), published_at: valid ? date.toISOString().slice(0, 16) : localDateTime(new Date()), body };
 }
 
 // Canvas exports only decoded pixels, never the source EXIF, GPS or XMP.

@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // A deadline: a date field whose calendar button offers the usual choices
 // first (in 3, 4, 6, 7 or 14 days) and the calendar second. Picking one
 // writes that date into this field and nothing else; the date is worked out
@@ -179,7 +180,7 @@ export function DeadlineField({ label, value, onChange, hint, className = "", ba
       <div ref={wrapper} className={`relative flex items-stretch ${calendar ? "" : "gap-1"}`} onKeyDown={(event) => { if (open && event.key === "Escape") { event.stopPropagation(); finish(); } }}>
         <input ref={input} id={inputId} aria-label={bare ? label : undefined} type="date" value={value ?? ""} onChange={(event) => onChange(event.target.value || null)}
           className={`${inputClass} ${calendar ? styles.calendarInput : ""} min-w-0 [&::-webkit-calendar-picker-indicator]:hidden`} style={{ ...inputStyle, colorScheme: "var(--invoice-color-scheme, light)", ...(calendar ? { padding: "14px 20px", borderRight: "none" } : {}) }} />
-        {calendar && <span aria-hidden="true" className={styles.dateValue}>{value ? new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "Select a date"}</span>}
+        {calendar && <span aria-hidden="true" className={styles.dateValue}>{value ? new Date(`${value}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: PT }) : "Select a date"}</span>}
         <button data-date-trigger ref={trigger} type="button" aria-label={`Quick dates for ${label}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popoverId : undefined}
           onClick={toggle} className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg px-2.5 outline-none focus-visible:ring-1 focus-visible:ring-amber-500/60 disabled:opacity-40"
           style={{ background: open && !calendar ? T.insetStrong : T.inset, border: `1px solid ${T.border}`, color: T.inkSoft, ...(calendar ? { borderLeft: "none", borderRadius: 0, paddingRight: 20 } : {}) }}>

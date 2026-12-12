@@ -1,4 +1,5 @@
 "use client";
+import { pacificDay } from "@/lib/pacific";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ClientSessionContactOption } from "@/lib/clientSessionContacts";
@@ -98,12 +99,12 @@ export default function NewGallery({
       client_name: booking?.client_name ?? lead?.name ?? contact?.name ?? "",
       client_email:
         booking?.client_email ?? lead?.email ?? contact?.email ?? "",
-      session_date: (
+      session_date: pacificDay(
         booking?.session_date ??
         lead?.session_date ??
         contact?.sessionDate ??
         ""
-      ).slice(0, 10),
+      ),
       location:
         booking?.location ??
         lead?.location ??

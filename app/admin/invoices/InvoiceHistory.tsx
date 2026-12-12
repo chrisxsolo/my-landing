@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // The invoice's audit trail: every change, payment, view and email, newest
 // first. Read-only: the database does not allow this history to be edited.
 
@@ -18,7 +19,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
 };
 const EMAIL_KINDS: Record<InvoiceEmailRow["kind"], string> = { invoice: "Invoice email", reminder: "Reminder", receipt: "Payment receipt" };
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 function eventDetail(event: InvoiceEventRow): string {
   const { amount_cents: amount, method, reason } = event.detail as { amount_cents?: number; method?: string; reason?: string };

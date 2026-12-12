@@ -1,4 +1,5 @@
 "use client";
+import { parsePortalSchedule, portalScheduleInput } from "@/lib/portalSchedule";
 import { useState } from "react";
 import {
   EXPIRATION_OPTIONS,
@@ -38,29 +39,27 @@ export default function ExpirationField({
       </select>
       {(policy === "custom" || value) && (
         <input
-          aria-label="Expires at (your local time)"
+          aria-label="Expires at (Pacific time)"
           type="datetime-local"
           className={s.input}
           required={policy === "custom"}
-          value={value ? localDate(value) : ""}
+          value={value ? portalScheduleInput(value) : ""}
           onChange={(e) => {
+            const instant = e.target.value ? parsePortalSchedule(e.target.value) : null;
+            if (instant === undefined) {
+              e.target.setCustomValidity("Choose a Pacific time outside a skipped or repeated hour.");
+              e.target.reportValidity();
+              return;
+            }
+            e.target.setCustomValidity("");
             setPolicy("custom");
-            onChange(
-              e.target.value ? new Date(e.target.value).toISOString() : null,
-            );
+            onChange(instant);
           }}
         />
       )}
       <span className={s.muted}>
-        Periods start now. Expiration disables access and retains photographs.
+        Times are Pacific. Periods start now. Expiration disables access and retains photographs.
       </span>
     </Field>
   );
-}
-
-function localDate(value: string) {
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
 }

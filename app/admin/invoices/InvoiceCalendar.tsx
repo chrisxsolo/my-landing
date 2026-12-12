@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 
 import { useState } from "react";
 import { addCalendarDays } from "@/lib/invoices/deadlinePresets";
@@ -9,7 +10,7 @@ export function InvoiceCalendar({ value, today, onPick }: { value: string | null
   const first = new Date(`${month}T12:00:00Z`);
   const offset = first.getUTCDay();
   const days = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  const title = first.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const title = first.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: PT });
   const changeMonth = (delta: number) => setMonth(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + delta, 1)).toISOString().slice(0, 10));
   return <div className="p-4" onKeyDown={event => { if (event.key !== "Escape") event.stopPropagation(); }}>
     <div className="mb-5 flex items-center justify-between gap-3"><strong>{title}</strong><div className="flex gap-3">

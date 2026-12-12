@@ -1,3 +1,4 @@
+import { pacificParts } from "@/lib/pacific";
 import { PUBLIC_PHOTO_SIZES } from "@/lib/publicPhotoSizes";
 import Link from "next/link";
 import OptimizedPhoto from "@/app/components/OptimizedPhoto";
@@ -187,6 +188,6 @@ export function Footer() {
   return <footer className={shell.footer} data-reveal>
     <Link prefetch={false} className={shell.brand} href="/">SoloXSnaps</Link>
     <nav aria-label="Footer navigation"><Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/pricing">Sessions</Link><Link prefetch={false} href="/bay-area-locations">Locations</Link><Link prefetch={false} href="/blog">Blog</Link><Link prefetch={false} href="/portfolio">Portfolio</Link><Link prefetch={false} href="/faq">FAQ</Link><Link prefetch={false} href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram ↗</Link></nav>
-    <div className={shell.footerFine}><span>© {new Date().getFullYear()} SoloXSnaps</span><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link></div>
+    <div className={shell.footerFine}><span>© {pacificParts().year} SoloXSnaps</span><Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/terms">Terms</Link></div>
   </footer>;
 }

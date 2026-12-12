@@ -1,3 +1,4 @@
+import { businessDate } from "@/lib/pacific";
 // ─────────────────────────────────────────────────────────────────────────────
 // Gmail + AI pass behind the booking confirmation email.
 //
@@ -6,7 +7,7 @@
 // deposit the client actually sent, and the session price that was quoted.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { extractEmailText, type GmailMimePart } from "@/lib/gmailBodyText";
 import { excludePaymentReportNotices } from "@/lib/paymentReportNotice";
@@ -105,10 +106,10 @@ export async function detectThreadDetails(opts: {
   const emailContext = await fetchThreadContext(`Bearer ${tokens.access_token}`, email);
   if (!emailContext) return fallback;
 
-  const today = new Date().toISOString().split("T")[0];
-  const currentYear = new Date().getFullYear();
+  const today = businessDate();
+  const currentYear = Number(today.slice(0, 4));
 
-  const res = await new Anthropic().messages.create({
+  const res = await budgetedAnthropic().messages.create({
     model: "claude-haiku-4-5",
     max_tokens: 250,
     system: scanSystemPrompt(today, currentYear),

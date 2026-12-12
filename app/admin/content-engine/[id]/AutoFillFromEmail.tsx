@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // "Auto-fill from email": the button, the Gmail/AI round trip, and the states
 // it can land in (no linked client, no conversation, several conversations to
 // choose between, or a reviewable set of suggestions).
@@ -109,7 +110,7 @@ export default function AutoFillFromEmail({ sessionId, aiAllowed, currentValues,
         }}>
           <strong style={{ fontSize: 13 }}>New email details available</strong>
           <span style={{ fontSize: 12, color: T.inkSoft }}>
-            This client wrote on {new Date(newMail).toLocaleDateString()} after the last extraction.
+            This client wrote on {new Date(newMail).toLocaleDateString("en-US", { timeZone: PT })} after the last extraction.
           </span>
           <button style={btn()} onClick={() => void run()}>Review updates</button>
         </div>
@@ -127,7 +128,7 @@ export default function AutoFillFromEmail({ sessionId, aiAllowed, currentValues,
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 13 }}>{thread.subject}</div>
                 <div style={{ fontSize: 11, color: T.inkFaint, fontFamily: T.mono }}>
-                  {new Date(thread.firstAt).toLocaleDateString()} – {new Date(thread.lastAt).toLocaleDateString()}
+                  {new Date(thread.firstAt).toLocaleDateString("en-US", { timeZone: PT })} – {new Date(thread.lastAt).toLocaleDateString("en-US", { timeZone: PT })}
                   {" · "}{thread.messageCount} message{thread.messageCount === 1 ? "" : "s"}
                 </div>
               </div>

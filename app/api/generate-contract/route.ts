@@ -1,3 +1,4 @@
+import { businessDate, PT } from "@/lib/pacific";
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/generate-contract
 //
@@ -11,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { getValidTokens } from "@/lib/gmailTokens";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -306,8 +307,8 @@ export async function POST(req: NextRequest) {
   }
 
   // ── Ask Claude to extract booking details ─────────────────────────────────
-  const anthropic = new Anthropic();
-  const today = new Date().toISOString().split("T")[0];
+  const anthropic = budgetedAnthropic();
+  const today = businessDate();
 
   const extractRes = await anthropic.messages.create({
     model:      "claude-haiku-4-5",
@@ -352,7 +353,7 @@ ${emailContext || "(no email history found)"}`,
   };
 
   // ── Build contract fields ─────────────────────────────────────────────────
-  const effectiveDate = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const effectiveDate = new Date().toLocaleDateString("en-US", { timeZone: PT, month: "long", day: "numeric", year: "numeric" });
 
   let sessionDate = "[SESSION DATE — fill in]";
   if (inq.session_date)                sessionDate = fmtContractDate(inq.session_date);

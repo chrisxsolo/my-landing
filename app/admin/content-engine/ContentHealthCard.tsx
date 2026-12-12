@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // "Content Sync Health" — a compact card on the Content Engine dashboard:
 // last successful photo sync per kind, failed syncs with Retry, and the
 // content gaps that need Chris, each linked to the editor that fixes it.
@@ -25,7 +26,7 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { timeZone: PT, dateStyle: "medium", timeStyle: "short" });
 const muted = { margin: 0, fontSize: 12, color: T.inkFaint } as const;
 
 function ItemTile({ item }: { item: HealthItem }) {

@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // Debounced (~1.5s) server-backed autosave over autosaveCore (spec §7.4).
 // localStorage draft_${itemId} is a TEMPORARY fallback: written while a save is
 // pending or failed, cleared on confirmed save.
@@ -58,7 +59,7 @@ export function useAutosave(
       dispatch({
         type: "save_succeeded",
         payloadRevision: result.payloadRevision,
-        at: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+        at: new Date().toLocaleTimeString([], { timeZone: PT, hour: "numeric", minute: "2-digit" }),
       });
       if (payloadRef.current === sent) clearLocal();
       onStatusReset?.(); // editing an approved item reverts it to draft server-side

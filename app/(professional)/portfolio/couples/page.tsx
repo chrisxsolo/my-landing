@@ -1,3 +1,4 @@
+import { PT, dateForDisplay } from "@/lib/pacific";
 // ─────────────────────────────────────────────────────────────────────────────
 // COUPLES PORTFOLIO  →  soloxsnaps.com/portfolio/couples
 // ─────────────────────────────────────────────────────────────────────────────
@@ -112,7 +113,7 @@ function pageVars(): CSSProperties {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  return dateForDisplay(iso).toLocaleDateString("en-US", { timeZone: PT, month: "long", day: "numeric", year: "numeric" });
 }
 
 export default async function CouplesPortfolioPage() {

@@ -59,7 +59,7 @@ it("creates a draft from the selected preset with fresh expiration and the submi
   expect(insert.mock.calls[0][0]).toMatchObject({
     status: "draft",
     privacy: "unlisted",
-    expires_at: "2027-06-10T12:00:00.000Z",
+    expires_at: "2027-06-10T11:00:00.000Z",
     client_email: "specific@example.invalid",
     client_name: "Specific client",
     password_hash: null,

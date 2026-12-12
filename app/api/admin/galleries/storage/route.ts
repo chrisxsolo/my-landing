@@ -1,3 +1,4 @@
+import { businessDate } from "@/lib/pacific";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { body, checked, galleryJson, galleryRoute } from "@/lib/galleries/http";
@@ -35,7 +36,7 @@ export function POST(req: NextRequest) {
       await db
         .from(STORAGE_SNAPSHOTS)
         .upsert({
-          day: new Date().toISOString().slice(0, 10),
+          day: businessDate(),
           is_practice: practice,
           bytes: report.bytes,
         }),

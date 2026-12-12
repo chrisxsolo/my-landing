@@ -9,7 +9,7 @@
 // lib/extension/rushPreview.ts.
 
 import { createHash } from "node:crypto";
-import Anthropic from "@anthropic-ai/sdk";
+import { budgetedAnthropic } from "@/lib/ai/budgetedAnthropic";
 import { readSchedule } from "../emailSchedule";
 import { sportsTeamScopeMatches } from "../ai/sportsTeamPortraitScope";
 import {
@@ -277,7 +277,7 @@ type ReadThread = Extract<Awaited<ReturnType<typeof fetchEmailContext>>, { statu
 
 async function askModel(inq: FactsInquiry, thread: ReadThread): Promise<ModelAnswer> {
   const today = businessDate();
-  const anthropic = new Anthropic();
+  const anthropic = budgetedAnthropic();
   const res = await anthropic.messages.create({
     model: EXTRACTION_MODEL,
     max_tokens: 900,

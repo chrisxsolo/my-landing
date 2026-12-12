@@ -1,4 +1,5 @@
 "use client";
+import { businessDate } from "@/lib/pacific";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -331,7 +332,7 @@ export default function AvailabilityCalendar({ initialDates }: { initialDates: A
   // "today" is state so it can be refreshed on the client after mount (see the
   // effect below). Cached HTML can be served days old; refreshing guarantees
   // past-date filtering runs against the visitor's real current date.
-  const [today, setToday]       = useState(() => new Date());
+  const [today, setToday]       = useState(() => new Date(businessDate() + "T12:00:00"));
   const [month, setMonth]       = useState(today.getMonth());
   const [year, setYear]         = useState(today.getFullYear());
   const [dates]                 = useState<AvailDate[]>(initialDates);
@@ -348,7 +349,7 @@ export default function AvailabilityCalendar({ initialDates }: { initialDates: A
   // visitor's real current date, never one baked into stale cached markup.
   // Deferred one tick so the refresh is a callback, not a render-phase update.
   useEffect(() => {
-    const id = window.setTimeout(() => setToday(new Date()), 0);
+    const id = window.setTimeout(() => setToday(new Date(businessDate() + "T12:00:00")), 0);
     return () => window.clearTimeout(id);
   }, []);
 

@@ -1,4 +1,5 @@
 "use client";
+import { PT, dateForDisplay } from "@/lib/pacific";
 // Recent saved payments: a richer read of what just landed in the ledger —
 // method-colored cards with type chips, plus a quick total of what's loaded.
 
@@ -71,7 +72,7 @@ export default function RecentPaymentsPanel({ payments }: { payments: SavedPayme
                 )}
                 <span className="text-[10px] font-bold" style={{ color: REV.textFaint }}>
                   {payment.paid_at
-                    ? new Date(payment.paid_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+                    ? dateForDisplay(payment.paid_at).toLocaleDateString("en-US", { timeZone: PT, month: "short", day: "numeric", year: "numeric" })
                     : "No date"}
                 </span>
               </div>

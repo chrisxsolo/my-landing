@@ -1,3 +1,5 @@
+import { portalSchedule } from "@/lib/portalSchedule";
+import { pacificDay } from "@/lib/pacific";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PRACTICE_CLIENT_NAME } from "@/lib/practice/constants";
 import { requirePracticeInbox } from "@/lib/practice/inbox";
@@ -66,8 +68,7 @@ async function bookingFields(db: SupabaseClient, input: GalleryInput) {
     inquiry_id: input.inquiry_id,
     session_date:
       input.session_date ??
-      (session?.session_date ?? inquiry?.session_date)?.slice(0, 10) ??
-      null,
+      (pacificDay((session && portalSchedule(session)) ?? inquiry?.session_date) || null),
     location:
       input.location ||
       session?.location ||
@@ -150,7 +151,7 @@ export async function galleryOptions(db: SupabaseClient, search = "") {
   let sessionsQuery = db
     .from("client_sessions")
     .select(
-      "id,client_name,client_email,session_date,location,session_type,created_at",
+      "id,client_name,client_email,session_date,session_day,location,session_type,created_at",
     );
   let inquiriesQuery = db
     .from("inquiries")
@@ -174,7 +175,7 @@ export async function galleryOptions(db: SupabaseClient, search = "") {
       .eq("active", true)
       .order("sort_order"),
   ]);
-  const bookings = checked(sessions) ?? [];
+  const bookings = (checked(sessions) ?? []).map(row => ({ ...row, session_date: pacificDay(portalSchedule(row)) || null }));
   const leads = checked(inquiries) ?? [];
   const contacts: ClientSessionContactRow[] = [
     ...bookings.map((s) => ({

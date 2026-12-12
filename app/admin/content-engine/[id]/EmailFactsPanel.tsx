@@ -1,4 +1,5 @@
 "use client";
+import { PT } from "@/lib/pacific";
 // Review panel for facts read out of the client's email conversation.
 //
 // Nothing here writes. Each suggestion is ticked or left alone, "Apply" drops
@@ -39,7 +40,7 @@ const ACTION_LABEL: Record<MergeAction, string> = {
 
 const pretty = (value: string) => value.replace(/_/g, " ");
 const day = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null;
+  iso ? new Date(iso).toLocaleDateString(undefined, { timeZone: PT, month: "short", day: "numeric" }) : null;
 
 export default function EmailFactsPanel({
   suggestions, threads, messageCount, dropped, onApply, onDismiss,
